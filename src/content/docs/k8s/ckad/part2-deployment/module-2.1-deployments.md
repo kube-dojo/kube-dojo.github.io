@@ -35,7 +35,7 @@ A **stateless application** does not depend on local data stored inside a specif
 
 A [Deployment](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/) solves that problem. A **controller** is a control loop that watches cluster state and works to make actual state match the desired state stored in the API. A Deployment does not create Pods directly; instead, it manages one or more [ReplicaSets](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/replicaset/), each owning identical Pods built from one Pod template, while the scheduler places those Pods onto cluster Nodes.
 
-That extra layer is what makes safe releases possible. When you update a container image, the Deployment creates a new ReplicaSet for the new template, gradually scales the new set up, and scales the old set down. If the new image cannot be pulled, healthy old Pods stay running while you inspect the stall and roll back to the previous ReplicaSet. You will reproduce and recover from that exact failure in the Challenge at the end of this module.
+That extra layer is what makes safe releases possible. When you update a container image, the Deployment creates a new ReplicaSet for the new template, gradually scales the new set up, and scales the old set down. With a `RollingUpdate` availability budget, healthy old Pods keep serving if a new image cannot be pulled while you inspect the stall and roll back. You will reproduce and recover from that exact failure in the Challenge at the end of this module.
 
 Lesson advice. As you read, keep the chain **Deployment → ReplicaSet → Pod → Service** in mind. Every command and every troubleshooting step in Kubernetes {{exam-version ckad}} maps to one link in that chain.
 
@@ -67,9 +67,9 @@ Think of the Deployment as a release manager, each ReplicaSet as a production li
         +-------------+  +-------------+  +-------------+
 ```
 
-A **label** is a key-value pair attached to an object, and a **selector** queries objects by their labels ([Labels and Selectors](https://v1-37.docs.kubernetes.io/docs/concepts/overview/working-with-objects/labels/)). In a Deployment, `spec.selector` must match `spec.template.metadata.labels` ([selector](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/#selector)) and is immutable after creation in `apps/v1` ([label selector updates](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/#label-selector-updates)). A Deployment claims matching ReplicaSets that have no other controller owner and ignores ReplicaSets already owned by another controller ([deployment_controller.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/deployment/deployment_controller.go#L521-L548), [controller_ref_manager.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/controller_ref_manager.go#L69-L75)); changing a selector could orphan owned ReplicaSets or adopt unrelated orphaned ones.
+A **label** is a key-value pair attached to an object, and a **selector** queries objects by their labels ([Labels and Selectors](https://v1-37.docs.kubernetes.io/docs/concepts/overview/working-with-objects/labels/)). In a Deployment, `spec.selector` must match `spec.template.metadata.labels` ([selector](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/#selector)) and is immutable after creation in `apps/v1` ([label selector updates](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/#label-selector-updates)); changing a selector could orphan owned ReplicaSets or adopt unrelated ones.
 
-When creating a new ReplicaSet, the Deployment controller automatically adds a `pod-template-hash` label to that ReplicaSet and to its Pods ([sync.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/deployment/sync.go#L148-L217), [pod-template-hash label](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/#pod-template-hash-label)). That hash keeps sibling ReplicaSets from selecting each other's Pods. Do not set `pod-template-hash` yourself, and remember that a standalone ReplicaSet adopted by a Deployment gains an owner reference without automatically receiving `pod-template-hash` ([controller_ref_manager.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/controller_ref_manager.go#L346-L358)), so confirm ownership through `metadata.ownerReferences`.
+When creating a new ReplicaSet, the Deployment controller automatically adds a `pod-template-hash` label to that ReplicaSet and to its Pods ([sync.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/deployment/sync.go#L148-L217), [pod-template-hash label](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/#pod-template-hash-label)). That hash keeps sibling ReplicaSets from selecting each other's Pods. Do not set `pod-template-hash` yourself; confirm ownership through `metadata.ownerReferences`.
 
 Kubernetes tracks object edits with **generations**. On a Deployment, `metadata.generation` increments when you edit `spec` or top-level `metadata.annotations` ([strategy.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/registry/apps/deployment/strategy.go#L117-L123)), and the controller records the newest generation it has processed in `status.observedGeneration` ([types.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/api/apps/v1/types.go#L529-L533)). When `metadata.generation` is higher than `status.observedGeneration`, the controller has not yet finished reconciling your edit.
 
@@ -141,7 +141,7 @@ After creating a Deployment, inspect all three layers separately:
 
 Watch out for **HorizontalPodAutoscaler (HPA)** interactions when scaling manually. An HPA adjusts `spec.replicas` automatically from metrics. If an HPA has a positive `minReplicas` and you manually scale the target Deployment to `0`, the HPA disables itself ([implicit maintenance mode deactivation](https://v1-37.docs.kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/#implicit-maintenance-mode-deactivation)). In Kubernetes {{exam-version ckad}}, raising `minReplicas` alone leaves that HPA disabled; you must scale the Deployment to at least `1` replica to reactivate it ([horizontal.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/podautoscaler/horizontal.go#L810-L822), [horizontal.go#L1038-L1044](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/podautoscaler/horizontal.go#L1038-L1044)).
 
-Exposing a Deployment with `kubectl expose deployment DEPLOYMENT --port=80` creates a **Service** that gives clients a stable DNS name and IP address across Pod replacements ([kubectl expose](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_expose/#synopsis)). Automatic selector conversion requires non-empty `spec.selector.matchLabels` and **no** `spec.selector.matchExpressions`; even a single-value `In` expression is rejected ([mapbasedselectorforobject.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/mapbasedselectorforobject.go#L70-L80)).
+Exposing a Deployment with `kubectl expose deployment DEPLOYMENT --port=80` creates a **Service** that gives clients a stable DNS name and IP address across Pod replacements ([kubectl expose](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_expose/#synopsis)); `kubectl expose` copies the Deployment's simple `matchLabels` selector onto the Service.
 
 Finally, remember that a **Namespace** can enforce a **ResourceQuota** limiting total CPU, memory, or object counts ([Resource Quotas](https://v1-37.docs.kubernetes.io/docs/concepts/policy/resource-quotas/)). If a Deployment exists but creates zero Pods, check its ReplicaSet events for quota or admission rejections before blaming the container image.
 
@@ -233,9 +233,9 @@ To update a container image imperatively, name the container explicitly: `kubect
 You can record why a revision was created in the `kubernetes.io/change-cause` annotation (`kubectl annotate deployment DEPLOYMENT kubernetes.io/change-cause="REASON" --overwrite`; [checking rollout history](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/#checking-rollout-history-of-a-deployment)). Because the Deployment controller copies Deployment annotations onto both the current matching ReplicaSet during sync and every new ReplicaSet it creates ([sync.go#L159-L168](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/deployment/sync.go#L159-L168), [sync.go#L225-L227](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/deployment/sync.go#L225-L227), [deployment_util.go#L314-L330](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/deployment/util/deployment_util.go#L314-L330)), timing matters:
 - Leaving an old `change-cause` on the Deployment copies that old reason onto the next revision.
 - Overwriting `change-cause` on an unpaused Deployment *before* changing `spec.template`—or after a failed or no-op edit—rewrites the **current** revision's cause.
-- Keep history accurate by setting the annotation in the same manifest or patch as the template edit, annotating while paused after editing the template (Task 3), or chaining `&&` after confirming the template edit succeeded (Task 2).
+- Keep history accurate by setting the annotation in the same manifest or patch as the template edit, or annotating while paused after editing the template (Task 3). Chaining `kubectl set image ... && kubectl annotate ...` (Task 2) stops on a command error, though an unchanged image still exits `0` and rewrites the current revision's cause ([set_image.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/set/set_image.go)).
 
-When you want to batch several template edits (such as a resource limit, an image change, and a new `change-cause`) into one revision, pause first with `kubectl rollout pause deployment/DEPLOYMENT`, apply the edits, and finish with `kubectl rollout resume deployment/DEPLOYMENT` ([pausing and resuming](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/#pausing-and-resuming-a-deployment)). Existing Pods keep running while paused. Note that pausing blocks new ReplicaSet creation—not scaling ([deployment_controller.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/deployment/deployment_controller.go#L628-L630), [sync.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/deployment/sync.go#L55-L62))—and an intermediate edit while paused that happens to match a retained ReplicaSet can renumber that set (and scaling up from `0` while paused can activate a matching retained set; [sync.go#L307-L315](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/deployment/sync.go#L307-L315), [deployment_util.go#L364-L370](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/deployment/util/deployment_util.go#L364-L370)). Also run `rollout resume` only when paused; on an unpaused Deployment it exits with an `is not paused` error ([objectresumer.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/objectresumer.go#L40-L44)).
+When you want to batch several template edits (such as a resource limit, an image change, and a new `change-cause`) into one revision, pause first with `kubectl rollout pause deployment/DEPLOYMENT`, apply the edits, and finish with `kubectl rollout resume deployment/DEPLOYMENT` ([pausing and resuming](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/#pausing-and-resuming-a-deployment)). Existing Pods keep running while paused; pausing blocks new ReplicaSet creation, not scaling ([deployment_controller.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/deployment/deployment_controller.go#L628-L630), [sync.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/deployment/sync.go#L55-L62)). Run `rollout resume` only when paused; on an unpaused Deployment it exits with an `is not paused` error ([objectresumer.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/objectresumer.go#L40-L44)).
 
 ### `Recreate` vs `RollingUpdate` (and When to Use a StatefulSet)
 
@@ -247,12 +247,12 @@ For a **new** Deployment, declare `spec.strategy.type: Recreate` without a `roll
 
 For ordinary web APIs, stay on `RollingUpdate` with readiness probes and backward-compatible releases: if version 2 writes data that version 1 cannot read, overlapping Pods can break users even when every Pod is Ready, so make schema and protocol changes backward-compatible before rolling out. And if a workload needs stable network identities or per-Pod persistent storage, use a [StatefulSet](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/statefulset/) rather than a Deployment.
 
-Pause and predict. A five-replica Deployment uses `maxSurge: 2` and `maxUnavailable: 0`. All five available replicas consume the cluster's remaining CPU so no new Pod can be scheduled. What happens when you start a rolling update?
+Pause and predict. A five-replica Deployment uses `maxSurge: 2` and `maxUnavailable: 0`. The existing Pods' CPU requests leave no node with enough allocatable CPU for either surge Pod. What happens when you start a rolling update?
 
 <details>
 <summary>Check your prediction</summary>
 
-The controller creates two surge Pods, and both stay `Pending` because no Node has room for them. Because `maxUnavailable` is `0`, the controller will not scale down any of the five available old Pods. Add cluster capacity or decide whether allowing one unavailable replica is acceptable before changing the strategy.
+The controller creates two surge Pods, and both stay `Pending` because no node has enough unrequested allocatable CPU for them ([how Pods with resource requests are scheduled](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/#how-pods-with-resource-requests-are-scheduled)). Because `maxUnavailable` is `0`, the controller will not scale down any of the five available old Pods. Add cluster capacity or decide whether allowing one unavailable replica is acceptable before changing the strategy.
 
 </details>
 
@@ -282,7 +282,7 @@ Lesson advice. Inspect layers top-down so you locate the real fault quickly inst
    - `ImagePullBackOff`: the node cannot pull the image (wrong tag, unreachable registry, or missing pull credentials).
    - `CrashLoopBackOff`: a container keeps exiting and restarting with backoff ([container restarts](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#container-restarts)); inspect `kubectl logs POD_NAME --previous`, exit codes, and probes (under `restartPolicy: Always`, even exit `0` triggers restarts).
 4. **Events:** run `kubectl describe pod POD_NAME`—or `kubectl describe pods -l app=NAME --show-events=true`, because `kubectl describe` hides Events by default when multiple objects match ([describe.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/describe/describe.go#L103-L104)). Read Events from earliest warning forward, noting they are best-effort records ([Event v1](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/core/event-v1/)).
-5. **Service traffic:** after recovery, check backend addresses in EndpointSlices (`kubectl get endpointslices -l kubernetes.io/service-name=SERVICE`; the older `Endpoints` API is deprecated) and send a real HTTP request from a client Pod ([debug Service](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-application/debug-service/#does-the-service-have-any-endpointslices)).
+5. **Service traffic:** after recovery, check ready backends in EndpointSlices (`kubectl describe endpointslices -l kubernetes.io/service-name=SERVICE`; `get endpointslices` lists unready addresses too, and the older `Endpoints` API is deprecated) and send a real HTTP request from a client Pod ([debug Service](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-application/debug-service/#does-the-service-have-any-endpointslices)).
 
 When deciding how to react during a release problem, check first whether current user traffic is healthy:
 
@@ -310,15 +310,15 @@ resume only if paused    |          |
 
 ### Rollbacks, Revision History, and Rolling Restarts
 
-A **rollback** (`kubectl rollout undo deployment/DEPLOYMENT`) restores a Pod template from a retained ReplicaSet ([rolling back a Deployment](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-back-a-deployment)). Without `--to-revision`, `kubectl` picks the second-highest retained revision ([rollback.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/rollback.go#L229-L256)). It skips if the chosen revision already matches the current template ([rollback.go#L130-L133](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/rollback.go#L130-L133)), and it fails if the Deployment is paused ([rollback.go#L126-L128](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/rollback.go#L126-L128)). When a rollback reuses an older ReplicaSet, the controller assigns it a **new, higher revision number** and removes its old number from `kubectl rollout history`—always re-read history before passing `--to-revision`.
+A **rollback** (`kubectl rollout undo deployment/DEPLOYMENT`) restores the Pod template and Deployment annotations—including `change-cause`—from a retained ReplicaSet ([rolling back a Deployment](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-back-a-deployment), [rollback.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/rollback.go)). Without `--to-revision`, `kubectl` picks the second-highest retained revision ([rollback.go#L229-L256](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/rollback.go#L229-L256)); it skips if that revision matches the current template ([rollback.go#L130-L133](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/rollback.go#L130-L133)) and fails while paused ([rollback.go#L126-L128](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/rollback.go#L126-L128)). When a rollback reuses an older ReplicaSet, the controller assigns it a **new, higher revision number** and removes its old number from `kubectl rollout history`—always re-read history before passing `--to-revision`.
 
 `spec.revisionHistoryLimit` controls how many old ReplicaSets are retained (default `10`; [defaults.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/apps/v1/defaults.go#L65-L68), [clean up policy](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/#clean-up-policy)). Excess old ReplicaSets are deleted once a rollout finishes; setting `revisionHistoryLimit: 0` deletes all old ReplicaSets and removes rollback history.
 
-> **Warning (data and schema compatibility):** Never roll back blindly without checking the fault first. Rolling back will not fix a ResourceQuota or full cluster, and if the newer release already migrated an external database schema, reverting the Pod template alone can break or corrupt application data.
+> **Warning (data and schema compatibility):** Never roll back blindly without checking the fault and important Deployment annotations first. Rolling back will not fix a ResourceQuota or full cluster, and if the newer release already migrated an external database schema, reverting the Pod template alone can break or corrupt application data.
 
 A **rolling restart** (`kubectl rollout restart deployment/DEPLOYMENT`) replaces all Pods using the configured strategy without changing the image reference. It works by setting the `kubectl.kubernetes.io/restartedAt` annotation on `spec.template.metadata.annotations` ([objectrestarter.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/objectrestarter.go#L44-L52)), and like rollback it is rejected while paused. Use it when an app only reads configuration at startup (such as ConfigMap environment variables or `subPath` mounts); ordinary mounted ConfigMap volumes update automatically inside running Pods without a restart ([mounted ConfigMaps](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#mounted-configmaps-are-updated-automatically)).
 
-Pause and predict. Someone updates a Deployment to `registry.invalid/nginx:broken`, which cannot be pulled. What happens to the new and old Pods, and how do you restore the previous working release?
+Pause and predict. Someone updates a default `RollingUpdate` Deployment to `registry.invalid/nginx:broken`, which cannot be pulled. What happens to the new and old Pods, and how do you restore the previous working release?
 
 <details>
 <summary>Check your prediction</summary>
@@ -386,7 +386,7 @@ Confirm the Deployment conditions (`Progressing=False`, `ProgressDeadlineExceede
 <details>
 <summary>2. You need to change both the image and memory limit of <code>deployment/DEPLOYMENT</code> in one rollout revision without copying an old <code>change-cause</code> annotation. What sequence should you use?</summary>
 
-Run `kubectl rollout pause deployment/DEPLOYMENT`, apply the resource limit first (so no intermediate edit matches and renumbers a retained ReplicaSet), apply the image change, overwrite `kubernetes.io/change-cause`, and then run `kubectl rollout resume deployment/DEPLOYMENT`. Verify with `kubectl rollout status` and `kubectl rollout history deployment/DEPLOYMENT --revision=REVISION`.
+Run `kubectl rollout pause deployment/DEPLOYMENT`, apply both the image and memory limit together in one template patch (so no intermediate edit matches a retained ReplicaSet), overwrite `kubernetes.io/change-cause`, and then run `kubectl rollout resume deployment/DEPLOYMENT`. Verify with `kubectl rollout status` and `kubectl rollout history deployment/DEPLOYMENT --revision=REVISION`.
 
 </details>
 
@@ -398,28 +398,21 @@ The controller budgets at most `4 + 1 = 5` desired replicas across ReplicaSets, 
 </details>
 
 <details>
-<summary>4. You manually scaled <code>deployment/DEPLOYMENT</code> to zero while a HorizontalPodAutoscaler with <code>minReplicas: 2</code> targeted it. Later you raise the HPA <code>minReplicas</code> to 3, but replicas stay at 0. Why?</summary>
-
-Manually scaling a Deployment to `0` disables an HPA that has a positive `minReplicas`. On Kubernetes {{exam-version ckad}}, changing `minReplicas` alone leaves the HPA disabled ([horizontal.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/podautoscaler/horizontal.go#L810-L822)). Scale the target Deployment to at least `1` replica (`kubectl scale deployment DEPLOYMENT --replicas=1`) to reactivate the HPA.
-
-</details>
-
-<details>
-<summary>5. You run <code>kubectl label deployment DEPLOYMENT environment=production</code>, but a Service selecting <code>environment=production</code> still has no backend endpoints in its EndpointSlices. What went wrong?</summary>
+<summary>4. You run <code>kubectl label deployment DEPLOYMENT environment=production</code>, but a Service selecting <code>environment=production</code> still has no backend endpoints in its EndpointSlices. What went wrong?</summary>
 
 Services select **Pod** labels, not Deployment top-level metadata labels; Kubernetes can still publish an empty EndpointSlice with no backend addresses when zero Pods match ([reconciler.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/endpointslice/reconciler.go#L265-L278)). Move the label into `spec.template.metadata.labels` so the Deployment rolls out Pods carrying `environment=production`, then inspect the EndpointSlices' backend addresses.
 
 </details>
 
 <details>
-<summary>6. A rollback to revision 2 succeeds, and revision 2 disappears while a newer revision number appears in <code>kubectl rollout history</code>. Did the rollback fail?</summary>
+<summary>5. A rollback to revision 2 succeeds, and revision 2 disappears while a newer revision number appears in <code>kubectl rollout history</code>. Did the rollback fail?</summary>
 
 No. When the Deployment controller reuses an older ReplicaSet, it assigns that ReplicaSet the next highest revision number and removes the old number from history. Verify the restored image and Pod readiness on the active revision.
 
 </details>
 
 <details>
-<summary>7. You want to switch an existing default <code>RollingUpdate</code> Deployment to <code>Recreate</code> because two versions cannot overlap. Why does patching only <code>strategy.type: Recreate</code> fail?</summary>
+<summary>6. You want to switch an existing default <code>RollingUpdate</code> Deployment to <code>Recreate</code> because two versions cannot overlap. Why does patching only <code>strategy.type: Recreate</code> fail?</summary>
 
 An existing `RollingUpdate` Deployment already has `spec.strategy.rollingUpdate` populated, and the API rejects `strategy.type: Recreate` whenever `rollingUpdate` is present ([validation.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/apps/validation/validation.go#L603-L609)). Set `strategy.type: Recreate` and remove `spec.strategy.rollingUpdate` (`"rollingUpdate": null` in a merge patch), plan for downtime, and enforce single-writer safety outside the Deployment strategy.
 
@@ -467,12 +460,12 @@ kubectl rollout status deployment/webapp --timeout=120s
 **Check:**
 
 ```bash
-kubectl get deployments
+kubectl get deployments -o wide
 kubectl get rs -l app=webapp
 kubectl rollout history deployment/webapp
 ```
 
-You should see only `webapp` (not `api`) at `5/5` READY, one ReplicaSet with `5` desired and `5` ready Pods, and a single revision `1` in rollout history. If `api` appears, READY is not `5/5`, or a revision `2` was created, `--dry-run=client` was omitted, scaling did not finish, or the Pod template was edited.
+You should see only `webapp` (not `api`) at `5/5` READY running `nginx:1.30.9-alpine`, one ReplicaSet with `5` desired and `5` ready Pods, and a single revision `1` in rollout history. If `api` appears, the image is not `nginx:1.30.9-alpine`, READY is not `5/5`, or a revision `2` was created, `--dry-run=client` was omitted, the wrong tag was used, scaling did not finish, or the Pod template was edited.
 
 ### Task 2: Rolling Updates, Change-Cause, and Rollback
 
@@ -519,7 +512,7 @@ kubectl rollout history deployment/webapp
 kubectl rollout history deployment/webapp --revision=5
 ```
 
-You should see `webapp` at `5/5` READY running `nginx:1.30.9-alpine`, rollout history listing revisions `3`, `4`, and `5` (revisions `1` and `2` disappeared as their ReplicaSets were renumbered to `5` and `4`), and revision `5` showing `Image: nginx:1.30.9-alpine`. If revision `3` still shows the `1.31.11-alpine` cause or the active image is not `nginx:1.30.9-alpine`, the annotation was not overwritten or the second rollback targeted the wrong revision.
+You should see `webapp` at `5/5` READY running `nginx:1.30.9-alpine`, rollout history listing revisions `3` (`Update nginx to 1.31.11`), `4` (`Update nginx to 1.31.11-alpine`), and `5` (revisions `1` and `2` were renumbered to `5` and `4`), and revision `5` showing `Image: nginx:1.30.9-alpine`. If revision `3` or `4` shows the wrong `CHANGE-CAUSE` or the active image is not `nginx:1.30.9-alpine`, an annotation was missed or overwritten out of order, or the second rollback targeted the wrong revision.
 
 ### Task 3: Pause, Batch Edits, and Resume
 
@@ -554,7 +547,7 @@ kubectl rollout history deployment/webapp
 kubectl rollout history deployment/webapp --revision=6
 ```
 
-You should see revisions `3`, `4`, `5`, and `6` (with `Batch 1.31.11-alpine and 128Mi limit` on revision `6`), and revision `6` showing both `Image: nginx:1.31.11-alpine` and `memory: 128Mi`. If history jumps to revision `7` or omits `memory: 128Mi`, `webapp` was not paused before editing or the resource change ran after resuming.
+You should see revisions `3`, `4`, `5`, and `6` (with `Batch 1.31.11-alpine and 128Mi limit` on revision `6`), and revision `6` showing `Image: nginx:1.31.11-alpine` and `memory: 128Mi` under `Limits`. If history jumps to revision `7` or `memory: 128Mi` is missing from `Limits`, `webapp` was not paused before editing or the limit was applied as a request or after resuming.
 
 ### Task 4: Metadata Labels, Template Labels, and Rolling Restart
 
@@ -584,16 +577,16 @@ kubectl rollout status deployment/webapp --timeout=120s
 **Check:**
 
 ```bash
-kubectl get pods -l environment=practice
+kubectl get deploy,pods -l environment=practice
 kubectl get pods -l app=webapp,release=r7
 kubectl rollout history deployment/webapp --revision=8
 ```
 
-You should see `No resources found in default namespace.` for `environment=practice`, five `1/1` Running Pods matching `app=webapp,release=r7`, and revision `8` showing the `kubectl.kubernetes.io/restartedAt` annotation with `nginx:1.31.11-alpine`. If `release=r7` matches zero Pods or revision `8` lacks `restartedAt`, the patch missed `spec.template.metadata.labels` or the restart did not complete.
+You should see only `deployment.apps/webapp` (and no Pods) for `environment=practice`, five `1/1` Running Pods matching `app=webapp,release=r7`, and revision `8` showing the `kubectl.kubernetes.io/restartedAt` annotation with `nginx:1.31.11-alpine`. If `deployment.apps/webapp` is missing, Pods appear for `environment=practice`, `release=r7` matches zero Pods, or revision `8` lacks `restartedAt`, the metadata label, template patch, or restart did not take effect.
 
 ### Task 5: Rolling Update Budget, History Limit, and `Recreate`
 
-**Goal:** Apply a 4-replica `web-budget` Deployment (`nginx:1.30.9-alpine`) with `maxSurge: 1`, `maxUnavailable: 0`, `minReadySeconds: 5`, and `revisionHistoryLimit: 3`. Patch its container to `nginx:1.31.11-alpine` with a [required ConfigMap](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/#restrictions) referenced via `envFrom` (`configMapRef.name: web-cfg`) so the single surge Pod waits while all 4 old Pods remain available. Inspect both ReplicaSets, create ConfigMap `web-cfg` to finish the rollout, then switch `web-budget` cleanly to `Recreate` (removing `spec.strategy.rollingUpdate`) and update its image to `nginx:1.31.11`.
+**Goal:** Apply a 4-replica `web-budget` Deployment (`nginx:1.30.9-alpine`) with `maxSurge: 1`, `maxUnavailable: 0`, `minReadySeconds: 5`, and `revisionHistoryLimit: 3`. Patch its container to `nginx:1.31.11-alpine` with a [required ConfigMap](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/#restrictions) referenced via `envFrom` (`configMapRef.name: web-cfg`) so the single surge Pod waits while all 4 old Pods remain available. Before creating `web-cfg`, confirm `kubectl get rs -l app=web-budget` shows `4` Ready on the old ReplicaSet and `1` desired / `0` Ready on the new one, then create `web-cfg` to finish the rollout, switch `web-budget` cleanly to `Recreate` (removing `spec.strategy.rollingUpdate`), and update its image to `nginx:1.31.11`.
 
 <details>
 <summary>Hint</summary>
@@ -629,7 +622,16 @@ spec:
         image: nginx:1.30.9-alpine
 EOF
 kubectl rollout status deployment/web-budget --timeout=120s
-kubectl patch deployment web-budget -p '{"spec":{"template":{"metadata":{"labels":{"release":"next"}},"spec":{"containers":[{"name":"nginx","image":"nginx:1.31.11-alpine","envFrom":[{"configMapRef":{"name":"web-cfg"}}]}]}}}}'
+kubectl patch deployment web-budget -p '
+spec:
+  template:
+    metadata: {labels: {release: next}}
+    spec:
+      containers:
+      - name: nginx
+        image: nginx:1.31.11-alpine
+        envFrom: [{configMapRef: {name: web-cfg}}]
+'
 kubectl wait --for=create pod -l app=web-budget,release=next --timeout=60s
 kubectl get rs -l app=web-budget
 ```
@@ -654,7 +656,7 @@ kubectl get deployment web-budget
 kubectl rollout history deployment/web-budget
 ```
 
-You should see `Recreate 3 nginx:1.31.11`, `web-budget` at `4/4` READY, and revisions `1`, `2`, and `3` in rollout history. If the strategy still prints `RollingUpdate` or your patch returned ``may not be specified when strategy `type` is 'Recreate'``, `spec.strategy.rollingUpdate` was not removed in the patch.
+After `kubectl get rs -l app=web-budget` showed `4` old Ready Pods and `1` new desired / `0` Ready Pod before creating `web-cfg`, you should see `Recreate 3 nginx:1.31.11`, `web-budget` at `4/4` READY, and revisions `1`, `2`, and `3` in rollout history. If the strategy still prints `RollingUpdate` or your patch returned ``may not be specified when strategy `type` is 'Recreate'``, `spec.strategy.rollingUpdate` was not removed in the patch.
 
 ### Challenge: Expose, Diagnose a Stalled Release, and Recover
 
@@ -705,11 +707,11 @@ kubectl rollout status deployment/shop --timeout=120s
 
 ```bash
 kubectl get deployment shop -o wide
-kubectl get endpointslices -l kubernetes.io/service-name=shop
+kubectl describe endpointslices -l kubernetes.io/service-name=shop
 kubectl exec client -- wget -T 5 -qO- http://shop/ | grep -m1 "Welcome to nginx!"
 ```
 
-You should see `shop` at `3/3` READY running `nginx:1.30.9-alpine`, three backend addresses in the `shop` EndpointSlice, and `<title>Welcome to nginx!</title>` from `wget`. If `shop` still lists `registry.invalid/nginx:broken`, shows fewer than `3/3` READY, or `wget` fails, the rollback did not complete or the Service has no ready backends.
+You should see `shop` at `3/3` READY running `nginx:1.30.9-alpine`, three `Ready: true` endpoints in `describe endpointslices` (wait briefly if a terminating broken Pod still appears), and `<title>Welcome to nginx!</title>` from `wget` confirming continued HTTP service. If `shop` still lists `registry.invalid/nginx:broken`, shows fewer than three `Ready: true` endpoints, or `wget` fails, the rollback did not complete or the Service has no ready backends.
 
 ### Cleanup
 
@@ -734,8 +736,8 @@ After Task 4, explain why `kubectl rollout restart deployment/DEPLOYMENT` replac
 - **Workloads & API:** [Deployments](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/), [ReplicaSet](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/replicaset/), [StatefulSets](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/statefulset/), [Labels and Selectors](https://v1-37.docs.kubernetes.io/docs/concepts/overview/working-with-objects/labels/), [Resources](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/), [Resource Quotas](https://v1-37.docs.kubernetes.io/docs/concepts/policy/resource-quotas/), [HPA maintenance mode](https://v1-37.docs.kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/#implicit-maintenance-mode-deactivation), [Event v1](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/core/event-v1/).
 - **Operations & `kubectl`:** [Declarative config](https://v1-37.docs.kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/), [kubectl patch](https://v1-37.docs.kubernetes.io/docs/tasks/manage-kubernetes-objects/update-api-object-kubectl-patch/), [ConfigMap](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/) ([auto-updates](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#mounted-configmaps-are-updated-automatically)), [`create deployment`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_deployment/), [`expose`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_expose/), [`scale`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_scale/), [`set image`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_set/kubectl_set_image/), [`rollout`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/), [Version skew](https://v1-37.docs.kubernetes.io/releases/version-skew-policy/#kubectl).
 - **Lifecycle & Networking:** [Pod phase & restarts](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-phase), [EndpointSlices](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/#conditions), [Debug Services](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-application/debug-service/#does-the-service-have-any-endpointslices).
-- **Upstream controllers:** [`apps/v1/types.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/api/apps/v1/types.go#L529-L590), [`defaults.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/apps/v1/defaults.go#L38-L73), [`validation.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/apps/validation/validation.go#L588-L667), [`strategy.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/registry/apps/deployment/strategy.go#L110-L124), [`deployment_controller.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/deployment/deployment_controller.go#L521-L548) ([pause](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/deployment/deployment_controller.go#L628-L630)), [`controller_ref_manager.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/controller_ref_manager.go#L69-L75) ([adoption](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/controller_ref_manager.go#L346-L358)), [`sync.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/deployment/sync.go#L55-L62) ([RS/annotations](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/deployment/sync.go#L140-L232), [paused scaling](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/deployment/sync.go#L307-L315)), [`deployment_util.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/deployment/util/deployment_util.go#L67-L101) ([annotations](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/deployment/util/deployment_util.go#L314-L330), [matching RS](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/deployment/util/deployment_util.go#L364-L370), [rounding](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/deployment/util/deployment_util.go#L883-L900)), [`horizontal.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/podautoscaler/horizontal.go#L810-L822) ([`#L1038-L1044`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/podautoscaler/horizontal.go#L1038-L1044)), [`endpointslice/reconciler.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/endpointslice/reconciler.go#L265-L278).
-- **Upstream `kubectl`:** [`create_deployment.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/create/create_deployment.go#L211-L214), [`mapbasedselectorforobject.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/mapbasedselectorforobject.go#L70-L80), [`set_image.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/set/set_image.go#L248-L249) ([wildcard](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/set/set_image.go#L309-L312)), [`describe.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/describe/describe.go#L103-L104), [`rollout_status.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/rollout_status.go#L75-L92), [`rollback.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/rollback.go#L126-L133) ([selection](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/rollback.go#L229-L256)), [`objectresumer.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/objectresumer.go#L40-L44), [`objectrestarter.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/objectrestarter.go#L44-L52).
+- **Upstream controllers:** [`apps/v1/types.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/api/apps/v1/types.go#L529-L590), [`defaults.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/apps/v1/defaults.go#L38-L73), [`validation.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/apps/validation/validation.go#L588-L667), [`strategy.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/registry/apps/deployment/strategy.go#L110-L124), [`deployment_controller.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/deployment/deployment_controller.go#L628-L630), [`sync.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/deployment/sync.go#L55-L62) ([RS/annotations](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/deployment/sync.go#L140-L232)), [`deployment_util.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/deployment/util/deployment_util.go#L67-L101) ([annotations](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/deployment/util/deployment_util.go#L314-L330), [rounding](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/deployment/util/deployment_util.go#L883-L900)), [`horizontal.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/podautoscaler/horizontal.go#L810-L822) ([`#L1038-L1044`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/podautoscaler/horizontal.go#L1038-L1044)), [`endpointslice/reconciler.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/endpointslice/reconciler.go#L265-L278).
+- **Upstream `kubectl`:** [`create_deployment.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/create/create_deployment.go#L211-L214), [`set_image.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/set/set_image.go#L248-L249) ([wildcard](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/set/set_image.go#L309-L312)), [`describe.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/describe/describe.go#L103-L104), [`rollout_status.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/rollout_status.go#L75-L92), [`rollback.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/rollback.go#L126-L133) ([selection](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/rollback.go#L229-L256)), [`objectresumer.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/objectresumer.go#L40-L44), [`objectrestarter.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/objectrestarter.go#L44-L52).
 
 ## Next Module
 

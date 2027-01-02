@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckad/part2-deployment/module-2.1-deployments.md",
-  "page_sha256": "a1b56ce306365cd990a4783ec3d9d495e20d4664ab1d3cf6d488aab2394c6c70",
+  "page_sha256": "794c4d2abc114ce6d300e0145f7221e702857bb103957ca83c85c859a1b97a40",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 437,
+      "line": 430,
       "lang": "bash",
       "sha256": "7a8c7b81de63a828663862fe5f0c00522e942d0f0daf082f80ddb0096e586c52",
       "statements": 4,
@@ -31,7 +31,7 @@
     {
       "n": 2,
       "heading": "Task 1: Preview YAML, Create, and Scale",
-      "line": 458,
+      "line": 451,
       "lang": "bash",
       "sha256": "cb89bd7cc786680f29d56d8c6239b70618074ea5b3b8716444387b1e473bba44",
       "statements": 5,
@@ -54,26 +54,27 @@
     {
       "n": 3,
       "heading": "Task 1: Preview YAML, Create, and Scale",
-      "line": 470,
+      "line": 463,
       "lang": "bash",
-      "sha256": "4ef753449edea9885728443ae323c7aae8f4902193d673e8fe2acb0d9a8a66e1",
+      "sha256": "ac38cfc1ac4365ea5d53c05dc2c6327b7f83a4bebc69154958cb01c261f25e68",
       "statements": 3,
       "run": "required",
       "expect_output": [
         "webapp",
         "5/5",
+        "nginx:1.30.9-alpine",
         "REVISION"
       ],
       "verify": [
         "revs=$(awk '/^[0-9]+[[:space:]]/ {print $1}' \"$__lp_out/b3s3.stdout\" | paste -sd,) && [[ $revs == 1 ]]",
-        "grep -Eq '^webapp[[:space:]]+5/5[[:space:]]+5[[:space:]]+5' \"$__lp_out/b3s1.stdout\" && ! grep -Eq '^api[[:space:]]' \"$__lp_out/b3s1.stdout\"",
-        "trap 'kubectl delete deployment api --ignore-not-found --wait=false >/dev/null 2>&1 || true' EXIT; kubectl create deployment api --image=nginx:1.30.9-alpine --replicas=1 >/dev/null && out=$(kubectl get deployments) && grep -Eq '^api[[:space:]]' <<<\"$out\" && kubectl delete deployment api --cascade=foreground >/dev/null && [[ -z $(kubectl get deployment api --ignore-not-found -o name) ]]"
+        "grep -Eq '^webapp[[:space:]]+5/5[[:space:]]+5[[:space:]]+5.*nginx:1\\.30\\.9-alpine' \"$__lp_out/b3s1.stdout\" && ! grep -Eq '^api[[:space:]]' \"$__lp_out/b3s1.stdout\"",
+        "trap 'kubectl delete deployment api --ignore-not-found --wait=false >/dev/null 2>&1 || true' EXIT; kubectl create deployment api --image=nginx:1.30.9-alpine --replicas=1 >/dev/null && out=$(kubectl get deployments -o wide) && grep -Eq '^api[[:space:]]' <<<\"$out\" && kubectl delete deployment api --cascade=foreground >/dev/null && [[ -z $(kubectl get deployment api --ignore-not-found -o name) ]]"
       ]
     },
     {
       "n": 4,
       "heading": "Task 2: Rolling Updates, Change-Cause, and Rollback",
-      "line": 494,
+      "line": 487,
       "lang": "bash",
       "sha256": "2b0e3bcafe275ddd9c07c2b19d34d08486e8f43be48043f34e44eab8dcdd12e9",
       "statements": 5,
@@ -93,7 +94,7 @@
     {
       "n": 5,
       "heading": "Task 2: Rolling Updates, Change-Cause, and Rollback",
-      "line": 506,
+      "line": 499,
       "lang": "bash",
       "sha256": "726e7912010917b73d3920aec66a1b4953fafb5db9272c862e9d7a551af98876",
       "statements": 4,
@@ -106,7 +107,7 @@
     {
       "n": 6,
       "heading": "Task 2: Rolling Updates, Change-Cause, and Rollback",
-      "line": 517,
+      "line": 510,
       "lang": "bash",
       "sha256": "f75a4d726276ef5a54ee8f89614e301621d809392d5be90d2d52f66e2d7186b9",
       "statements": 3,
@@ -114,17 +115,19 @@
       "expect_output": [
         "5/5",
         "nginx:1.30.9-alpine",
+        "Update nginx to 1.31.11",
+        "Update nginx to 1.31.11-alpine",
         "revision #5"
       ],
       "verify": [
-        "[[ $(kubectl get deploy webapp -o jsonpath='{.status.updatedReplicas}/{.status.readyReplicas}/{.status.availableReplicas}/{.spec.template.spec.containers[0].image}/{.metadata.annotations.deployment\\.kubernetes\\.io/revision}') == 5/5/5/nginx:1.30.9-alpine/5 ]] && revs=$(awk '/^[0-9]+[[:space:]]/ {print $1}' \"$__lp_out/b6s2.stdout\" | paste -sd,) && [[ $revs == 3,4,5 ]] && [[ $(kubectl rollout history deployment/webapp --revision=3 -o jsonpath='{.spec.template.spec.containers[0].image}') == nginx:1.31.11 ]] && [[ $(kubectl rollout history deployment/webapp --revision=4 -o jsonpath='{.spec.template.spec.containers[0].image}') == nginx:1.31.11-alpine ]] && [[ $(kubectl rollout history deployment/webapp --revision=5 -o jsonpath='{.spec.template.spec.containers[0].image}') == nginx:1.30.9-alpine ]]",
+        "[[ $(kubectl get deploy webapp -o jsonpath='{.status.updatedReplicas}/{.status.readyReplicas}/{.status.availableReplicas}/{.spec.template.spec.containers[0].image}/{.metadata.annotations.deployment\\.kubernetes\\.io/revision}') == 5/5/5/nginx:1.30.9-alpine/5 ]] && revs=$(awk '/^[0-9]+[[:space:]]/ {print $1}' \"$__lp_out/b6s2.stdout\" | paste -sd,) && [[ $revs == 3,4,5 ]] && [[ $(kubectl rollout history deployment/webapp --revision=3 -o jsonpath='{.spec.template.spec.containers[0].image}') == nginx:1.31.11 ]] && [[ $(kubectl rollout history deployment/webapp --revision=3 -o jsonpath='{.metadata.annotations.kubernetes\\.io/change-cause}') == \"Update nginx to 1.31.11\" ]] && [[ $(kubectl rollout history deployment/webapp --revision=4 -o jsonpath='{.spec.template.spec.containers[0].image}') == nginx:1.31.11-alpine ]] && [[ $(kubectl rollout history deployment/webapp --revision=4 -o jsonpath='{.metadata.annotations.kubernetes\\.io/change-cause}') == \"Update nginx to 1.31.11-alpine\" ]] && [[ $(kubectl rollout history deployment/webapp --revision=5 -o jsonpath='{.spec.template.spec.containers[0].image}') == nginx:1.30.9-alpine ]]",
         "! kubectl rollout history deployment/webapp --revision=1 >/dev/null 2>&1 && ! kubectl rollout history deployment/webapp --revision=2 >/dev/null 2>&1"
       ]
     },
     {
       "n": 7,
       "heading": "Task 3: Pause, Batch Edits, and Resume",
-      "line": 539,
+      "line": 532,
       "lang": "bash",
       "sha256": "a6a6c815c9ab750834229d7b1460a517134f5efdb2fa2160b5d1b51fff760311",
       "statements": 7,
@@ -144,7 +147,7 @@
     {
       "n": 8,
       "heading": "Task 3: Pause, Batch Edits, and Resume",
-      "line": 553,
+      "line": 546,
       "lang": "bash",
       "sha256": "fcd7aa7e14e3b0eabe8dcd9f976d624de23bd7ef3ada73ff40500d59ac1062ba",
       "statements": 2,
@@ -153,6 +156,7 @@
         "Batch 1.31.11-alpine and 128Mi limit",
         "revision #6",
         "nginx:1.31.11-alpine",
+        "Limits:",
         "128Mi"
       ],
       "verify": [
@@ -163,7 +167,7 @@
     {
       "n": 9,
       "heading": "Task 4: Metadata Labels, Template Labels, and Rolling Restart",
-      "line": 574,
+      "line": 567,
       "lang": "bash",
       "sha256": "62c75c81aa447c705f2ec684207ffd2089ce94db9d25141c8c5f1a08794779c5",
       "statements": 6,
@@ -179,28 +183,29 @@
     {
       "n": 10,
       "heading": "Task 4: Metadata Labels, Template Labels, and Rolling Restart",
-      "line": 587,
+      "line": 580,
       "lang": "bash",
-      "sha256": "5aa37356d5047f404c8e217540baf99dc5665f5c0b9c3abadb3a24fc6db8307e",
+      "sha256": "7257e2cb658751c46916278d554108a45070ece09e17beb193869a5bdc4809a8",
       "statements": 3,
       "run": "required",
       "expect_output": [
-        "No resources found",
+        "deployment.apps/webapp",
         "webapp-",
         "revision #8",
         "kubectl.kubernetes.io/restartedAt",
         "nginx:1.31.11-alpine"
       ],
       "verify": [
+        "grep -Eq '^deployment\\.apps/webapp[[:space:]]' \"$__lp_out/b10s1.stdout\" && ! grep -Eq '^pod/' \"$__lp_out/b10s1.stdout\"",
         "[[ $(kubectl get deploy webapp -o jsonpath='{.metadata.labels.environment}') == practice && -z $(kubectl get pods -l environment=practice -o name) ]] && [[ $(kubectl get rs -l app=webapp -o jsonpath='{.items[?(@.spec.replicas==5)].spec.template.metadata.labels.release}/{.items[?(@.spec.replicas==5)].status.readyReplicas}') == r7/5 ]] && [[ $(kubectl get deploy webapp -o jsonpath='{.status.updatedReplicas}/{.status.readyReplicas}/{.status.availableReplicas}/{.spec.template.spec.containers[0].image}/{.metadata.annotations.deployment\\.kubernetes\\.io/revision}') == 5/5/5/nginx:1.31.11-alpine/8 ]] && revs=$(kubectl rollout history deployment/webapp | awk '/^[0-9]+[[:space:]]/ {print $1}' | paste -sd,) && [[ $revs == 3,4,5,6,7,8 ]] && [[ -n $(kubectl get deploy webapp -o jsonpath='{.spec.template.metadata.annotations.kubectl\\.kubernetes\\.io/restartedAt}') ]]"
       ]
     },
     {
       "n": 11,
       "heading": "Task 5: Rolling Update Budget, History Limit, and `Recreate`",
-      "line": 611,
+      "line": 604,
       "lang": "bash",
-      "sha256": "99beeb9d5de2d63068c84772fe6de60665cd17a8cb615bef14abcb3f3ec4a370",
+      "sha256": "9290e64c44680256473fdd0b660767c2ff161ae12c4e2fb18edc20086561b865",
       "statements": 5,
       "run": "required",
       "preconditions": [
@@ -222,7 +227,7 @@
     {
       "n": 12,
       "heading": "Task 5: Rolling Update Budget, History Limit, and `Recreate`",
-      "line": 640,
+      "line": 642,
       "lang": "bash",
       "sha256": "09128afffda666cc1ff80cd169a95ec411d7416b9d1615a05d72f8536272a55d",
       "statements": 5,
@@ -237,7 +242,7 @@
     {
       "n": 13,
       "heading": "Task 5: Rolling Update Budget, History Limit, and `Recreate`",
-      "line": 652,
+      "line": 654,
       "lang": "bash",
       "sha256": "d09483cf4893a925fe1cf719e9479ae5f999359cb96dab4eca6ca35a0725ee77",
       "statements": 3,
@@ -254,7 +259,7 @@
     {
       "n": 14,
       "heading": "Challenge: Expose, Diagnose a Stalled Release, and Recover",
-      "line": 676,
+      "line": 678,
       "lang": "bash",
       "sha256": "f2a4c91c05900c8aeacd0e48afd3d67d4b7c2ed8b4846d8d72acc472caaaedfb",
       "statements": 5,
@@ -270,13 +275,13 @@
         "pod/client condition met"
       ],
       "verify": [
-        "ok=0; for i in $(seq 1 20); do ep=$(kubectl get endpointslices -l kubernetes.io/service-name=shop -o jsonpath='{.items[*].endpoints[*].addresses[*]}' 2>/dev/null || true); if [[ $(wc -w <<<\"$ep\") -eq 3 ]] && kubectl exec client -- wget -T 5 -qO- http://shop/ 2>/dev/null | grep -Fq \"Welcome to nginx!\"; then ok=1; break; fi; sleep 2; done; [[ $ok == 1 ]]"
+        "ok=0; for i in $(seq 1 20); do ready=$(kubectl get endpointslices -l kubernetes.io/service-name=shop -o jsonpath='{.items[*].endpoints[*].conditions.ready}' 2>/dev/null || true); if [[ $ready == 'true true true' ]] && kubectl exec client -- wget -T 5 -qO- http://shop/ 2>/dev/null | grep -Fq \"Welcome to nginx!\"; then ok=1; break; fi; sleep 2; done; [[ $ok == 1 ]]"
       ]
     },
     {
       "n": 15,
       "heading": "Challenge: Expose, Diagnose a Stalled Release, and Recover",
-      "line": 686,
+      "line": 688,
       "lang": "bash",
       "sha256": "1f315e426fc387ddf4f5861d991d56d03a8b2a0310240dd56f82af0b7cf81580",
       "statements": 7,
@@ -304,7 +309,7 @@
     {
       "n": 16,
       "heading": "Challenge: Expose, Diagnose a Stalled Release, and Recover",
-      "line": 698,
+      "line": 700,
       "lang": "bash",
       "sha256": "4726b19f403cbc3c652cfdff85ae44eab3ec345766ed12fd8550d933198da34a",
       "statements": 2,
@@ -314,30 +319,33 @@
         "deployment \"shop\" successfully rolled out"
       ],
       "verify": [
-        "ok=0; for i in $(seq 1 20); do ep=$(kubectl get endpointslices -l kubernetes.io/service-name=shop -o jsonpath='{.items[*].endpoints[*].addresses[*]}' 2>/dev/null || true); if [[ $(wc -w <<<\"$ep\") -eq 3 ]] && kubectl exec client -- wget -T 5 -qO- http://shop/ 2>/dev/null | grep -Fq \"Welcome to nginx!\"; then ok=1; break; fi; sleep 2; done; [[ $ok == 1 ]]"
+        "ok=0; for i in $(seq 1 20); do ready=$(kubectl get endpointslices -l kubernetes.io/service-name=shop -o jsonpath='{.items[*].endpoints[*].conditions.ready}' 2>/dev/null || true); if [[ $ready == 'true true true' ]] && kubectl exec client -- wget -T 5 -qO- http://shop/ 2>/dev/null | grep -Fq \"Welcome to nginx!\"; then ok=1; break; fi; sleep 2; done; [[ $ok == 1 ]]"
       ]
     },
     {
       "n": 17,
       "heading": "Challenge: Expose, Diagnose a Stalled Release, and Recover",
-      "line": 707,
+      "line": 709,
       "lang": "bash",
-      "sha256": "b55a0805fae44c9c35c6b8c920ca29864f93e13d50a20789b6f4103043352683",
+      "sha256": "ff96a31cb7c7ca560a2e6da3dad841b03b2d5db95df2d454e614245a89cfe4c7",
       "statements": 3,
       "run": "required",
       "expect_output": [
         "3/3",
         "nginx:1.30.9-alpine",
+        "Ready:",
+        "true",
         "Welcome to nginx!"
       ],
       "verify": [
-        "[[ $(kubectl get deploy shop -o jsonpath='{.status.updatedReplicas}/{.status.readyReplicas}/{.status.availableReplicas}/{.spec.template.spec.containers[0].image}/{.spec.progressDeadlineSeconds}/{.metadata.annotations.deployment\\.kubernetes\\.io/revision}/{.status.conditions[?(@.type==\"Progressing\")].reason}') == 3/3/3/nginx:1.30.9-alpine/25/3/NewReplicaSetAvailable ]] && [[ $(kubectl rollout history deployment/shop --revision=2 -o jsonpath='{.spec.template.spec.containers[0].image}') == registry.invalid/nginx:broken ]]"
+        "[[ $(kubectl get deploy shop -o jsonpath='{.status.updatedReplicas}/{.status.readyReplicas}/{.status.availableReplicas}/{.spec.template.spec.containers[0].image}/{.spec.progressDeadlineSeconds}/{.metadata.annotations.deployment\\.kubernetes\\.io/revision}/{.status.conditions[?(@.type==\"Progressing\")].reason}') == 3/3/3/nginx:1.30.9-alpine/25/3/NewReplicaSetAvailable ]] && [[ $(kubectl rollout history deployment/shop --revision=2 -o jsonpath='{.spec.template.spec.containers[0].image}') == registry.invalid/nginx:broken ]]",
+        "[[ $(kubectl get endpointslices -l kubernetes.io/service-name=shop -o jsonpath='{.items[*].endpoints[*].conditions.ready}') == 'true true true' ]] && [[ $(grep -Ec 'Ready:[[:space:]]+true' \"$__lp_out/b17s2.stdout\") -eq 3 ]]"
       ]
     },
     {
       "n": 18,
       "heading": "Cleanup",
-      "line": 717,
+      "line": 719,
       "lang": "bash",
       "sha256": "28ccfcee57f2f13bb865885ec806cfec115cf08a529f655f53f558105b15c477",
       "statements": 2,
