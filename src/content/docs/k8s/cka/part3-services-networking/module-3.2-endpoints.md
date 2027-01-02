@@ -919,7 +919,7 @@ Lesson advice. Use the same four-step checklist when designing a Service or debu
 | **Manual slice not linked to the Service** | Missing or misspelled `kubernetes.io/service-name` label on the EndpointSlice. | Set `kubernetes.io/service-name` to the exact Service name and verify with `kubectl get endpointslices -l kubernetes.io/service-name=SERVICE_NAME`. |
 | **Port name or protocol mismatch on manual slices** | The EndpointSlice port `name` or `protocol` differs from the Service port (`protocol` defaults to `TCP`). | Match both `ports[].name` and `ports[].protocol` on both objects, and set the EndpointSlice `port` to the backend's actual listening port. |
 | **Selector typo** | A Deployment's Pod labels changed while the Service selector stayed on the old labels. | Compare `kubectl get svc SERVICE_NAME -o jsonpath='{.spec.selector}{"\n"}'` with `kubectl get pods --show-labels`, then align them intentionally. |
-| **Trusting a populated `ENDPOINTS` column in `get endpointslices`** | The table lists ready and not-ready addresses together. | Inspect conditions with `kubectl describe endpointslices -l kubernetes.io/service-name=SERVICE_NAME` or JSONPath. |
+| **Trusting a populated `ENDPOINTS` column in `get endpointslices`** | The table lists ready and not-ready addresses together. | Inspect `Ready` with `kubectl describe endpointslices -l kubernetes.io/service-name=SERVICE_NAME`, or all three conditions (`ready`, `serving`, `terminating`) with `-o yaml` or JSONPath. |
 | **Omitting `conditions` on a held-back manual endpoint** | Assuming omitted `ready` means `false`. | Omitted `ready` and `serving` count as `true`. Set `ready: false` explicitly (and `serving: false` too if `terminating: true` is set). |
 | **Diagnosing from `kubectl get endpoints` alone** | Legacy runbooks hide truncation, terminating state, and Services backed by manual EndpointSlices. | Use `kubectl get endpointslices -l kubernetes.io/service-name=SERVICE_NAME` as the primary view. |
 | **Using `ExternalName` or a manual slice for HTTPS without checking TLS SNI** | The client sends the Kubernetes Service name in TLS SNI and HTTP `Host:`. | Verify the external server accepts that hostname/certificate, or connect to the provider hostname directly or through a Layer 7 (HTTP/HTTPS) proxy. |
@@ -1057,10 +1057,11 @@ eplab_http() {  # usage: eplab_http <service> [refused]
   return 1
 }
 eplab_dns() {  # usage: eplab_dns <service>; prints how many Pod addresses DNS returns
-  local out
+  local out count
   out=$(eplab exec client -- nslookup "$1.endpoints-lab.svc.cluster.local" 2>/dev/null || true)
   [[ -n $out ]] || return 1
-  grep -c '^Address: 10\.244\.' <<<"$out"
+  count=$(grep -c '^Address: 10\.244\.' <<<"$out" || true)
+  printf '%s\n' "$count"
 }
 eplab_must_fail() {  # usage: eplab_must_fail '<text the error must contain>' <command...>
   local out
