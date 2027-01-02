@@ -41,17 +41,60 @@ Before writing, the writer builds the pack's **term list** and keeps every unit 
 
 ## 3. Unit shape
 
+### Coverage and pack size
+
+The [decision on #4880](https://github.com/kube-dojo/kube-dojo.github.io/issues/4880#issuecomment-7992675350)
+adopted the [coverage rules](coverage-review-2026-12.md#proposed-size-rule).
+
+| ID | Rule |
+|---|---|
+| C1 | **Coverage sets the size.** List every outcome and core idea first. Rate each as **must be remembered**, **better in the lab** or **fine to leave in the lesson**. Every outcome and every must-remember idea must be needed to answer at least one pack question. There is no minimum unit count. |
+| C2 | **An idea must be remembered** if it serves a stated outcome, is durable and taught here, and forgetting it would lead to a wrong decision, misread evidence or lost work without an immediate, clear error. A command or YAML shape a certification exam expects from memory also counts. |
+| C3 | **One idea per unit, two to four questions in one variant group.** The first pass asks the original and reviews rotate through the group (R6). For a choice, make each side correct at least once. Add an unasked idea to an existing unit only if it is another side of the same decision (Q9). Otherwise give it its own unit. Instead of adding a fifth question, replace one whose answer repeats. |
+| C4 | **Match the question to how the learner will use the idea.** See the question kinds below. |
+| C5 | **Plan short sessions.** Budget for due reviews first, then new units that fit. Leave the rest for the next day. At the stated times, a five-minute session holds at most one new unit and a longer session can hold several. Spread a larger pack over more days. |
+| C6 | **Over 12 units, check whether any idea was rated too high.** If more than 12 units are still needed, mark the lesson for splitting and ship 12 (subject to G6). Select units in priority order — outcomes without a question, mistakes that lose work or silently mislead, exam tasks, then the rest. List omitted ideas as “waiting for the split” in both the pack PR and its issue. The CTO decides how to split the lesson. |
+| C7 | **One home per idea per track.** The lesson that first teaches the idea in that track owns it. Practice in another track cannot count towards coverage. |
+| C8 | **Include the rated list in the pack PR.** The reviewer checks the ratings against the lesson and the questions against the list. |
+
+**G6 takes precedence over C6** until a separate decision changes the inline counts. Keep gaps visible
+in the rated list. The [December CKA audit](coverage-2026-12/cka.md) found these gaps in the two fixed packs.
+
+- **CKA 2.1 keeps 8 units.** It lacked 15 units and questions on five ideas in existing units.
+- **CKA 2.6 keeps 6 units.** It lacked 9 units and questions on two ideas in existing units.
+
+**C5 is a planning rule.** The player uses the same five-minute budget for every track. Plan for five minutes
+a day in Fundamentals. The approved 20 minutes a day for exam tracks is a target that requires a player change.
+
+### Question kinds (C4)
+
+| Task | Hands-on (CKA, CKAD, CKS) | Multiple-choice (KCNA, KCSA) |
+|---|---|---|
+| Choose or complete a command | Main | Sometimes |
+| Find a wrong or missing YAML line | Main | Sometimes |
+| Interpret command output or a log line | Main | Useful |
+| Choose the next check from a symptom | Main | Useful |
+| Choose between completed orders of steps or lines | Useful | Rarely |
+| Predict what happens next | Useful | Main |
+| Choose a design for a case | Useful | Main |
+| Tell two concepts apart | Rarely | Main |
+
+In each hands-on exam pack, **at least half of all questions** must use the first four kinds combined.
+Focus on which command or field to use and where it goes. Leave rare flags to the documentation.
+All eight tasks use choice items in the current player. Writing manifests and working in a cluster belong in the lab.
+
+### Pack and unit fields
+
 Pack and unit fields are defined in `src/data/daily/types.ts`. The claim map lives in the pack PR body (§5)
 to keep review metadata out of the learner-facing data (V4).
 
 | Field | Rule |
 |---|---|
-| Pack size | One unit per outcome the pack practises: 3 to 6 units. Exception (G6): a lesson whose accepted bytes carry an inline Daily Dojo line keeps the unit count that line states. |
 | `id` | Pack id keeps the old id (`ztt-module-0.1`) so old links keep working. Unit ids are new for every rebuilt unit (for example `ztt-0-1-r2-ram-vs-storage`). A retired unit id is never reused: saved progress is keyed by unit id, and reuse would mark a learner as having done practice they never saw. |
 | `title` | Names the idea in plain words the learner already knows (L3). |
 | `idea` | One idea (V2), at the lesson's level (§2). 60 to 150 words is typical. |
 | `workedExample` | One concrete example of the idea; `language: 'text'` unless the lesson shows the command or file. `takeaway` follows V5. |
-| `checks` | 2 to 4 items per unit and at least 2 items in each variant group (Q9). Each variant uses `variantOf` to name an original item in the same unit. The build rejects chains. Packs awaiting the DD-5 backfill are temporarily exempt from the minimums. A choice item can include a plain-text `code` block shown with its stem (P1). |
+| `checks` | 2 to 4 items per unit and at least 2 items per group (C3, Q9). Each variant uses `variantOf` to name the original item in the same unit. The build rejects chains. Packs awaiting the DD-5 backfill are temporarily exempt from the minimums. A choice item can include a plain-text `code` block shown with its stem (P1). |
 | `parentAnchor` / `parentSectionTitle` | The heading of the section that **teaches** the unit's idea and correct answer (S5). |
 | `labId` / `labUrl` | The lesson's hands-on exercise heading. |
 | `sources` | §5, rule S4. |
@@ -70,7 +113,7 @@ to keep review metadata out of the learner-facing data (V4).
 | Q7 | The unit's `idea` and worked example alone are enough to answer the check. No check needs a fact the unit has not taught. |
 | Q7a | Each stem is self-contained, because reviews hide the idea: it restates its situation and never refers to the example, to "above", or to another item ("that cluster"). Q7 stays as an authoring rule. Enforcement: `tests/daily-state.test.ts` flags the back-references a pattern can find; the writer and the reviewer read every stem with the idea and example hidden, because only a reading catches a stem that leans on a fact only the idea or example states (#4424). |
 | Q8 | The stem is a situation the learner might meet (apply, predict, diagnose), not a recall of a definition, where the lesson's outcome allows it. |
-| Q9 | A variant (`variantOf`) tests **the same idea sentence(s) in a different situation**. A paraphrase, a renamed entity, or reordered options does not qualify. An item answered from a different sentence of the idea or from a different branch stays in its own group. Each claim-map row names the idea sentence the item tests. The reviewer checks that variants name the same sentence(s). |
+| Q9 | A variant (`variantOf`) tests **the same decision in a different situation**. A different premise taught in the unit may make the other side correct (C3, Q7). A paraphrase, a renamed entity or reordered options does not qualify. A different decision needs its own unit. |
 | P1 | Code and outputs come from the lesson or from claims with a `SUPPORTED` verdict (S3, L4). |
 
 **Reviewer checklist, applied to every check.** Any "no" fails the check.
@@ -84,7 +127,7 @@ to keep review metadata out of the learner-facing data (V4).
 - [ ] Does each explanation teach something, including why the distractor is wrong? (Q6)
 - [ ] Does the unit's idea teach what is needed to answer? (Q7)
 - [ ] With the idea and example hidden, does the stem still state every fact its answer and distractors depend on, with no reference to the example, "above" or another item? (Q7a)
-- [ ] Does each variant test the same idea sentence in a different situation, as recorded in the claim map? (Q9, S2)
+- [ ] Do the claim-map rows show the same decision in different situations, with the taught premise for each answer? For a choice, is each side correct at least once? (C3, Q9, S2)
 - [ ] Does every code block and output come from the lesson or a `SUPPORTED` claim? (P1)
 - [ ] Is the correct answer backed by SUPPORTED, qualifying claim IDs in the PR claim map? (S1, S4)
 
@@ -93,7 +136,7 @@ to keep review metadata out of the learner-facing data (V4).
 | ID | Rule |
 |---|---|
 | S1 | Every idea, worked example, correct option and distractor explanation rests on claim IDs with verdict `SUPPORTED` in the lesson's **current accepted** claim set: the seed under `docs/citation-seeds/` whose digest matches `source_acceptance.seed_digest` in `docs/content-upgrade/page-reviews.json`, and that record's verdicts. Claims from superseded rounds do not count. |
-| S2 | The pack PR body carries the claim map with one row per item. Each row names the idea sentence the item tests and includes the Idea, Worked example, Check (correct option), and Distractors (misconception source) columns. The PR also states the page digest and seed digest the map was made against. Precedent for the claim columns includes #4245, #4249, #4258, and #4265. |
+| S2 | The pack PR body carries the claim map with one row per item, including each variant. Name the decision, the situation and the premise taught in the unit that supports this answer. Give qualifying SUPPORTED claim IDs in each column — Idea, Worked example, Check (correct option) and Distractors (each explanation, with its misconception source under Q3). The PR also states the page digest and seed digest the map was made against. Precedent for the claim columns includes #4245, #4249, #4258, and #4265. |
 | S3 | Nothing in the unit goes beyond its claims: no extra numbers, product names, versions or facts. Values in a hypothetical scenario (a time, a file name) are allowed only when they assert no fact about the world. |
 | S4 | A claim **qualifies** for a pack only when its recorded source (`source.retrieval_uri` in the accepted verdicts) is an official or standards source: vendor or project documentation, man pages, RFCs, NIST. Encyclopedia and internal `git-object://` sources do not qualify. Every claim a unit uses, in its idea, example, correct option or explanations, qualifies; otherwise choose another SUPPORTED claim or drop the unit. `sources` lists exactly the recorded sources of the unit's claims. A source that does not support the unit's claims is never added, for example to satisfy a test allowlist. (The withdrawn ZTT 0.1 pack cited Kubernetes node-pressure docs for a lesson about RAM and storage.) When a recorded source path is not on the test allowlist, the pack PR adds that exact path. |
 | S5 | `parentAnchor` resolves to a heading on the lesson (the test checks this) **and** that section is where the unit's idea and correct answer are explained. Pointing at a nearby or related section fails (#4266: a hybrid-deployment unit linked to the Build Versus Rent section instead of the section that explains hybrid deployment). |
@@ -127,7 +170,7 @@ PR's preview build or the rendered unit text. They apply:
 - [ ] Every unit reads as teaching to a learner, with no task or recording instructions (V1–V5).
 - [ ] Nothing assumes knowledge the lesson does not teach (L1–L6). The reviewer lists the term list used.
 - [ ] Every check passes the §4 checklist: three options, real misconceptions, and an answer that answers.
-- [ ] Every unit's claim-map row has SUPPORTED IDs in the current accepted set, and its anchor opens the teaching section (S1–S5).
+- [ ] Every item's claim-map row has SUPPORTED IDs in the current accepted set, and its unit's anchor opens the teaching section (S1–S5).
 - [ ] The hub shows the packs in curriculum order, and "Start here" opens the first Fundamentals pack (H1–H3).
 - [ ] Only the three preview packs are registered, and their `/daily/<id>/` URLs serve practice. The other 52 legacy URLs show their notice; the registered and withdrawn sets are disjoint and cover all 55 published ids. Every lesson `/daily/#<id>` link reaches a pack or the withdrawn message, never a 404 (G1–G3).
 
