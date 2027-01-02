@@ -275,17 +275,7 @@ spec:
 
 #### Full volume mount
 
-[When you mount a ConfigMap as a volume without `items`, every key in the ConfigMap becomes a file named after the key inside `mountPath`.](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#using-configmaps-as-files-from-a-pod) [A ConfigMap volume is always mounted `readOnly`.](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#configmap) Because `orders-config` contains `LOG_LEVEL`, `application.yaml`, and `routes.yaml`, mounting it at `/etc/app` creates all three files there:
-
-```ascii
-+-----------------------------+          +---------------------------------+
-| ConfigMap: orders-config    |          | Mounted volume at /etc/app      |
-|-----------------------------|          |---------------------------------|
-| data.LOG_LEVEL              | -------> | /etc/app/LOG_LEVEL              |
-| data.application.yaml       | -------> | /etc/app/application.yaml       |
-| data.routes.yaml            | -------> | /etc/app/routes.yaml            |
-+-----------------------------+          +---------------------------------+
-```
+[When you mount a ConfigMap as a volume without `items`, every key in the ConfigMap becomes a file named after the key inside `mountPath`.](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#using-configmaps-as-files-from-a-pod) [A ConfigMap volume is always mounted `readOnly`.](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#configmap) Because `orders-config` contains `LOG_LEVEL`, `application.yaml`, and `routes.yaml`, mounting it at `/etc/app` creates `/etc/app/LOG_LEVEL`, `/etc/app/application.yaml`, and `/etc/app/routes.yaml`:
 
 ```yaml
 apiVersion: v1
@@ -336,15 +326,7 @@ spec:
         path: routes.yaml
 ```
 
-```ascii
-+-----------------------------+          +----------------------------------+
-| ConfigMap: orders-config    |          | mountPath: /etc/app              |
-|-----------------------------|          |----------------------------------|
-| application.yaml            |  items   | /etc/app/config/application.yaml |
-| routes.yaml                 |  items   | /etc/app/routes.yaml             |
-| LOG_LEVEL                   | omitted  | no file created                  |
-+-----------------------------+          +----------------------------------+
-```
+This creates `/etc/app/config/application.yaml` and `/etc/app/routes.yaml`, while omitting `LOG_LEVEL`.
 
 #### Mounting one file or directory with `subPath`
 
@@ -373,15 +355,6 @@ spec:
       items:
       - key: nginx.conf
         path: nginx.conf
-```
-
-```ascii
-+---------------------------+          +-----------------------------------------+
-| ConfigMap key             |          | subPath mount result                    |
-|---------------------------|          |-----------------------------------------|
-| nginx.conf                | -------> | /etc/nginx/conf.d/default.conf          |
-|                           |          | single file mount; never auto-refreshed |
-+---------------------------+          +-----------------------------------------+
 ```
 
 | Injection Pattern | Container View | Updates in Running Pod | Best Fit | Main Risk |
@@ -526,16 +499,6 @@ spec:
 ```
 
 [If you omit `defaultMode`, Kubernetes defaults Secret file permissions to `0644`.](https://v1-37.docs.kubernetes.io/docs/tasks/inject-data-application/distribute-credentials-secure/#set-posix-permissions-for-secret-keys) Write octal modes (such as `0400`) in YAML, or decimal integers (such as `256`) in JSON because JSON does not support octal literals ([Distribute Credentials Securely](https://v1-37.docs.kubernetes.io/docs/tasks/inject-data-application/distribute-credentials-secure/#set-posix-permissions-for-secret-keys)).
-
-```ascii
-+-----------------------------+          +----------------------------------+
-| Secret: db-creds            |          | mountPath: /etc/db-creds (tmpfs) |
-|-----------------------------|          |----------------------------------|
-| username                    | -------> | /etc/db-creds/username (symlink) |
-| password                    | -------> | /etc/db-creds/password (symlink) |
-| defaultMode: 0400           | -------> | target file mode: -r--------     |
-+-----------------------------+          +----------------------------------+
-```
 
 **Important permission check:** Because kubelet exposes Secret files as symlinks into `..data/`, `ls -l /etc/db-creds` prints symlink modes (`lrwxrwxrwx`) regardless of `defaultMode` ([atomic_writer.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/util/atomic_writer.go#L50-L56)). Use `ls -lL /etc/db-creds` to dereference the symlinks and inspect the real target file mode (`-r--------` for `0400`). Also check which UID (user ID) runs your application process: a root-owned `0400` file is readable by root, whereas a non-root container process needs matching group ownership (`fsGroup`, the Pod filesystem group ID, with `0440`) or matching file ownership.
 
@@ -699,15 +662,7 @@ spec:
               fieldPath: metadata.name
 ```
 
-```ascii
-+--------------------+       +----------------------------------+
-| Projected sources  |       | /etc/runtime inside container    |
-|--------------------|       |----------------------------------|
-| ConfigMap LOG_LEVEL| ----> | /etc/runtime/config/log-level    |
-| Secret username    | ----> | /etc/runtime/secrets/db-username |
-| Downward API name  | ----> | /etc/runtime/pod/name            |
-+--------------------+       +----------------------------------+
-```
+This merges the three sources into `/etc/runtime/config/log-level`, `/etc/runtime/secrets/db-username`, and `/etc/runtime/pod/name`.
 
 #### Troubleshooting configuration failures
 
@@ -748,15 +703,6 @@ kubectl get secret <SECRET_NAME> -n <NAMESPACE> \
 - **Lesson advice.** Avoid using `envFrom` indiscriminately in production. Explicit `env[].valueFrom` entries make the Pod spec self-documenting, prevent unexpected name collisions, and avoid exposing unrelated keys.
 - **Lesson advice.** Never mount a ConfigMap over an existing container directory without first checking what files the image ships there, because the mount hides the original directory contents ([Configure a Pod to Use a ConfigMap](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/#populate-a-volume-with-data-stored-in-a-configmap)).
 - **Lesson advice.** Never treat Kubernetes Secrets alone as a complete secret-management solution. Combine them with encryption at rest (including rewriting pre-existing Secrets), least-privilege RBAC, audit logging, and—where needed—an external secret store ([Good practices for Kubernetes Secrets](https://v1-37.docs.kubernetes.io/docs/concepts/security/secrets-good-practices/)).
-
-| Pattern or Anti-Pattern | When It Happens | Operational Consequence |
-|---|---|---|
-| Versioned immutable ConfigMaps | Production rollouts needing auditability | Every change becomes a tracked Deployment rollout with clean rollback |
-| Explicit `env[].valueFrom` | App needs a few startup variables | Longer YAML, but clear dependencies and no accidental leakage |
-| Read-only Secret volume (`tmpfs`) | App can read credentials from files | Keeps credentials out of process environment and off disk |
-| Projected runtime directory | App expects one config tree from multiple sources | Keeps ConfigMaps and Secrets separate; review every `items.path` |
-| Broad `envFrom` everywhere | Copying a quick lab shortcut to production | Higher risk of collisions, stale values, and accidental exposure |
-| Blind directory volume mounts | Mounting at an image path without inspecting it | Packaged default files in that directory disappear behind the mount |
 
 ## Decision Framework
 
@@ -1481,7 +1427,7 @@ v1=$(clab get configmap app-config-v1 -o 'jsonpath={.immutable}{"|"}{.data.LOG_L
   printf 'Task 6 verified: immutable data stayed locked, metadata label succeeded, and app-config-v2 is ready.\n'
 ```
 
-Expect `Failed as expected: The ConfigMap "app-config-v1" is invalid: data: Forbidden: field is immutable when \`immutable\` is set` on the data patch and `Task 6 verified: immutable data stayed locked, metadata label succeeded, and app-config-v2 is ready.` from the check.
+Expect ``Failed as expected: The ConfigMap "app-config-v1" is invalid: data: Forbidden: field is immutable when `immutable` is set`` on the data patch and `Task 6 verified: immutable data stayed locked, metadata label succeeded, and app-config-v2 is ready.` from the check.
 
 ### Task 7: Diagnose and recover `CreateContainerConfigError` from a missing key
 
