@@ -15,6 +15,9 @@ on:
     branches:
       - main
   merge_group:
+  push:
+    branches:
+      - main
 
 permissions:
   contents: read
@@ -28,14 +31,92 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2
+
+      - name: Classify changed files
+        id: scope
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          python3 -I -B - <<'PY'
+          import os, pathlib, re, subprocess, sys
+
+          def emit(lesson_only: bool, has_docs: bool) -> None:
+              lo = "true" if lesson_only else "false"
+              hd = "true" if has_docs else "false"
+              out = os.environ.get("GITHUB_OUTPUT")
+              if out:
+                  with open(out, "a", encoding="utf-8") as fh:
+                      fh.write(f"lesson_only={lo}\nhas_docs={hd}\n")
+              print(f"lesson_only={lo} has_docs={hd}")
+
+          if os.environ.get("EVENT_NAME") != "pull_request":
+              emit(False, True)
+              sys.exit(0)
+
+          try:
+              subprocess.run(["git", "rev-parse", "--verify", "--quiet", "HEAD^1"], check=True, stdout=subprocess.DEVNULL)
+              subprocess.run(["git", "rev-parse", "--verify", "--quiet", "HEAD^2"], check=True, stdout=subprocess.DEVNULL)
+              raw = subprocess.check_output(["git", "diff", "--no-renames", "--raw", "-z", "HEAD^1", "HEAD"])
+          except (OSError, subprocess.CalledProcessError) as exc:
+              print(f"Cannot read changed files ({exc}); running full Vitest suite.", file=sys.stderr)
+              emit(False, True)
+              sys.exit(0)
+
+          tokens = raw.split(b"\0")
+          if not tokens or tokens[-1] != b"":
+              emit(False, True)
+              sys.exit(0)
+          tokens.pop()
+          if not tokens or len(tokens) % 2 != 0:
+              emit(False, True)
+              sys.exit(0)
+
+          blocked = frozenset({
+              "AGENTS.md", "CLAUDE.md", "GEMINI.md", "copilot-instructions.md",
+              ".cursorrules", ".clinerules", ".windsurfrules",
+              ".aider.conf.yml", ".aider.conf.yaml", ".mcp.json", "mcp.json",
+          })
+          lesson_doc = re.compile(r"^src/content/docs/.+\.mdx?$")
+          lab_proof = re.compile(r"^scripts/labs/proofs/.+\.json$")
+          exam_baseline = "scripts/quality/exam-version-literal-baseline.yaml"
+
+          lesson_only = True
+          has_docs = False
+          count = 0
+          try:
+              for i in range(0, len(tokens), 2):
+                  meta = tokens[i].decode("utf-8", errors="strict")
+                  path = tokens[i + 1].decode("utf-8", errors="strict")
+                  parts = meta.lstrip(":").split()
+                  if len(parts) < 5 or parts[0] not in ("000000", "100644") or parts[1] not in ("000000", "100644"):
+                      lesson_only = False
+                      break
+                  posix = pathlib.PurePosixPath(path)
+                  if path.startswith("/") or ".." in posix.parts or posix.name in blocked:
+                      lesson_only = False
+                      break
+                  if lesson_doc.match(path):
+                      has_docs = True
+                  elif not (lab_proof.match(path) or path == exam_baseline):
+                      lesson_only = False
+                      break
+                  count += 1
+          except UnicodeDecodeError:
+              lesson_only = False
+
+          emit(lesson_only and count > 0, has_docs)
+          PY
 
       - name: Set up Node.js
+        if: steps.scope.outputs.lesson_only != 'true' || steps.scope.outputs.has_docs == 'true'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with:
           node-version-file: .node-version
           cache: 'npm'
 
       - name: Install dependencies
+        if: steps.scope.outputs.lesson_only != 'true' || steps.scope.outputs.has_docs == 'true'
         run: npm ci
 
       # .npmrc sets ignore-scripts=true (supply-chain hardening, #1812). vitest
@@ -43,12 +124,29 @@ jobs:
       # is a no-op stub under ignore-scripts — re-enable scripts for JUST this
       # audited native dep so the suite can run. Mirrors build-check.yml.
       - name: Rebuild allow-listed native deps
+        if: steps.scope.outputs.lesson_only != 'true' || steps.scope.outputs.has_docs == 'true'
         run: npm rebuild esbuild --ignore-scripts=false
 
       # Fails on a new finding and on a stale row of the frozen list (#4882).
       # tests/test_lint_ratchet.py keeps that list from growing.
       - name: Lint (ESLint)
+        if: steps.scope.outputs.lesson_only != 'true'
         run: npm run lint
 
       - name: Run tests (vitest)
-        run: npm test
+        if: steps.scope.outputs.lesson_only != 'true' || steps.scope.outputs.has_docs == 'true'
+        env:
+          LESSON_ONLY: ${{ steps.scope.outputs.lesson_only }}
+        run: |
+          if [[ "$LESSON_ONLY" == "true" ]]; then
+            ./node_modules/.bin/vitest run \
+              tests/daily-banner.test.ts \
+              tests/daily-state.test.ts \
+              tests/design-course-data.test.ts \
+              tests/design-lab-progress.test.ts \
+              tests/design-preview-flag.test.ts \
+              tests/homepage-counts.test.ts \
+              tests/lab-progress.test.ts
+          else
+            npm test
+          fi
