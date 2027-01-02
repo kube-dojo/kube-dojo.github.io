@@ -1,0 +1,410 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md",
+  "page_sha256": "1f5d10349a00371caae450a91bdbdd0adde55add05e71fd34d7917e9abd4d1db",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 900,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 470,
+      "lang": "bash",
+      "sha256": "dd500844ab4f1c6e622f9ce0971c38cd53a83a1690d3feee825f11dec03e0556",
+      "statements": 4,
+      "run": "required",
+      "preconditions": [
+        "! kind get clusters 2>/dev/null | grep -Fxq kubedojo-cka54 && [[ ! -e \"$HOME/kubedojo-cka54.yaml\" ]]",
+        "set -euo pipefail\ntmp=$(mktemp -d)\ntrap 'rm -rf -- \"$tmp\"' EXIT\nmkdir -p \"$tmp/bin\" \"$tmp/home\"\ncat > \"$tmp/bin/kind\" <<'STUB'\n#!/bin/sh\nprintf 'kind:%s\\n' \"$*\" >> \"$LOG\"\nSTUB\ncat > \"$tmp/bin/rm\" <<'STUB'\n#!/bin/sh\nprintf 'rm:%s\\n' \"$*\" >> \"$LOG\"\nSTUB\nchmod +x \"$tmp/bin/kind\" \"$tmp/bin/rm\"\nenv -i HOME=\"$tmp/home\" LOG=\"$tmp/log\" PATH=\"$tmp/bin:/usr/bin:/bin\" bash --noprofile --norc -c \"source '$__lp_out/b19s1.sh'; source '$__lp_out/b19s2.sh'\"\ngrep -Fxq 'kind:delete cluster --name kubedojo-cka54' \"$tmp/log\"\ngrep -Fxq \"rm:-f $tmp/home/kubedojo-cka54.yaml\" \"$tmp/log\""
+      ],
+      "expect_output": [
+        "kubedojo-cka54-control-plane",
+        "kubedojo-cka54-worker",
+        "Ready",
+        "v1.37.0"
+      ],
+      "verify": [
+        "[[ ${KUBECONFIG:-} == \"$HOME/kubedojo-cka54.yaml\" && -s \"$HOME/kubedojo-cka54.yaml\" ]]",
+        "set -euo pipefail\nkubectl wait --for=condition=Ready node --all --timeout=180s >/dev/null\nkubectl -n kube-system rollout status deployment/coredns --timeout=180s >/dev/null\nkubectl version | grep -Fq 'Server Version: v1.37.0'\nkubectl get nodes --no-headers | awk '$2==\"Ready\"{c++} END{exit(c==2?0:1)}'"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Deploy a Baseline Workload and Read Node Health",
+      "line": 501,
+      "lang": "bash",
+      "sha256": "a258993a3dd46620afca99186741c705f2a0cd84683f34eaafeff9616ef2cfd1",
+      "statements": 4,
+      "run": "required",
+      "preconditions": [
+        "! kubectl get deployment web >/dev/null 2>&1",
+        "out=$(bash \"$__lp_out/b3s2.sh\" 2>&1); [[ $out != *\"Running\"* ]]"
+      ],
+      "expect_output": [
+        "KubeletReady",
+        "deployment.apps/web created",
+        "successfully rolled out"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 1: Deploy a Baseline Workload and Read Node Health",
+      "line": 512,
+      "lang": "bash",
+      "sha256": "6eb72f4c3c2954e0340fc7bb849adeb351966c3b09637e76af5a58c5ad28e66d",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "kubedojo-cka54-worker",
+        "True",
+        "<none>",
+        "1/1",
+        "Running"
+      ],
+      "verify": [
+        "set -euo pipefail\n[[ $(kubectl get deployment web -o jsonpath='{.status.readyReplicas}') == 2 ]]\npods=$(kubectl get pods -l app=web -o jsonpath='{range .items[*]}{.metadata.name}{\"\\n\"}{end}' | sed '/^$/d' | sort)\n[[ $(wc -l <<<\"$pods\") -eq 2 ]]\n[[ $(kubectl get pods -l app=web -o jsonpath='{range .items[*]}{.status.conditions[?(@.type==\"Ready\")].status}{\"\\n\"}{end}') == $'True\\nTrue' ]]\n[[ $(kubectl get pods -l app=web -o jsonpath='{range .items[*]}{.spec.nodeName}{\"\\n\"}{end}' | sort -u) == kubedojo-cka54-worker ]]\nprintf '%s\\n' \"$pods\" > \"$__lp_out/baseline-pods.txt\""
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 2: Stop the kubelet and Watch Heartbeats Expire",
+      "line": 535,
+      "lang": "bash",
+      "sha256": "749e48cb00ad10b428445c250cb73b8f6a959eea7f93cbe7af97ca5683bfc4df",
+      "statements": 4,
+      "run": "required",
+      "preconditions": [
+        "out1=$(bash \"$__lp_out/b5s1.sh\" 2>&1); out2=$(bash \"$__lp_out/b5s2.sh\" 2>&1); [[ $out1 == True* && $out2 == *Ready=True* && $out2 != *Ready=False* ]]"
+      ],
+      "expect_failures": [
+        {
+          "statement": 4,
+          "output": [
+            "10250"
+          ]
+        }
+      ],
+      "expect_output": [
+        "condition met",
+        "NotReady"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 2: Stop the kubelet and Watch Heartbeats Expire",
+      "line": 548,
+      "lang": "bash",
+      "sha256": "1033bca78706b1d3e42e075fe679daa646f4d28bebdd3588ade23120318cd952",
+      "statements": 3,
+      "run": "required",
+      "preconditions": [
+        "set -euo pipefail\ndeadline=$((SECONDS + 60))\nwhile (( SECONDS < deadline )); do\n  taints=$(kubectl get node kubedojo-cka54-worker -o jsonpath='{range .spec.taints[*]}{.key}{\":\"}{.effect}{\"\\n\"}{end}' 2>/dev/null || true)\n  statuses=$(kubectl get pods -l app=web -o jsonpath='{range .items[*]}{.status.conditions[?(@.type==\"Ready\")].status}{\"\\n\"}{end}' 2>/dev/null || true)\n  if grep -Fxq 'node.kubernetes.io/unreachable:NoSchedule' <<<\"$taints\" && grep -Fxq 'node.kubernetes.io/unreachable:NoExecute' <<<\"$taints\" && [[ $statuses == $'False\\nFalse' ]]; then\n    exit 0\n  fi\n  sleep 2\ndone\necho 'Timed out waiting for unreachable taints and Ready=False web pods' >&2; exit 1"
+      ],
+      "expect_output": [
+        "Unknown",
+        "node.kubernetes.io/unreachable:NoSchedule",
+        "node.kubernetes.io/unreachable:NoExecute",
+        "Ready=False",
+        "busybox"
+      ],
+      "verify": [
+        "[[ $(docker exec kubedojo-cka54-worker systemctl is-active kubelet || true) == inactive ]]",
+        "set -euo pipefail\n[[ $(wc -l < \"$__lp_out/baseline-pods.txt\") -eq 2 ]]\nwhile IFS= read -r pod; do\n  [[ $(kubectl get pod \"$pod\" -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}') == False ]]\n  cid=$(docker exec kubedojo-cka54-worker crictl ps --state running --label io.kubernetes.pod.namespace=default --label \"io.kubernetes.pod.name=$pod\" -q)\n  [[ -n $cid ]]\ndone < \"$__lp_out/baseline-pods.txt\""
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 2: Stop the kubelet and Watch Heartbeats Expire",
+      "line": 570,
+      "lang": "bash",
+      "sha256": "a784e1f0e289afa267116eb286c5435afcd98452286f0d471d80483ddcbdf896",
+      "statements": 2,
+      "run": "required",
+      "preconditions": [
+        "out1=$(bash \"$__lp_out/b7s1.sh\" 2>&1); out2=$(bash \"$__lp_out/b7s2.sh\" 2>&1); [[ $out1 == *Unknown* && $out2 == *False* ]]"
+      ],
+      "expect_output": [
+        "condition met"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 2: Stop the kubelet and Watch Heartbeats Expire",
+      "line": 581,
+      "lang": "bash",
+      "sha256": "abd44f1a53d9d49996b7ad72b747a3d69ddb93870471f84f39cb763a623af94c",
+      "statements": 2,
+      "run": "required",
+      "preconditions": [
+        "set -euo pipefail\ndeadline=$((SECONDS + 60))\nwhile (( SECONDS < deadline )); do\n  taints=$(kubectl get node kubedojo-cka54-worker -o jsonpath='{.spec.taints}' 2>/dev/null || true)\n  statuses=$(kubectl get pods -l app=web -o jsonpath='{range .items[*]}{.status.conditions[?(@.type==\"Ready\")].status}{\"\\n\"}{end}' 2>/dev/null || true)\n  if [[ -z $taints && $statuses == $'True\\nTrue' ]]; then exit 0; fi\n  sleep 2\ndone\necho 'Timed out waiting for unreachable taints to clear and web pods Ready=True' >&2; exit 1"
+      ],
+      "expect_output": [
+        "True",
+        "<none>",
+        "kubedojo-cka54-worker"
+      ],
+      "verify": [
+        "set -euo pipefail\n[[ -z $(kubectl get node kubedojo-cka54-worker -o jsonpath='{.spec.taints}') ]]\npods=$(kubectl get pods -l app=web -o jsonpath='{range .items[*]}{.metadata.name}{\"\\n\"}{end}' | sed '/^$/d' | sort)\ndiff -u \"$__lp_out/baseline-pods.txt\" - <<<\"$pods\" >/dev/null\n[[ $(kubectl get pods -l app=web -o jsonpath='{range .items[*]}{.status.conditions[?(@.type==\"Ready\")].status}{\"\\n\"}{end}') == $'True\\nTrue' ]]",
+        "set -euo pipefail\ncids=$(docker exec kubedojo-cka54-worker crictl ps --state running --label io.kubernetes.pod.namespace=default -q | sort)\n[[ $(wc -l <<<\"$cids\") -eq 2 ]]\nprintf '%s\\n' \"$cids\" > \"$__lp_out/baseline-cids.txt\""
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 3: Stop the Container Runtime and Contrast the Fingerprint",
+      "line": 604,
+      "lang": "bash",
+      "sha256": "31ee160c3149aefa4a763150cd9dc1c3ff5629f7a44561943ad3d1d8e9862dcc",
+      "statements": 4,
+      "run": "required",
+      "preconditions": [
+        "out=$(bash \"$__lp_out/b9s1.sh\" 2>&1); [[ $out == *\"True KubeletReady\"* && $out != *\"container runtime is down\"* ]]"
+      ],
+      "expect_failures": [
+        {
+          "statement": 3,
+          "output": [
+            "/run/containerd/containerd.sock"
+          ]
+        }
+      ],
+      "expect_output": [
+        "busybox",
+        "condition met"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 3: Stop the Container Runtime and Contrast the Fingerprint",
+      "line": 617,
+      "lang": "bash",
+      "sha256": "3e4e32da5141ed33c52be540c69aa33fae1a849665d2f9b01de4ea9d4ef0816f",
+      "statements": 3,
+      "run": "required",
+      "preconditions": [
+        "set -euo pipefail\ndeadline=$((SECONDS + 60))\nwhile (( SECONDS < deadline )); do\n  taints=$(kubectl get node kubedojo-cka54-worker -o jsonpath='{range .spec.taints[*]}{.key}{\":\"}{.effect}{\"\\n\"}{end}' 2>/dev/null || true)\n  if grep -Fxq 'node.kubernetes.io/not-ready:NoSchedule' <<<\"$taints\" && grep -Fxq 'node.kubernetes.io/not-ready:NoExecute' <<<\"$taints\"; then\n    exit 0\n  fi\n  sleep 2\ndone\necho 'Timed out waiting for not-ready taints' >&2; exit 1"
+      ],
+      "expect_output": [
+        "False KubeletNotReady:",
+        "container runtime is down",
+        "node.kubernetes.io/not-ready:NoSchedule",
+        "node.kubernetes.io/not-ready:NoExecute",
+        "active"
+      ],
+      "verify": [
+        "[[ $(docker exec kubedojo-cka54-worker systemctl is-active containerd || true) == inactive ]]",
+        "docker exec kubedojo-cka54-worker journalctl -u kubelet --no-pager --since '5 min ago' | grep -Fq 'sanity check failed'"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 3: Stop the Container Runtime and Contrast the Fingerprint",
+      "line": 639,
+      "lang": "bash",
+      "sha256": "2c6dd909b1efcac634f3828f96f2924fdda1ed82950e6a24dc8427097aa4650b",
+      "statements": 2,
+      "run": "required",
+      "preconditions": [
+        "out=$(bash \"$__lp_out/b11s1.sh\" 2>&1); [[ $out == *False* ]]"
+      ],
+      "expect_output": [
+        "condition met"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 3: Stop the Container Runtime and Contrast the Fingerprint",
+      "line": 650,
+      "lang": "bash",
+      "sha256": "56efa48c83cffc89a7ea2fc4a485e55c4c15499f502084a8e5ad580ad2d4b15f",
+      "statements": 2,
+      "run": "required",
+      "preconditions": [
+        "set -euo pipefail\ndeadline=$((SECONDS + 60))\nwhile (( SECONDS < deadline )); do\n  taints=$(kubectl get node kubedojo-cka54-worker -o jsonpath='{.spec.taints}' 2>/dev/null || true)\n  statuses=$(kubectl get pods -l app=web -o jsonpath='{range .items[*]}{.status.conditions[?(@.type==\"Ready\")].status}{\"\\n\"}{end}' 2>/dev/null || true)\n  if [[ -z $taints && $statuses == $'True\\nTrue' ]]; then exit 0; fi\n  sleep 2\ndone\necho 'Timed out waiting for not-ready taints to clear and web pods Ready=True' >&2; exit 1"
+      ],
+      "expect_output": [
+        "True",
+        "<none>",
+        "busybox"
+      ],
+      "verify": [
+        "[[ $(docker exec kubedojo-cka54-worker systemctl is-active containerd) == active ]]",
+        "[[ $(kubectl get deployment web -o jsonpath='{.status.readyReplicas}') == 2 && $(kubectl get pods -l app=web -o jsonpath='{range .items[*]}{.status.conditions[?(@.type==\"Ready\")].status}{\"\\n\"}{end}') == $'True\\nTrue' ]]",
+        "set -euo pipefail\npods=$(kubectl get pods -l app=web -o jsonpath='{range .items[*]}{.metadata.name}{\"\\n\"}{end}' | sed '/^$/d' | sort)\ndiff -u \"$__lp_out/baseline-pods.txt\" - <<<\"$pods\" >/dev/null\ncids=$(docker exec kubedojo-cka54-worker crictl ps --state running --label io.kubernetes.pod.namespace=default -q | sort)\ndiff -u \"$__lp_out/baseline-cids.txt\" - <<<\"$cids\" >/dev/null"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Task 4: Inspect Effective kubelet Config and Host Headroom",
+      "line": 671,
+      "lang": "bash",
+      "sha256": "9e68ff2d7903ed8498963022275e6ea0284b33f5ba99391cafc0f4542977ea07",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "unix:///run/containerd/containerd.sock",
+        "\"nodeLeaseDurationSeconds\": 40",
+        "Filesystem",
+        "Inodes",
+        "active_tasks="
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Task 4: Inspect Effective kubelet Config and Host Headroom",
+      "line": 684,
+      "lang": "bash",
+      "sha256": "87355922c625facc6784b0a934e4519f88bd025e012174c08c2d4889f8720951",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "\"imagefs.available\": \"0%\"",
+        "\"nodefs.available\": \"0%\"",
+        "\"nodefs.inodesFree\": \"0%\"",
+        "\"mergeDefaultEvictionSettings\": false",
+        "\"shutdownGracePeriod\": \"0s\"",
+        "Mounted on",
+        "Avail",
+        "Use%",
+        "IFree",
+        "IUse%",
+        "active_tasks="
+      ],
+      "verify": [
+        "kubectl get --raw /api/v1/nodes/kubedojo-cka54-worker/proxy/configz | jq -e '\n  .kubeletconfig.containerRuntimeEndpoint == \"unix:///run/containerd/containerd.sock\" and\n  .kubeletconfig.failSwapOn == false and\n  .kubeletconfig.failCgroupV1 == true and\n  .kubeletconfig.mergeDefaultEvictionSettings == false and\n  .kubeletconfig.evictionHard == {\"imagefs.available\":\"0%\",\"nodefs.available\":\"0%\",\"nodefs.inodesFree\":\"0%\"} and\n  (.kubeletconfig.shutdownGracePeriod == \"0s\" or .kubeletconfig.shutdownGracePeriod == null) and\n  (.kubeletconfig.shutdownGracePeriodByPodPriority == null or (.kubeletconfig.shutdownGracePeriodByPodPriority | length) == 0) and\n  .kubeletconfig.nodeLeaseDurationSeconds == 40\n' >/dev/null",
+        "set -euo pipefail\nread -r avail_k use_p iavail iuse_p < <(docker exec kubedojo-cka54-worker df --output=avail,pcent,iavail,ipcent /var/lib/containerd | awk 'NR==2{gsub(/%/,\"\"); print $1, $2, $3, $4}')\n(( avail_k > 0 && use_p < 95 && iavail > 0 && iuse_p < 95 ))\npid_max=$(docker exec kubedojo-cka54-worker cat /proc/sys/kernel/pid_max)\nthreads_max=$(docker exec kubedojo-cka54-worker cat /proc/sys/kernel/threads-max)\ntasks=$(docker exec kubedojo-cka54-worker awk '{split($4,a,\"/\"); print a[2]}' /proc/loadavg)\nceiling=$(( pid_max < threads_max ? pid_max : threads_max ))\n(( tasks > 0 && tasks < ceiling ))"
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Task 5: Cordon, Drain, and Uncordon Safely",
+      "line": 707,
+      "lang": "bash",
+      "sha256": "25655571af4451b221463207fd7166a8d09b6eda497956f6945e20a2ecbf95fc",
+      "statements": 9,
+      "run": "required",
+      "preconditions": [
+        "unsched=$(kubectl get node kubedojo-cka54-worker -o jsonpath='{.spec.unschedulable}'); [[ -z $unsched || $unsched == false ]]",
+        "pods=$(kubectl get pods -l app=web -o jsonpath='{range .items[*]}{.metadata.name}{\"\\n\"}{end}' | sed '/^$/d' | sort); diff -q \"$__lp_out/baseline-pods.txt\" - <<<\"$pods\" >/dev/null"
+      ],
+      "expect_output": [
+        "cordoned",
+        "pod/probe created",
+        "condition met",
+        "unschedulable",
+        "drained",
+        "uncordoned",
+        "successfully rolled out",
+        "deleted"
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Task 5: Cordon, Drain, and Uncordon Safely",
+      "line": 723,
+      "lang": "bash",
+      "sha256": "f5f2dd145b2d89e92dad3902f3be5cfe002f9a3ddc52b9e73f75302b74a2eb53",
+      "statements": 2,
+      "run": "required",
+      "preconditions": [
+        "set -euo pipefail\ndeadline=$((SECONDS + 60))\nwhile (( SECONDS < deadline )); do\n  pods=$(kubectl get pods -l app=web -o jsonpath='{range .items[*]}{.metadata.name}{\"\\n\"}{end}' | sed '/^$/d' | sort)\n  statuses=$(kubectl get pods -l app=web -o jsonpath='{range .items[*]}{.status.conditions[?(@.type==\"Ready\")].status}{\"\\n\"}{end}' || true)\n  if [[ $(wc -l <<<\"$pods\") -eq 2 && $statuses == $'True\\nTrue' ]] && ! grep -Fxf \"$__lp_out/baseline-pods.txt\" <<<\"$pods\" >/dev/null; then\n    exit 0\n  fi\n  sleep 2\ndone\necho 'Timed out waiting for two new Ready web pods' >&2; exit 1"
+      ],
+      "expect_output": [
+        "kubedojo-cka54-worker",
+        "Ready",
+        "1/1",
+        "Running"
+      ],
+      "verify": [
+        "set -euo pipefail\nunsched=$(kubectl get node kubedojo-cka54-worker -o jsonpath='{.spec.unschedulable}')\n[[ -z $unsched || $unsched == false ]]\n[[ -z $(kubectl get pod probe --ignore-not-found -o name) ]]\npods=$(kubectl get pods -l app=web -o jsonpath='{range .items[*]}{.metadata.name}{\"\\n\"}{end}' | sed '/^$/d' | sort)\n[[ $(wc -l <<<\"$pods\") -eq 2 ]]\nrc=0; grep -Fxf \"$__lp_out/baseline-pods.txt\" <<<\"$pods\" >/dev/null || rc=$?\n[[ $rc -eq 1 ]]\n[[ $(kubectl get pods -l app=web -o jsonpath='{range .items[*]}{.status.conditions[?(@.type==\"Ready\")].status}{\"\\n\"}{end}') == $'True\\nTrue' ]]\n[[ $(kubectl get pods -l app=web -o jsonpath='{range .items[*]}{.spec.nodeName}{\"\\n\"}{end}' | sort -u) == kubedojo-cka54-worker ]]"
+      ]
+    },
+    {
+      "n": 16,
+      "heading": "Challenge: Clear a Drain Blocked by `emptyDir` and a PodDisruptionBudget",
+      "line": 734,
+      "lang": "bash",
+      "sha256": "f0befe0405cca50386506e1fac85342b9f963097271d88d7ed8aa3ef5be8d1e8",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "deployment.apps/cache created",
+        "poddisruptionbudget.policy/cache-pdb created",
+        "successfully rolled out",
+        "cache-",
+        "Running"
+      ],
+      "verify": [
+        "set -euo pipefail\ncpod=$(kubectl get pods -l app=cache -o jsonpath='{range .items[*]}{.metadata.name}{\"\\n\"}{end}' | sed '/^$/d')\n[[ -n $cpod && $(wc -l <<<\"$cpod\") -eq 1 ]]\nprintf '%s\\n' \"$cpod\" > \"$__lp_out/cache-baseline-pod.txt\"\ndeadline=$((SECONDS + 30))\nwhile (( SECONDS < deadline )); do\n  state=$(kubectl get pdb cache-pdb -o jsonpath='{.status.currentHealthy}/{.status.disruptionsAllowed}' 2>/dev/null || true)\n  [[ $state == 1/0 ]] && exit 0\n  sleep 1\ndone\necho \"Timed out waiting for cache-pdb status 1/0 (got ${state:-empty})\" >&2; exit 1"
+      ]
+    },
+    {
+      "n": 17,
+      "heading": "Challenge: Clear a Drain Blocked by `emptyDir` and a PodDisruptionBudget",
+      "line": 774,
+      "lang": "bash",
+      "sha256": "0f86f8993e7db21e377deed2e635b0aa206d2d6cf3d7efdd32cd2f1e53641d00",
+      "statements": 8,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 2,
+          "output": [
+            "local storage"
+          ]
+        },
+        {
+          "statement": 3,
+          "output": [
+            "disruption budget"
+          ]
+        }
+      ],
+      "expect_output": [
+        "cache-pdb",
+        "poddisruptionbudget.policy/cache-pdb patched",
+        "drained",
+        "uncordoned",
+        "deployment \"cache\" successfully rolled out",
+        "deployment \"web\" successfully rolled out"
+      ]
+    },
+    {
+      "n": 18,
+      "heading": "Challenge: Clear a Drain Blocked by `emptyDir` and a PodDisruptionBudget",
+      "line": 789,
+      "lang": "bash",
+      "sha256": "041ff249f8be9c9c444f285d6bef34ca0e50a2b5537e2b58cd4ad1c330e743ed",
+      "statements": 2,
+      "run": "required",
+      "preconditions": [
+        "set -euo pipefail\nkubectl rollout status deployment/web --timeout=2m >/dev/null\norig=$(<\"$__lp_out/cache-baseline-pod.txt\")\ndeadline=$((SECONDS + 60))\nwhile (( SECONDS < deadline )); do\n  cpod=$(kubectl get pods -l app=cache -o jsonpath='{range .items[*]}{.metadata.name}{\"\\n\"}{end}' | sed '/^$/d')\n  cready=$(kubectl get pods -l app=cache -o jsonpath='{range .items[*]}{.status.conditions[?(@.type==\"Ready\")].status}{\"\\n\"}{end}' || true)\n  wready=$(kubectl get pods -l app=web -o jsonpath='{range .items[*]}{.status.conditions[?(@.type==\"Ready\")].status}{\"\\n\"}{end}' || true)\n  if [[ -n $cpod && $(wc -l <<<\"$cpod\") -eq 1 && $cpod != \"$orig\" && $cready == True && $wready == $'True\\nTrue' ]]; then\n    exit 0\n  fi\n  sleep 2\ndone\necho 'Timed out waiting for replacement cache and web pods' >&2; exit 1"
+      ],
+      "expect_output": [
+        "kubedojo-cka54-worker",
+        "Ready",
+        "cache-",
+        "web-",
+        "1/1",
+        "Running"
+      ],
+      "verify": [
+        "set -euo pipefail\nunsched=$(kubectl get node kubedojo-cka54-worker -o jsonpath='{.spec.unschedulable}')\n[[ -z $unsched || $unsched == false ]]\norig=$(<\"$__lp_out/cache-baseline-pod.txt\")\ncpod=$(kubectl get pods -l app=cache -o jsonpath='{range .items[*]}{.metadata.name}{\"\\n\"}{end}' | sed '/^$/d')\n[[ -n $cpod && $(wc -l <<<\"$cpod\") -eq 1 && $cpod != \"$orig\" ]]\n[[ $(kubectl get pods -l app=cache -o jsonpath='{range .items[*]}{.status.conditions[?(@.type==\"Ready\")].status}{\"\\n\"}{end}') == True ]]\n[[ $(kubectl get pods -l app=web -o jsonpath='{range .items[*]}{.status.conditions[?(@.type==\"Ready\")].status}{\"\\n\"}{end}') == $'True\\nTrue' ]]"
+      ]
+    },
+    {
+      "n": 19,
+      "heading": "Cleanup",
+      "line": 798,
+      "lang": "bash",
+      "sha256": "72b872b35518b798fc2c3f2496beda9443764aff80d47e1ead0b40450d2733b5",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "kubedojo-cka54"
+      ],
+      "verify": [
+        "! kind get clusters 2>/dev/null | grep -Fxq kubedojo-cka54 && [[ ! -e \"$HOME/kubedojo-cka54.yaml\" ]]"
+      ]
+    }
+  ]
+}
