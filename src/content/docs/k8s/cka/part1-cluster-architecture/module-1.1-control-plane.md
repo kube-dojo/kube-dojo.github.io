@@ -796,16 +796,18 @@ fi
 Representative end of Setup output (captured from hosted Kubernetes `v1.37.0` kind run; cluster suffix and Pod hashes vary per run):
 
 ```text
-node/cka-cplab-gudwn1p4-control-plane condition met
-pod/coredns-559f6c778d-frqc7 condition met
-pod/etcd-cka-cplab-gudwn1p4-control-plane condition met
-pod/kube-apiserver-cka-cplab-gudwn1p4-control-plane condition met
-pod/kube-controller-manager-cka-cplab-gudwn1p4-control-plane condition met
-pod/kube-proxy-lh2mx condition met
-pod/kube-scheduler-cka-cplab-gudwn1p4-control-plane condition met
+node/cka-cplab-cdvqfwxf-control-plane condition met
+pod/coredns-559f6c778d-4tblq condition met
+pod/coredns-559f6c778d-l8ptd condition met
+pod/etcd-cka-cplab-cdvqfwxf-control-plane condition met
+pod/kindnet-6g2wv condition met
+pod/kube-apiserver-cka-cplab-cdvqfwxf-control-plane condition met
+pod/kube-controller-manager-cka-cplab-cdvqfwxf-control-plane condition met
+pod/kube-proxy-czdxx condition met
+pod/kube-scheduler-cka-cplab-cdvqfwxf-control-plane condition met
 namespace/cplab-work created
 Server Version: v1.37.0
-Setup ready: cluster cka-cplab-gudwn1p4 is Ready.
+Setup ready: cluster cka-cplab-cdvqfwxf is Ready.
 ```
 
 ---
@@ -950,15 +952,15 @@ Representative excerpt from the hosted kind run:
 readyz check passed
 Warning: v1 ComponentStatus is deprecated in v1.19+
 NAME                 STATUS    MESSAGE   ERROR
-scheduler            Healthy   ok
 controller-manager   Healthy   ok
+scheduler            Healthy   ok
 etcd-0               Healthy   ok
 etcd /readyz: ok
-https://127.0.0.1:2379 is healthy: successfully committed proposal: took = 7.814988ms
+https://127.0.0.1:2379 is healthy: successfully committed proposal: took = 6.199093ms
 /registry/services/specs/default/kubernetes
 /registry/services/specs/kube-system/kube-dns
 etcd mirror Pod value bytes: 5937
-scheduler lease: cka-cplab-gudwn1p4-control-plane_abaa93f3-5b93-45c0-a23f-4088abb8042a  2027-01-02T00:52:21.072379Z
+scheduler lease: cka-cplab-cdvqfwxf-control-plane_383a2200-a70d-4daf-8511-a8ba935af5a3  2027-01-02T03:29:38.742519Z  (now: 2027-01-02T03:29:39Z)
 ```
 
 </details>
@@ -1279,8 +1281,8 @@ Because `containerd` owns the running containers, restarting `kubelet` leaves `k
 Representative container ID comparison from the hosted kind run:
 
 ```text
-kube-apiserver before=8183691652ae42f6f56d3a93ef465acd19d12aa6ff0d6757fdc46209c4cad23e after=8183691652ae42f6f56d3a93ef465acd19d12aa6ff0d6757fdc46209c4cad23e
-kube-scheduler before=718b6f5d8449b999ab7ea1465263541b510d8358d1d5d7dc8254f6cdcad3be9d after=e859390f3cff3d28678f5ce2f031c35aa1bdb4f47ca67148263cab52b5771939
+kube-apiserver before=6692f1d4b64d48c58d1a96ed0831f0100542c456042a5c90076f1d6c2cdba7cb after=6692f1d4b64d48c58d1a96ed0831f0100542c456042a5c90076f1d6c2cdba7cb
+kube-scheduler before=f09d6faa3c48c1eda2d4f7e80110b64ea416e19a6ace8a78568a7ea707309761 after=11bece0c3847b6db8054f0b519575f33cb1cbb3e63929de6f44a538483d17c11
 ```
 
 </details>
