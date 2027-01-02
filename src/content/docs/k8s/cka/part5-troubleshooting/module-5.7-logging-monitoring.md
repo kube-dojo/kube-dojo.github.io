@@ -542,8 +542,8 @@ Expected output (counts, timestamps, and iteration numbers will differ):
 NAME            READY   APP        CONTAINER
 log-generator   True    log-demo   logger
 1
-2027-01-02T05:51:35.686139611Z 2027-01-02 05:51:35 INFO: Log message 3
-2027-01-02T05:51:37.687751610Z 2027-01-02 05:51:37 INFO: Log message 4
+2027-01-02T07:54:39.295044102Z 2027-01-02 07:54:39 INFO: Log message 0
+2027-01-02T07:54:39.356065505Z 2027-01-02 07:54:39 ERROR: Something went wrong at iteration 0
 ```
 
 A wrong result shows `READY` other than `True`, `APP` not `log-demo`, `CONTAINER` not `logger`, an `ERROR` count of `0` (exiting non-zero), or lines without a leading RFC3339 timestamp.
@@ -619,7 +619,7 @@ A wrong result shows `APP` not `log-demo`, `RESTARTS` `0`, `LAST_REASON` or `EXI
 <details>
 <summary>Hint</summary>
 
-Because `crashy-pod` exited on its own with code `1`, kubelet recorded `Started` and `BackOff` without emitting a `Killing` Event. Use `kubectl events -n logging-lab --for pod/crashy-pod` and query `.status.conditions[?(@.type=="PodReadyToStartContainers")]`.
+Because `crashy-pod` exited on its own with code `1`, kubelet recorded `Started` and `BackOff` (plus `Unhealthy` warnings from its readiness probe before attempt 3 created `/state/ready`) without emitting a `Killing` Event. Use `kubectl events -n logging-lab --for pod/crashy-pod` and query `.status.conditions[?(@.type=="PodReadyToStartContainers")]`.
 
 </details>
 
@@ -645,9 +645,10 @@ kubectl -n logging-lab get pod crashy-pod -o jsonpath='{.status.conditions[?(@.t
 Expected output (age, timestamp, and UID will differ):
 
 ```text
-LAST SEEN   TYPE      REASON    OBJECT           MESSAGE
-20s         Warning   BackOff   Pod/crashy-pod   Back-off restarting failed container crasher in pod crashy-pod_logging-lab(acdb9754-2e0b-4d4e-87f9-a40742deaff5)
-{"lastProbeTime":null,"lastTransitionTime":"2027-01-02T05:51:40Z","observedGeneration":1,"status":"True","type":"PodReadyToStartContainers"}
+LAST SEEN           TYPE      REASON      OBJECT           MESSAGE
+16s (x4 over 18s)   Warning   Unhealthy   Pod/crashy-pod   Readiness probe failed:
+14s                 Warning   BackOff     Pod/crashy-pod   Back-off restarting failed container crasher in pod crashy-pod_logging-lab(0d9bcba9-fd60-428a-8691-4757abe5e97c)
+{"lastProbeTime":null,"lastTransitionTime":"2027-01-02T07:54:41Z","observedGeneration":1,"status":"True","type":"PodReadyToStartContainers"}
 ```
 
 A wrong result omits the `Warning` `BackOff` row for container `crasher` or shows `PodReadyToStartContainers` as `"status":"False"` or missing.
@@ -690,10 +691,10 @@ Expected output (CPU and memory values will differ):
 SERVICE                  AVAILABLE
 v1beta1.metrics.k8s.io   True
 POD             NAME     CPU(cores)   MEMORY(bytes)
-log-generator   logger   2m           0Mi
+log-generator   logger   12m          0Mi
 NAMESPACE     NAME                                             CPU(cores)   MEMORY(bytes)
-kube-system   kube-apiserver-kubedojo-cka57-control-plane      73m          205Mi
-logging-lab   log-generator                                    2m           0Mi
+kube-system   kube-apiserver-kubedojo-cka57-control-plane      67m          208Mi
+logging-lab   log-generator                                    12m          0Mi
 ```
 
 A wrong result shows `AVAILABLE` other than `True`, omits container `logger`, fails on `--field-selector`, or omits `log-generator` from the node-filtered list.
@@ -767,7 +768,7 @@ Expected output (timestamps and counters will differ):
 NAME          APP        READY   MAIN       SIDECAR      POLICY
 file-logger   log-demo   True    main-app   log-tailer   Always
 0
-2027-01-02 05:52:01 file log 0
+2027-01-02 07:55:02 file log 0
 ```
 
 A wrong result shows `APP` not `log-demo`, `SIDECAR` or `POLICY` as `<none>` (regular container instead of a native sidecar), `main-app` line count greater than `0`, or no `file log` lines from `log-tailer`.
@@ -812,10 +813,10 @@ kubectl get --raw "/api/v1/nodes/kubedojo-cka57-control-plane/proxy/logs/?query=
 Expected output (timestamps, PIDs, and line counts will differ; the final command exits non-zero):
 
 ```text
-Jan 02 05:52:04.023815 kubedojo-cka57-control-plane kubelet[741]: I0102 05:52:04.023781 ...
+Jan 02 07:55:04.832008 kubedojo-cka57-control-plane kubelet[742]: I0102 07:55:04.831472     742 server.go:177] "Pod update broadcasted" ...
 [pod/crashy-pod/crasher] Attempt 3: configuration loaded, running normally
-[pod/file-logger/log-tailer] 2027-01-02 05:52:01 file log 0
-[pod/log-generator/logger] 2027-01-02 05:52:01 INFO: Log message 16
+[pod/file-logger/log-tailer] 2027-01-02 07:55:02 file log 0
+[pod/log-generator/logger] 2027-01-02 07:55:05 INFO: Log message 13
 Error from server (NotAcceptable): query: Invalid value: ["./containers"]: cannot specify file with options
 ```
 
