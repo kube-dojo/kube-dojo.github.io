@@ -452,11 +452,11 @@ You will practise every volume pattern from this lesson on a private Kubernetes 
 
 ### Setup
 
-Create a dedicated practice folder (`$HOME/kubedojo-ckad14`), kubeconfig file, and cluster. In another terminal, run the `export` line first.
+Create a dedicated practice folder (`$HOME/kubedojo-ckad14`), kubeconfig file, and cluster. If `kubedojo-ckad14` already appears in `kind get clusters`, that name belongs to an earlier try of this lesson and Cleanup removes that cluster. In another terminal, run the `export` line first.
 
 ```bash
 mkdir -p "$HOME/kubedojo-ckad14" && cd "$HOME/kubedojo-ckad14"
-kind get clusters            # kubedojo-ckad14 must not be in the list, otherwise run Cleanup first
+kind get clusters
 export KUBECONFIG="$HOME/kubedojo-ckad14.yaml"    # this terminal talks only to the practice cluster
 kind create cluster --name kubedojo-ckad14 --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 --wait 2m
 kubectl get nodes
@@ -516,8 +516,10 @@ Inject `POD_UID` with `fieldRef: { fieldPath: metadata.uid }`. Compare `defaultM
 <details>
 <summary>Solution</summary>
 
+This writes `report-stack-solution.yaml` so you can compare it with your `report-stack.yaml` without overwriting your draft.
+
 ```bash
-cat <<'EOF' > report-stack.yaml
+cat <<'EOF' > report-stack-solution.yaml
 apiVersion: v1
 kind: Pod
 metadata: { name: report-stack }
@@ -552,7 +554,7 @@ spec:
   - { name: secret, secret: { secretName: report-token, defaultMode: 0400 } }
   - { name: audit, persistentVolumeClaim: { claimName: report-audit-pvc } }
 EOF
-kubectl apply -f report-stack.yaml && kubectl wait --for=condition=Ready pod/report-stack --timeout=120s
+kubectl apply -f report-stack-solution.yaml && kubectl wait --for=condition=Ready pod/report-stack --timeout=120s
 ```
 
 </details>
@@ -665,16 +667,17 @@ kubectl wait --for=condition=Ready pod/projected-demo pod/hostpath-demo --timeou
 **Check:**
 
 ```bash
-kubectl get pod projected-demo -o jsonpath='mounts={.spec.containers[0].volumeMounts[*].mountPath} projected={.spec.volumes[*].projected.sources}{"\n"}'
+v=$(kubectl get pod projected-demo -o jsonpath='{.spec.containers[0].volumeMounts[?(@.mountPath=="/projected")].name}')
+kubectl get pod projected-demo -o jsonpath="/projected=$v projected={.spec.volumes[?(@.name=='$v')].projected.sources}{'\n'}"
 kubectl exec projected-demo -c app -- grep '' /projected/config/mode /projected/pod/labels && kubectl exec projected-demo -c app -- wc -c /projected/secret/token
 kubectl exec hostpath-demo -c inspector -- cat /node-hostname && kubectl exec hostpath-demo -c inspector -- awk '$5=="/node-hostname"{print $5, $6}' /proc/self/mountinfo
 ```
 
-Expect `mounts=/projected` backed by one `projected` volume listing `report-config`, `report-token`, and `metadata.labels`, file output `/projected/config/mode:training`, `/projected/pod/labels:app="projected-demo"`, and `13 /projected/secret/token`, plus `kubedojo-ckad14-control-plane` and `/node-hostname ro,...` (field 6 of `/proc/self/mountinfo`). A wrong result shows multiple mounts or missing projected sources, misses a projected file, prints a different label key, or shows `rw,` in field 6 of `mountinfo`.
+Expect `/projected=<volume>` backed by a `projected` volume listing `report-config`, `report-token`, and `metadata.labels`, file output `/projected/config/mode:training`, `/projected/pod/labels:app="projected-demo"`, and `13 /projected/secret/token`, plus `kubedojo-ckad14-control-plane` and `/node-hostname ro,...` (field 6 of `/proc/self/mountinfo`). A wrong result leaves `/projected=` or `projected=` empty, omits one of the three projected sources, misses a projected file, prints a different label key, or shows `rw,` in field 6 of `mountinfo`.
 
 ### Task 5: Prove persistence across Pod replacement
 
-**Goal:** Record `report-stack`'s current UID, write it to `/usr/share/nginx/html/sentinel.txt` (`emptyDir`) and `/audit/sentinel.txt` (PVC), delete and recreate `report-stack` from `report-stack.yaml`, and compare both paths.
+**Goal:** Record `report-stack`'s current UID, write it to `/usr/share/nginx/html/sentinel.txt` (`emptyDir`) and `/audit/sentinel.txt` (PVC), delete and recreate `report-stack` from `report-stack.yaml` (or `report-stack-solution.yaml`), and compare both paths.
 
 <details>
 <summary>Hint</summary>
@@ -686,11 +689,13 @@ Save the first Pod's UID in a shell variable before deleting `report-stack` so y
 <details>
 <summary>Solution</summary>
 
+Use `report-stack.yaml` instead of `report-stack-solution.yaml` if you wrote your own manifest in Task 2:
+
 ```bash
 uid1=$(kubectl get pod report-stack -o jsonpath='{.metadata.uid}')
 kubectl exec report-stack -c web -- sh -c "echo $uid1 > /usr/share/nginx/html/sentinel.txt && echo $uid1 > /audit/sentinel.txt && grep '' /usr/share/nginx/html/sentinel.txt /audit/sentinel.txt"
 kubectl delete pod report-stack
-kubectl apply -f report-stack.yaml
+kubectl apply -f report-stack-solution.yaml
 kubectl wait --for=condition=Ready pod/report-stack --timeout=120s
 ```
 
@@ -708,7 +713,7 @@ Expect `/usr/share/nginx/html` to hold only `index.html` (`sentinel.txt` vanishe
 
 ### Challenge: Diagnose `FailedMount` and `FailedScheduling`, then recover
 
-**Goal:** Trigger two distinct failure layers—in a copy of `report-stack.yaml`, change the `cfg` ConfigMap reference to `report-config-missing` (keeping `report-stack.yaml` for recovery) and recreate `report-stack`, and create Pod `uploads-api` referencing a missing PVC (`uploads-pvc`). Confirm `FailedMount` on `report-stack` and `FailedScheduling` on `uploads-api` using each Pod's UID, then repair both and bring both Pods to `Ready`.
+**Goal:** Trigger two distinct failure layers—in a copy of `report-stack.yaml` (or `report-stack-solution.yaml`), change the `cfg` ConfigMap reference to `report-config-missing` (keeping the working manifest for recovery) and recreate `report-stack`, and create Pod `uploads-api` referencing a missing PVC (`uploads-pvc`). Confirm `FailedMount` on `report-stack` and `FailedScheduling` on `uploads-api` using each Pod's UID, then repair both and bring both Pods to `Ready`.
 
 <details>
 <summary>Hint</summary>
@@ -720,12 +725,12 @@ Filter events with `--field-selector "involvedObject.uid=<UID>,reason=FailedMoun
 <details>
 <summary>Solution</summary>
 
-First, deploy both broken Pods (using a copy of `report-stack.yaml` so the working manifest stays intact):
+First, deploy both broken Pods using a copy of `report-stack-solution.yaml` (or your `report-stack.yaml`) so the working manifest stays intact, writing to `report-stack-broken-solution.yaml` so your own draft is not overwritten:
 
 ```bash
 kubectl delete pod report-stack
-sed 's/report-config/report-config-missing/' report-stack.yaml > report-stack-broken.yaml
-kubectl apply -f report-stack-broken.yaml
+sed 's/report-config/report-config-missing/' report-stack-solution.yaml > report-stack-broken-solution.yaml
+kubectl apply -f report-stack-broken-solution.yaml
 kubectl apply -f - <<'EOF'
 apiVersion: v1
 kind: Pod
@@ -745,11 +750,11 @@ kubectl get events --field-selector "involvedObject.uid=$(kubectl get pod report
 kubectl get events --field-selector "involvedObject.uid=$(kubectl get pod uploads-api -o jsonpath='{.metadata.uid}'),reason=FailedScheduling"
 ```
 
-Recover `report-stack` from the working manifest and create `uploads-pvc` so `uploads-api` schedules and binds:
+Recover `report-stack` from the working manifest (`report-stack-solution.yaml` or your `report-stack.yaml`) and create `uploads-pvc` so `uploads-api` schedules and binds:
 
 ```bash
 kubectl delete pod report-stack
-kubectl apply -f report-stack.yaml
+kubectl apply -f report-stack-solution.yaml
 kubectl apply -f - <<'EOF'
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -774,12 +779,11 @@ Expect `FailedMount` mentioning `report-config-missing` and `FailedScheduling` m
 
 ### Cleanup
 
-Delete the practice cluster, its kubeconfig file, and its folder:
+Delete the practice cluster and its kubeconfig file. The `$HOME/kubedojo-ckad14` folder holds your own files and may be deleted by hand when you no longer need them.
 
 ```bash
 kind delete cluster --name kubedojo-ckad14
 rm -f "$HOME/kubedojo-ckad14.yaml"
-cd "$HOME" && rm -rf "$HOME/kubedojo-ckad14"
 ```
 
 ---
