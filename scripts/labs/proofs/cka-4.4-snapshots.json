@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part4-storage/module-4.4-snapshots.md",
-  "page_sha256": "17d99ccb70151f9c12ca816498ec59ea834d09be104202c72707b4730dab9654",
+  "page_sha256": "6b23bdddd0e9985c2ad9203a69d5d587f006a5b6fd7a6495f6e176fc4a39c86f",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -10,7 +10,7 @@
       "heading": "Setup",
       "line": 615,
       "lang": "bash",
-      "sha256": "288927dc8c2f43365822b427b7bb53f755096ad175ad383cd76c42567c27427c",
+      "sha256": "b667ecbd79fed4aa3c30ff5e9acec6f34101dbf2633c419bdc70ec335dbb0b1a",
       "statements": 6,
       "run": "required",
       "preconditions": [
@@ -50,7 +50,7 @@
       "heading": "Task 1: Verify Snapshot Infrastructure and Create a Default VolumeSnapshotClass",
       "line": 753,
       "lang": "bash",
-      "sha256": "b370924b5beeeaf09138888303585cc595ed9b88e5b32db588e618267041511a",
+      "sha256": "0ec2dca246fccc6a58d6e9b2ffced0cccb3582bad2da04004190d485c3a7971f",
       "statements": 3,
       "run": "required",
       "expect_failures": [
@@ -72,7 +72,7 @@
     {
       "n": 4,
       "heading": "Task 2: Create a Source PVC, Write Data, and Capture a Ready VolumeSnapshot",
-      "line": 794,
+      "line": 796,
       "lang": "bash",
       "sha256": "820da9ce78811bc8572b1c486bfcdcb4bf4eda6b064d1c55007f1ff965925006",
       "statements": 1,
@@ -92,7 +92,7 @@
     {
       "n": 5,
       "heading": "Task 2: Create a Source PVC, Write Data, and Capture a Ready VolumeSnapshot",
-      "line": 845,
+      "line": 847,
       "lang": "bash",
       "sha256": "633f5f462c589484beebdbcab507938fc0fe4443ef0a91ff11cbb64ca140f488",
       "statements": 3,
@@ -115,7 +115,7 @@
     {
       "n": 6,
       "heading": "Task 3: Corrupt the Source, Prove Restore Size & Immutability Rules, and Restore Clean Data",
-      "line": 887,
+      "line": 889,
       "lang": "bash",
       "sha256": "25f1e2d13dfe7e9d79c8381edf7e1a2f1e6cc90622dc3390e5c4c7b2daf2c4d4",
       "statements": 1,
@@ -134,7 +134,7 @@
     {
       "n": 7,
       "heading": "Task 3: Corrupt the Source, Prove Restore Size & Immutability Rules, and Restore Clean Data",
-      "line": 967,
+      "line": 969,
       "lang": "bash",
       "sha256": "7304cb587ad3dd042118a0fd5ee82de0d4208651e6a2667e1be2b1a6e7d27b38",
       "statements": 3,
@@ -157,7 +157,7 @@
     {
       "n": 8,
       "heading": "Task 4: Clone a PVC Directly and Prove Clone Independence",
-      "line": 1010,
+      "line": 1012,
       "lang": "bash",
       "sha256": "2f9420aeeb7c747a97945ac07eba8ec3261e6ed7f2fd2299108b10c4269ab7b8",
       "statements": 1,
@@ -177,7 +177,7 @@
     {
       "n": 9,
       "heading": "Task 4: Clone a PVC Directly and Prove Clone Independence",
-      "line": 1056,
+      "line": 1058,
       "lang": "bash",
       "sha256": "94e8a3252c860c17531d154de71f39cc7378def1a4224be773354179c24a49cd",
       "statements": 3,
@@ -201,7 +201,7 @@
     {
       "n": 10,
       "heading": "Task 5: Compare `Delete` vs `Retain` Snapshot Deletion Policies",
-      "line": 1098,
+      "line": 1100,
       "lang": "bash",
       "sha256": "b3b76fc7aecd128956b5f8c8a498bf9390008b0b5c399c0653f10fc8e6d52fce",
       "statements": 1,
@@ -219,7 +219,7 @@
     {
       "n": 11,
       "heading": "Task 5: Compare `Delete` vs `Retain` Snapshot Deletion Policies",
-      "line": 1130,
+      "line": 1132,
       "lang": "bash",
       "sha256": "a7d7feb3309f6a35a251133c681a110b90d375155af98df4012bbca501ef0b78",
       "statements": 3,
@@ -243,7 +243,7 @@
     {
       "n": 12,
       "heading": "Practice Drills",
-      "line": 1158,
+      "line": 1160,
       "lang": "bash",
       "sha256": "6bb4947fbd5f2eb4b7422131aca53970499150e3a2415de91935c2e12d4313a1",
       "statements": 3,
@@ -257,9 +257,9 @@
     {
       "n": 13,
       "heading": "Cleanup",
-      "line": 1216,
+      "line": 1218,
       "lang": "bash",
-      "sha256": "62cff0ad85301c9ec898f4cf747ad5fb6328ae0ad9569d8e92a0baf83f906889",
+      "sha256": "b1819f5ca3fcd7313a2cd5a9c438303e9f0b19965433c365ba5ec087cfed6ca8",
       "statements": 2,
       "run": "required",
       "expect_output": [

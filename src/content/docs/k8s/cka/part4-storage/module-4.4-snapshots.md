@@ -82,7 +82,7 @@ Four pieces work together for dynamic snapshots ([Volume Snapshots](https://v1-3
 1. **Snapshot CRDs** (`volumesnapshotclasses`, `volumesnapshotcontents`, and `volumesnapshots` under `snapshot.storage.k8s.io`). The Kubernetes distribution or cluster administrator installs these CRDs along with an optional validating webhook server that enforces stricter validation on snapshot objects.
 2. **Snapshot controller** (`snapshot-controller`, a control-plane Deployment typically in `kube-system`). It watches `VolumeSnapshot` and `VolumeSnapshotContent` objects and creates or deletes `VolumeSnapshotContent` objects.
 3. **`csi-snapshotter` sidecar** (a helper container deployed alongside the CSI driver). It watches `VolumeSnapshotContent` objects and issues `CreateSnapshot` and `DeleteSnapshot` calls to the CSI driver.
-4. **Snapshot-capable CSI driver** (a storage plugin implementing the CSI snapshot RPCs). A cluster can dynamically provision PVCs through a CSI driver and still fail to take snapshots if the driver does not implement snapshot support or lacks the `csi-snapshotter` sidecar.
+4. **Snapshot-capable CSI driver** (a storage plugin implementing the CSI `CreateSnapshot` and `DeleteSnapshot` operations). A cluster can dynamically provision PVCs through a CSI driver and still fail to take snapshots if the driver does not implement snapshot support or lacks the `csi-snapshotter` sidecar.
 
 Read-only inspection syntax to check whether a cluster has these pieces before writing snapshot manifests:
 
@@ -236,7 +236,7 @@ Because the common snapshot controller creates `VolumeSnapshotContent` **before*
 
 ### PVC as Snapshot Source Protection
 
-While a dynamic snapshot is being taken from a PVC, Kubernetes treats that PVC as in use and places a finalizer on it ([PVC as Snapshot Source Protection](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volume-snapshots/#persistent-volume-claim-as-snapshot-source-protection)). If someone deletes the source PVC while snapshot creation is still in progress, the PVC stays in `Terminating` and is not removed until the snapshot becomes `readyToUse` or is aborted.
+While a dynamic snapshot is being taken from a PVC, Kubernetes treats that PVC as in use and places a **finalizer** (a deletion-blocking marker in `metadata.finalizers`) on it ([PVC as Snapshot Source Protection](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volume-snapshots/#persistent-volume-claim-as-snapshot-source-protection)). If someone deletes the source PVC while snapshot creation is still in progress, the PVC stays in `Terminating` and is not removed until the snapshot becomes `readyToUse` or is aborted.
 
 ### Reading Status and `restoreSize`
 
@@ -668,8 +668,8 @@ snaplab_setup() {
   printf 'SNAPLAB_DIR=%s\nSNAPLAB_CLUSTER=%s\nSNAPLAB_DOCKER_ID=%s\n' \
     "$SNAPLAB_DIR" "$SNAPLAB_CLUSTER" "$SNAPLAB_DOCKER_ID"
 
-  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$SNAPLAB_CLUSTER" \
-    --kubeconfig "$SNAPLAB_DIR/kubeconfig" \
+  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "${SNAPLAB_CLUSTER:?run the Setup block first}" \
+    --kubeconfig "${SNAPLAB_DIR:?run the Setup block first}/kubeconfig" \
     --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 || return 1
   SNAPLAB_CREATED=true
 
@@ -709,7 +709,7 @@ snaplab_setup() {
 snaplab_setup
 ```
 
-**Recovery from a failed Setup:** Continue to Task 1 only when Setup prints `Setup ready:`. If Setup fails **before** `SNAPLAB_DIR` is printed (for example, missing tool or stopped Docker daemon), fix the prerequisite and run `snaplab_setup` again. If `kind create cluster` fails because nodes already exist for that name, remove only the empty folder without touching that cluster: `kept_id=$(<"$SNAPLAB_DIR/docker-id"); rm -f "${SNAPLAB_DIR:?run the Setup block first}/docker-id" && rmdir "$SNAPLAB_DIR" && unset SNAPLAB_DIR SNAPLAB_CLUSTER SNAPLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$SNAPLAB_DIR/docker-id"; false; }`, then run `snaplab_setup` again. If `kind create cluster` fails for another reason, check `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters`: if `$SNAPLAB_CLUSTER` appears, set `SNAPLAB_CREATED=true` and run [Cleanup](#cleanup); if the listing succeeds and does not show it, run `rm -f "${SNAPLAB_DIR:?run the Setup block first}/kubeconfig"; kept_id=$(<"$SNAPLAB_DIR/docker-id"); rm -f "${SNAPLAB_DIR:?run the Setup block first}/docker-id" && rmdir "$SNAPLAB_DIR" && unset SNAPLAB_DIR SNAPLAB_CLUSTER SNAPLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$SNAPLAB_DIR/docker-id"; false; }`. If Setup fails **after** cluster creation (for example, a transient manifest download or rollout error), `SNAPLAB_CREATED=true` is already set: run [Cleanup](#cleanup) and then run `snaplab_setup` again.
+**Recovery from a failed Setup:** Continue to Task 1 only when Setup prints `Setup ready:`. If Setup fails **before** `SNAPLAB_DIR` is printed (for example, missing tool or stopped Docker daemon), fix the prerequisite and run `snaplab_setup` again. If `kind create cluster` fails because nodes already exist for that name, remove only the empty folder without touching that cluster: `kept_id=$(<"${SNAPLAB_DIR:?run the Setup block first}/docker-id"); rm -f "${SNAPLAB_DIR:?run the Setup block first}/docker-id" && rmdir "${SNAPLAB_DIR:?run the Setup block first}" && unset SNAPLAB_DIR SNAPLAB_CLUSTER SNAPLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$SNAPLAB_DIR/docker-id"; false; }`, then run `snaplab_setup` again. If `kind create cluster` fails for another reason, check `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters`: if `$SNAPLAB_CLUSTER` appears, set `SNAPLAB_CREATED=true` and run [Cleanup](#cleanup); if the listing succeeds and does not show it, run `rm -f "${SNAPLAB_DIR:?run the Setup block first}/kubeconfig"; kept_id=$(<"${SNAPLAB_DIR:?run the Setup block first}/docker-id"); rm -f "${SNAPLAB_DIR:?run the Setup block first}/docker-id" && rmdir "${SNAPLAB_DIR:?run the Setup block first}" && unset SNAPLAB_DIR SNAPLAB_CLUSTER SNAPLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$SNAPLAB_DIR/docker-id"; false; }`. If Setup fails **after** cluster creation (for example, a transient manifest download or rollout error), `SNAPLAB_CREATED=true` is already set: run [Cleanup](#cleanup) and then run `snaplab_setup` again.
 
 ---
 
@@ -752,7 +752,7 @@ EOF
 ```bash
 check_task1() {
   local vsc=${1:-csi-hostpath-snapclass}
-  local ctrl_ready drv pol def
+  local ctrl_ready hp_ready drv pol def
   [[ ${SNAPLAB_READY:-} == true ]] || { echo 'FAIL: run Setup first.' >&2; return 2; }
   snaplab_cluster get crd \
     volumesnapshotclasses.snapshot.storage.k8s.io \
@@ -760,6 +760,8 @@ check_task1() {
     volumesnapshots.snapshot.storage.k8s.io >/dev/null 2>&1 || { echo 'FAIL: snapshot CRDs missing.' >&2; return 1; }
   ctrl_ready=$(snaplab_cluster get deploy snapshot-controller -n kube-system -o jsonpath='{.status.availableReplicas}' 2>/dev/null || true)
   [[ $ctrl_ready =~ ^[1-9][0-9]*$ ]] || { echo "FAIL: snapshot-controller availableReplicas='$ctrl_ready'." >&2; return 1; }
+  hp_ready=$(snaplab_cluster get sts csi-hostpathplugin -n default -o jsonpath='{.status.readyReplicas}' 2>/dev/null || true)
+  [[ $hp_ready =~ ^[1-9][0-9]*$ ]] || { echo "FAIL: csi-hostpathplugin readyReplicas='$hp_ready'." >&2; return 1; }
   drv=$(snaplab_cluster get volumesnapshotclass "$vsc" -o jsonpath='{.driver}' 2>/dev/null || true)
   pol=$(snaplab_cluster get volumesnapshotclass "$vsc" -o jsonpath='{.deletionPolicy}' 2>/dev/null || true)
   def=$(snaplab_cluster get volumesnapshotclass "$vsc" -o jsonpath='{.metadata.annotations.snapshot\.storage\.kubernetes\.io/is-default-class}' 2>/dev/null || true)
@@ -1232,7 +1234,7 @@ snaplab_cleanup() {
     echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run snaplab_cleanup again." >&2
     return 1
   fi
-  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$SNAPLAB_CLUSTER" --kubeconfig "$SNAPLAB_DIR/kubeconfig" || return 1
+  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${SNAPLAB_CLUSTER:?run the Setup block first}" --kubeconfig "${SNAPLAB_DIR:?run the Setup block first}/kubeconfig" || return 1
   if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
     echo "Cannot list kind clusters; kept $SNAPLAB_DIR until deletion of $SNAPLAB_CLUSTER is confirmed." >&2
     return 1
@@ -1241,7 +1243,7 @@ snaplab_cleanup() {
     echo "kind still lists $SNAPLAB_CLUSTER; run snaplab_cleanup again." >&2
     return 1
   fi
-  rm -rf -- "$SNAPLAB_DIR/cache" && rm -f -- "$SNAPLAB_DIR/kubeconfig" && if ! extra=$(find "$SNAPLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $SNAPLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run Cleanup again." >&2; return 1; fi && rm -f -- "$SNAPLAB_DIR/docker-id" && rmdir -- "$SNAPLAB_DIR" || { printf '%s\n' "$recorded" > "$SNAPLAB_DIR/docker-id"; false; } || return 1
+  rm -rf -- "${SNAPLAB_DIR:?run the Setup block first}/cache" && rm -f -- "${SNAPLAB_DIR:?run the Setup block first}/kubeconfig" && if ! extra=$(find "$SNAPLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $SNAPLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run Cleanup again." >&2; return 1; fi && rm -f -- "${SNAPLAB_DIR:?run the Setup block first}/docker-id" && rmdir -- "${SNAPLAB_DIR:?run the Setup block first}" || { printf '%s\n' "$recorded" > "$SNAPLAB_DIR/docker-id"; false; } || return 1
   echo "Removed kind cluster $SNAPLAB_CLUSTER and $SNAPLAB_DIR."
   unset SNAPLAB_CREATED SNAPLAB_READY SNAPLAB_CLUSTER SNAPLAB_DIR SNAPLAB_DOCKER_ID RESTORE_SIZE DELETE_VSC RETAIN_VSC DROPPED_REF
   unset -f check_task1 check_task2 check_task3 check_task4 check_task5
@@ -1251,7 +1253,7 @@ if ! snaplab_cleanup; then
 fi
 ```
 
-Expected result: `kind` prints `Deleting cluster "cka-snaplab-..."` and the final line prints `Removed kind cluster cka-snaplab-<suffix> and /tmp/cka-snaplab.<suffix>.` If `kind` reports `failed to update kubeconfig`, remove the stale kubeconfig and lock with `rm -f "${SNAPLAB_DIR:?run the Setup block first}/kubeconfig" "$SNAPLAB_DIR/kubeconfig.lock"` and run Cleanup again. If you lose the Bash session, recover in a new one with the `SNAPLAB_DIR=...` line Setup printed (or list `/tmp/cka-snaplab.*`), take the daemon ID from Setup's own file with `SNAPLAB_DOCKER_ID=$(<"$SNAPLAB_DIR/docker-id")`—never from whatever daemon Docker selects now—set `SNAPLAB_CLUSTER=cka-snaplab-$(printf %s "${SNAPLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')`, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists `$SNAPLAB_CLUSTER`, set `SNAPLAB_CREATED=true`, and run the Cleanup block (`KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${SNAPLAB_CLUSTER:?}" --kubeconfig "${SNAPLAB_DIR:?}/kubeconfig"`). Do this only for a run directory and cluster you know this exercise created.
+Expected result: `kind` prints `Deleting cluster "cka-snaplab-..."` and the final line prints `Removed kind cluster cka-snaplab-<suffix> and /tmp/cka-snaplab.<suffix>.` If `kind` reports `failed to update kubeconfig`, remove the stale kubeconfig and lock with `rm -f "${SNAPLAB_DIR:?run the Setup block first}/kubeconfig" "${SNAPLAB_DIR:?run the Setup block first}/kubeconfig.lock"` and run Cleanup again. If you lose the Bash session, recover in a new one with the `SNAPLAB_DIR=...` line Setup printed (or list `/tmp/cka-snaplab.*`), take the daemon ID from Setup's own file with `SNAPLAB_DOCKER_ID=$(<"$SNAPLAB_DIR/docker-id")`—never from whatever daemon Docker selects now—set `SNAPLAB_CLUSTER=cka-snaplab-$(printf %s "${SNAPLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')`, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists `$SNAPLAB_CLUSTER`, set `SNAPLAB_CREATED=true`, and run the Cleanup block (`KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${SNAPLAB_CLUSTER:?}" --kubeconfig "${SNAPLAB_DIR:?}/kubeconfig"`). Do this only for a run directory and cluster you know this exercise created.
 
 ---
 
