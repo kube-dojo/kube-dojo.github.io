@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.2-extension-interfaces.md",
-  "page_sha256": "df04b2439e3d1ef45fea46bf002c6971d322fcb3019608defc743df49929937b",
+  "page_sha256": "1f348fdd0f8e3e58d6a3965538d75e75f311c79928a43606aeabb8ac3babd09c",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 469,
+      "line": 466,
       "lang": "bash",
       "sha256": "3d1b116e5ae785bc3ba2f5971612ffa4357c3b4864a3154d31cd6b79865e3247",
       "statements": 4,
@@ -36,7 +36,7 @@
     {
       "n": 2,
       "heading": "Task 1: Identify the Container Runtime from the API",
-      "line": 492,
+      "line": 489,
       "lang": "bash",
       "sha256": "bdb6c141dd60d337b2a2f9f82484deabdb0672b84a7a3af2e48dd3507d91add7",
       "statements": 2,
@@ -50,7 +50,7 @@
     {
       "n": 3,
       "heading": "Task 1: Identify the Container Runtime from the API",
-      "line": 501,
+      "line": 498,
       "lang": "bash",
       "sha256": "c4f9d4645997ba97d4032003ed86104f18fbe2165c9bba1ef781d0dc33f05581",
       "statements": 1,
@@ -68,7 +68,7 @@
     {
       "n": 4,
       "heading": "Task 2: Inspect CRI and the cgroup Driver Inside the Node",
-      "line": 523,
+      "line": 520,
       "lang": "bash",
       "sha256": "3eb3e72324ffb1edf49be90f074eb78952cdbdaf1bca6eace5069b207b8e24b8",
       "statements": 8,
@@ -91,7 +91,7 @@
     {
       "n": 5,
       "heading": "Task 2: Inspect CRI and the cgroup Driver Inside the Node",
-      "line": 538,
+      "line": 535,
       "lang": "bash",
       "sha256": "490974750a2898091ddb7d5ebc36ac4685d50168de5692961086584d29c85521",
       "statements": 3,
@@ -112,7 +112,7 @@
     {
       "n": 6,
       "heading": "Task 3: Identify the CNI Plugin and Its Node Files",
-      "line": 560,
+      "line": 557,
       "lang": "bash",
       "sha256": "81651261117f8e04095e376d07d665903efc8ff2722d26942b593726acb7c722",
       "statements": 4,
@@ -133,27 +133,31 @@
     {
       "n": 7,
       "heading": "Task 3: Identify the CNI Plugin and Its Node Files",
-      "line": 571,
+      "line": 568,
       "lang": "bash",
-      "sha256": "ffec2892dec6a8ad7d7e8c7cc00d7f430ddb80dfbd56dbd9a5de3a21cd2b5111",
-      "statements": 2,
+      "sha256": "4be0c5f217e814bf25ff2656d03f00634ebee81968b22e9183dca24b2c978b1d",
+      "statements": 3,
       "run": "required",
       "expect_output": [
         "kindnet",
         "10-kindnet.conflist",
+        "loopback",
+        "ptp",
+        "host-local",
+        "portmap",
         "\"cniVersion\": \"0.3.1\"",
         "\"name\": \"kindnet\"",
-        "/opt/cni/bin/loopback"
+        "10.244.0.0/24"
       ],
       "verify": [
         "docker exec kubedojo-cka12-control-plane test -x /opt/cni/bin/loopback",
-        "r=$(kubectl -n kube-system get daemonset kindnet -o jsonpath='{.status.numberReady}') && [[ $r == 1 ]]"
+        "r=$(kubectl -n kube-system get daemonset kindnet -o jsonpath='{.status.desiredNumberScheduled}/{.status.currentNumberScheduled}/{.status.numberReady}') && [[ $r == 1/1/1 ]]"
       ]
     },
     {
       "n": 8,
       "heading": "Task 4: Prove Pod-to-Pod Networking",
-      "line": 594,
+      "line": 592,
       "lang": "bash",
       "sha256": "b858b38adfa6b7b3356d88fcc61b217b53dfc815729da6976e05dfc876e7e0f5",
       "statements": 5,
@@ -173,17 +177,16 @@
     {
       "n": 9,
       "heading": "Task 4: Prove Pod-to-Pod Networking",
-      "line": 606,
+      "line": 604,
       "lang": "bash",
-      "sha256": "384381e35825112a96500085e9bc3886a6e552b2e01a2caf28eb8bbd84a2408b",
+      "sha256": "832bf7d285a6f5a306b757e6c1582ff7a861b7a6c74e18132f38b40e88cd4e9c",
       "statements": 2,
       "run": "required",
       "expect_output": [
         "test1",
         "test2",
-        "nginx:1.30",
-        "True",
-        "<none>",
+        "1/1",
+        "Running",
         "10.244.0.",
         "<title>Welcome to nginx!</title>"
       ],
@@ -196,7 +199,7 @@
     {
       "n": 10,
       "heading": "Task 5: Follow the Storage Path",
-      "line": 629,
+      "line": 627,
       "lang": "bash",
       "sha256": "85b330de6e02bc449ad135b5a22116da08216cdb1c5bf67e561e736e61c04533",
       "statements": 6,
@@ -223,7 +226,7 @@
     {
       "n": 11,
       "heading": "Task 5: Follow the Storage Path",
-      "line": 650,
+      "line": 648,
       "lang": "bash",
       "sha256": "6c1d462c0b56caef3a777bed83ae479391da1e29a39b6000ee491120d0597e1d",
       "statements": 5,
@@ -238,9 +241,9 @@
     {
       "n": 12,
       "heading": "Task 5: Follow the Storage Path",
-      "line": 678,
+      "line": 676,
       "lang": "bash",
-      "sha256": "479b8c4714dcc36a4202ccc2f8e814c5b7b468f32c4aaeb88c46cab132c76064",
+      "sha256": "0889124a088114bd469116d11d0261b1f0bdd8a79b9ea52485fb0122803f7f2c",
       "statements": 3,
       "run": "required",
       "expect_output": [
@@ -249,9 +252,10 @@
         "ReadWriteOnce",
         "provisioned-by=rancher.io/local-path csi=[]",
         "writer",
-        "app",
+        "app:",
         "nginx:1.30",
-        "/data",
+        "/data from data",
+        "ClaimName:",
         "data",
         "extension-interfaces"
       ],
@@ -263,10 +267,10 @@
     {
       "n": 13,
       "heading": "Challenge: Break and Restore the CNI Configuration",
-      "line": 710,
+      "line": 708,
       "lang": "bash",
-      "sha256": "984ae7cadf274f4a328caed673ccabd6002080b9170d8d761df749649ae45b39",
-      "statements": 4,
+      "sha256": "7312add176d050dca9053842e40b2722f9b039941eac46bdfe9a5c6f071651b8",
+      "statements": 5,
       "run": "required",
       "preconditions": [
         "st=$(kubectl get node kubedojo-cka12-control-plane -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}') && [[ $st == True ]]",
@@ -277,7 +281,9 @@
         "condition met",
         "NetworkReady=false",
         "cni plugin not initialized",
-        "\"status\": false"
+        "\"status\": false",
+        "kubedojo-cka12-control-plane",
+        "False"
       ],
       "verify": [
         "docker exec kubedojo-cka12-control-plane sh -c 'test ! -e /etc/cni/net.d/10-kindnet.conflist && test -s /root/cni-backup/10-kindnet.conflist'",
@@ -287,7 +293,7 @@
     {
       "n": 14,
       "heading": "Challenge: Break and Restore the CNI Configuration",
-      "line": 719,
+      "line": 718,
       "lang": "bash",
       "sha256": "15fb580cae702aa6eaf4650dfbbed6597f211472b709bfb7554da2bb21962569",
       "statements": 4,
@@ -301,18 +307,15 @@
     {
       "n": 15,
       "heading": "Challenge: Break and Restore the CNI Configuration",
-      "line": 743,
+      "line": 742,
       "lang": "bash",
-      "sha256": "bdcc54d5b4d5b0566400e3198adbc59652f8b9c74dad790c2762c3fc87acb2e2",
+      "sha256": "0e6f19341e569a7c20df163b7d6345c99cb82d45b71b9efa8bb00709a4251677",
       "statements": 3,
       "run": "required",
       "preconditions": [
-        "ok=false; for _ in $(seq 1 45); do e1=$(kubectl get events --field-selector involvedObject.name=plain,reason=FailedScheduling -o name) && e2=$(kubectl get events --field-selector involvedObject.name=tolerant,reason=NetworkNotReady -o name) && wr=$(kubectl get pod tolerant -o jsonpath='{.status.containerStatuses[0].state.waiting.reason}') && [[ -n $e1 && -n $e2 && $wr == ContainerCreating ]] && { ok=true; break; }; sleep 2; done; [[ $ok == true ]]"
+        "ok=false; for _ in $(seq 1 45); do puid=$(kubectl get pod plain -o jsonpath='{.metadata.uid}') && tuid=$(kubectl get pod tolerant -o jsonpath='{.metadata.uid}') && e1=$(kubectl get events --field-selector \"involvedObject.uid=$puid,reason=FailedScheduling\" -o name) && e2=$(kubectl get events --field-selector \"involvedObject.uid=$tuid,reason=NetworkNotReady\" -o name) && wr=$(kubectl get pod tolerant -o jsonpath='{.status.containerStatuses[0].state.waiting.reason}') && [[ -n $puid && -n $tuid && -n $e1 && -n $e2 && $wr == ContainerCreating ]] && { ok=true; break; }; sleep 2; done; [[ $ok == true ]]"
       ],
       "expect_output": [
-        "False",
-        "node.kubernetes.io/not-ready",
-        "NoSchedule",
         "plain",
         "tolerant",
         "nginx:1.30",
@@ -322,13 +325,13 @@
         "NetworkNotReady"
       ],
       "verify": [
-        "ready_st=$(kubectl get node kubedojo-cka12-control-plane -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}') && plain_node=$(kubectl get pod plain -o jsonpath='{.spec.nodeName}') && plain_phase=$(kubectl get pod plain -o jsonpath='{.status.phase}') && tol_node=$(kubectl get pod tolerant -o jsonpath='{.spec.nodeName}') && tol_reason=$(kubectl get pod tolerant -o jsonpath='{.status.containerStatuses[0].state.waiting.reason}') && p_img=$(kubectl get pod plain -o jsonpath='{.spec.containers[0].image}') && t_img=$(kubectl get pod tolerant -o jsonpath='{.spec.containers[0].image}') && [[ $ready_st == False && -z $plain_node && $plain_phase == Pending && $tol_node == kubedojo-cka12-control-plane && $tol_reason == ContainerCreating && $p_img == nginx:1.30 && $t_img == nginx:1.30 ]]"
+        "ready_st=$(kubectl get node kubedojo-cka12-control-plane -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}') && taints=$(kubectl get node kubedojo-cka12-control-plane -o jsonpath='{range .spec.taints[*]}{.key}:{.effect}{\"\\n\"}{end}') && plain_node=$(kubectl get pod plain -o jsonpath='{.spec.nodeName}') && plain_phase=$(kubectl get pod plain -o jsonpath='{.status.phase}') && tol_node=$(kubectl get pod tolerant -o jsonpath='{.spec.nodeName}') && tol_reason=$(kubectl get pod tolerant -o jsonpath='{.status.containerStatuses[0].state.waiting.reason}') && p_img=$(kubectl get pod plain -o jsonpath='{.spec.containers[0].image}') && t_img=$(kubectl get pod tolerant -o jsonpath='{.spec.containers[0].image}') && grep -qx 'node.kubernetes.io/not-ready:NoSchedule' <<<\"$taints\" && [[ $ready_st == False && -z $plain_node && $plain_phase == Pending && $tol_node == kubedojo-cka12-control-plane && $tol_reason == ContainerCreating && $p_img == nginx:1.30 && $t_img == nginx:1.30 ]]"
       ]
     },
     {
       "n": 16,
       "heading": "Challenge: Break and Restore the CNI Configuration",
-      "line": 767,
+      "line": 766,
       "lang": "bash",
       "sha256": "e99615350fd2196103b83f53fc781dff205392abb70723ee813d097a90d08df1",
       "statements": 5,
@@ -350,7 +353,7 @@
     {
       "n": 17,
       "heading": "Challenge: Break and Restore the CNI Configuration",
-      "line": 779,
+      "line": 778,
       "lang": "bash",
       "sha256": "5b9b9559460e27c5850230f87f8f53b6c9df4c96437ec6aae8900def6508c33b",
       "statements": 2,
@@ -369,7 +372,7 @@
     {
       "n": 18,
       "heading": "Cleanup",
-      "line": 788,
+      "line": 787,
       "lang": "bash",
       "sha256": "c2a845b6548c2a000ca52091c80f4c549728f1fa40101fa26f6e5990de6a40a3",
       "statements": 2,
