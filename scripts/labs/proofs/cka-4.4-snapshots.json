@@ -1,0 +1,356 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/cka/part4-storage/module-4.4-snapshots.md",
+  "page_sha256": "1397d4ca85695388695b1c60fa8c8575c638183a9fbf6efb15d85fed22809fb8",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 1200,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 441,
+      "lang": "bash",
+      "sha256": "858a7d8b3eaa3028544fb3144a798ff90b6ca1528ede9546212e80ec0991fc2a",
+      "statements": 4,
+      "run": "required",
+      "preconditions": [
+        "! kind get clusters 2>/dev/null | grep -qx kubedojo-cka44",
+        "[[ ! -e $HOME/kubedojo-cka44.yaml ]]"
+      ],
+      "expect_output": [
+        "kubedojo-cka44-control-plane",
+        "Ready"
+      ],
+      "verify": [
+        "[[ $KUBECONFIG == \"$HOME/kubedojo-cka44.yaml\" && -s $KUBECONFIG ]]",
+        "kubectl version | grep -q 'Server Version: v1.37.0'"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Setup",
+      "line": 450,
+      "lang": "bash",
+      "sha256": "99153207090a3155045162fc3d1d0e4280d36b85d585c60312ce5b131f01ad8a",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "deployment \"snapshot-controller\" successfully rolled out",
+        "partitioned roll out complete: 1 new pods have been updated",
+        "namespace/snapshot-lab created",
+        "Context \"kind-kubedojo-cka44\" modified"
+      ],
+      "verify": [
+        "kubectl wait --for=condition=Established crd/volumesnapshotclasses.snapshot.storage.k8s.io crd/volumesnapshotcontents.snapshot.storage.k8s.io crd/volumesnapshots.snapshot.storage.k8s.io --timeout=60s",
+        "kubectl wait --for=create serviceaccount/default -n snapshot-lab --timeout=30s",
+        "kubectl get csidriver hostpath.csi.k8s.io >/dev/null && kubectl get storageclass csi-hostpath-sc >/dev/null",
+        "[[ $(kubectl config view --minify -o jsonpath='{..namespace}') == snapshot-lab ]]"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 1: Create a Default VolumeSnapshotClass",
+      "line": 487,
+      "lang": "bash",
+      "sha256": "ae4aa4fb5bbe83457411d3525b3ea7aae7816e80094fcc2f8d18f2da13808793",
+      "statements": 3,
+      "run": "required",
+      "preconditions": [
+        "[[ -z $(kubectl get volumesnapshotclass csi-hostpath-snapclass --ignore-not-found -o name) ]]",
+        "set -e\ntrap 'kubectl delete volumesnapshotclass csi-hostpath-snapclass --ignore-not-found >/dev/null 2>&1 || true' EXIT\nkubectl apply -f - >/dev/null <<'EOF'\napiVersion: snapshot.storage.k8s.io/v1\nkind: VolumeSnapshotClass\nmetadata:\n  name: csi-hostpath-snapclass\n  annotations:\n    snapshot.storage.kubernetes.io/is-default-class: \"false\"\ndriver: hostpath.csi.k8s.io\ndeletionPolicy: Delete\nEOF\nout=$(source \"$__lp_out/b4s1.sh\" 2>&1)\ngrep -q 'deletionPolicy: Delete' <<<\"$out\"\ngrep -q 'snapshot.storage.kubernetes.io/is-default-class: \"false\"' <<<\"$out\"\n! grep -q 'snapshot.storage.kubernetes.io/is-default-class: \"true\"' <<<\"$out\"\nkubectl delete volumesnapshotclass csi-hostpath-snapclass >/dev/null\ntrap - EXIT"
+      ],
+      "expect_output": [
+        "volumesnapshotclasses.snapshot.storage.k8s.io",
+        "hostpath.csi.k8s.io",
+        "volumesnapshotclass.snapshot.storage.k8s.io/csi-hostpath-snapclass created"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 1: Create a Default VolumeSnapshotClass",
+      "line": 506,
+      "lang": "bash",
+      "sha256": "65e997b89237a527a58a01a8e3c8e9c1ba7efbf5aa27a1dcb68109a85345aef2",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "name: csi-hostpath-snapclass",
+        "driver: hostpath.csi.k8s.io",
+        "deletionPolicy: Delete",
+        "snapshot.storage.kubernetes.io/is-default-class: \"true\""
+      ],
+      "verify": [
+        "[[ $(kubectl get volumesnapshotclass csi-hostpath-snapclass -o jsonpath='{.driver}|{.deletionPolicy}|{.metadata.annotations.snapshot\\.storage\\.kubernetes\\.io/is-default-class}') == 'hostpath.csi.k8s.io|Delete|true' ]]"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 2: Write Data to a PVC and Take a VolumeSnapshot",
+      "line": 528,
+      "lang": "bash",
+      "sha256": "0b85021dc11491873b3222ecd014a3a19cd6817b6999fd9adf3a5ee425565ac4",
+      "statements": 3,
+      "run": "required",
+      "preconditions": [
+        "[[ -z $(kubectl get pvc source-data --ignore-not-found -o name) ]]",
+        "set -e\ntrap 'kubectl delete volumesnapshot source-snapshot --ignore-not-found --wait=true --timeout=60s >/dev/null 2>&1 || true; kubectl delete pod data-writer --ignore-not-found --wait=true --timeout=60s >/dev/null 2>&1 || true; kubectl delete pvc source-data --ignore-not-found --wait=true --timeout=60s >/dev/null 2>&1 || true' EXIT\nkubectl apply -f - >/dev/null <<'EOF'\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: source-data\nspec:\n  accessModes: [ReadWriteOnce]\n  storageClassName: csi-hostpath-sc\n  resources: {requests: {storage: 1Gi}}\n---\napiVersion: snapshot.storage.k8s.io/v1\nkind: VolumeSnapshot\nmetadata:\n  name: source-snapshot\nspec:\n  source:\n    persistentVolumeClaimName: no-such-pvc\n---\napiVersion: v1\nkind: Pod\nmetadata:\n  name: data-writer\nspec:\n  containers:\n    - name: writer\n      image: busybox:1.38.0\n      command: [\"sleep\", \"3600\"]\n      volumeMounts: [{name: scratch, mountPath: /data}]\n  volumes:\n    - {name: pvc-vol, persistentVolumeClaim: {claimName: source-data}}\n    - {name: scratch, emptyDir: {}}\nEOF\nkubectl wait --for=condition=Ready pod/data-writer --timeout=120s >/dev/null\nout=$(source \"$__lp_out/b7s1.sh\" 2>&1)\nrow=$(grep \"^source-snapshot \" <<<\"$out\")\n[[ $row == *no-such-pvc* && $row != *true* ]]\nkubectl delete volumesnapshot source-snapshot --wait=true --timeout=60s >/dev/null\nkubectl delete pod data-writer --wait=true --timeout=60s >/dev/null\nkubectl delete pvc source-data --wait=true --timeout=60s >/dev/null\ntrap - EXIT"
+      ],
+      "expect_output": [
+        "persistentvolumeclaim/source-data created",
+        "pod/data-writer created",
+        "pod/data-writer condition met"
+      ],
+      "verify": [
+        "[[ $(kubectl get pvc source-data -o jsonpath='{.status.phase}') == Bound ]]",
+        "[[ $(kubectl exec data-writer -- cat /data/record.txt) == original-v1 ]]"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 2: Write Data to a PVC and Take a VolumeSnapshot",
+      "line": 556,
+      "lang": "bash",
+      "sha256": "b1420bc319f06b857cd261812e6dab42c9633574b404107c0cd8569bcf42eedb",
+      "statements": 2,
+      "run": "required",
+      "preconditions": [
+        "[[ -z $(kubectl get volumesnapshot source-snapshot --ignore-not-found -o name) ]]"
+      ],
+      "expect_output": [
+        "volumesnapshot.snapshot.storage.k8s.io/source-snapshot created",
+        "volumesnapshot.snapshot.storage.k8s.io/source-snapshot condition met"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 2: Write Data to a PVC and Take a VolumeSnapshot",
+      "line": 573,
+      "lang": "bash",
+      "sha256": "13c824538b4687362dade8bf8c5603913ce838b15544fa04b4e8471494fb9004",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "source-snapshot",
+        "true",
+        "source-data",
+        "1Gi",
+        "csi-hostpath-snapclass",
+        "snapcontent-",
+        "original-v1"
+      ],
+      "verify": [
+        "[[ $(kubectl get pod data-writer -o jsonpath='{.spec.volumes[?(@.persistentVolumeClaim.claimName==\"source-data\")].name}|{.spec.containers[*].volumeMounts[?(@.mountPath==\"/data\")].name}') == 'data|data' ]]",
+        "vsc=$(kubectl get volumesnapshot source-snapshot -o jsonpath='{.status.boundVolumeSnapshotContentName}') && [[ -n $vsc ]] && kubectl get volumesnapshotcontent \"$vsc\" >/dev/null"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 3: Corrupt the Source and Restore Clean Data",
+      "line": 596,
+      "lang": "bash",
+      "sha256": "032ff1c9f31985eee3e887217f0c09f287e2c6a05a51fae7a5a924d3d3d4a892",
+      "statements": 4,
+      "run": "required",
+      "preconditions": [
+        "[[ -z $(kubectl get pvc restored-data --ignore-not-found -o name) ]]",
+        "set -e\ntrap 'kubectl delete pod data-reader --ignore-not-found --wait=true --timeout=60s >/dev/null 2>&1 || true; kubectl delete pvc restored-data --ignore-not-found --wait=true --timeout=60s >/dev/null 2>&1 || true' EXIT\nkubectl apply -f - >/dev/null <<'EOF'\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: restored-data\nspec:\n  accessModes: [ReadWriteOnce]\n  storageClassName: csi-hostpath-sc\n  resources: {requests: {storage: 1Gi}}\n---\napiVersion: v1\nkind: Pod\nmetadata:\n  name: data-reader\nspec:\n  containers:\n    - name: reader\n      image: busybox:1.38.0\n      command: [\"sleep\", \"3600\"]\n      volumeMounts: [{name: data, mountPath: /data}]\n  volumes:\n    - {name: data, persistentVolumeClaim: {claimName: restored-data}}\nEOF\nkubectl wait --for=condition=Ready pod/data-reader --timeout=120s >/dev/null\nif source \"$__lp_out/b9s3.sh\" >/dev/null 2>&1; then echo \"empty restored-data unexpectedly had record.txt\" >&2; exit 1; fi\nkubectl delete pod data-reader --wait=true --timeout=60s >/dev/null\nkubectl delete pvc restored-data --wait=true --timeout=60s >/dev/null\ntrap - EXIT"
+      ],
+      "expect_output": [
+        "persistentvolumeclaim/restored-data created",
+        "pod/data-reader created",
+        "pod/data-reader condition met"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 3: Corrupt the Source and Restore Clean Data",
+      "line": 633,
+      "lang": "bash",
+      "sha256": "92c5483213670cec6384c0ac68c6eed8260642265b467eda14b124c0610f18b6",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "source-data",
+        "restored-data",
+        "Bound",
+        "corrupted-v2",
+        "original-v1"
+      ],
+      "verify": [
+        "[[ $(kubectl get pvc restored-data -o jsonpath='{.status.phase}|{.spec.dataSource.kind}|{.spec.dataSource.name}') == 'Bound|VolumeSnapshot|source-snapshot' ]]",
+        "[[ $(kubectl get pod data-reader -o jsonpath='{.spec.volumes[?(@.persistentVolumeClaim.claimName==\"restored-data\")].name}|{.spec.containers[*].volumeMounts[?(@.mountPath==\"/data\")].name}') == 'data|data' ]]",
+        "[[ $(kubectl exec data-writer -- cat /data/record.txt) == corrupted-v2 && $(kubectl exec data-reader -- cat /data/record.txt) == original-v1 ]]"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 4: Clone a PVC Directly and Prove Independence",
+      "line": 657,
+      "lang": "bash",
+      "sha256": "4cde0c3a7932ae6bb170b5168af4e35913f5f933ff41cd3c4b34a14590144596",
+      "statements": 3,
+      "run": "required",
+      "preconditions": [
+        "[[ -z $(kubectl get pvc cloned-data --ignore-not-found -o name) ]]",
+        "set -e\ntrap 'kubectl delete pvc cloned-data --ignore-not-found --wait=true --timeout=60s >/dev/null 2>&1 || true' EXIT\nkubectl apply -f - >/dev/null <<'EOF'\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: cloned-data\nspec:\n  accessModes: [ReadWriteOnce]\n  storageClassName: csi-hostpath-sc\n  resources: {requests: {storage: 1Gi}}\n  dataSource:\n    name: source-snapshot\n    kind: VolumeSnapshot\n    apiGroup: snapshot.storage.k8s.io\nEOF\nout=$(source \"$__lp_out/b11s2.sh\" 2>&1)\n[[ $out == VolumeSnapshot/source-snapshot ]]\nkubectl delete pvc cloned-data --wait=true --timeout=60s >/dev/null\ntrap - EXIT"
+      ],
+      "expect_output": [
+        "pod \"data-reader\" deleted",
+        "persistentvolumeclaim/cloned-data created",
+        "pod/clone-reader created",
+        "pod/clone-reader condition met",
+        "persistentvolumeclaim \"restored-data\" deleted"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 4: Clone a PVC Directly and Prove Independence",
+      "line": 693,
+      "lang": "bash",
+      "sha256": "6d42feef208f7771cb5c4e22291bca637727db27af8198cb5aff2b3bfe2e0f25",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "cloned-data",
+        "source-data",
+        "Bound",
+        "PersistentVolumeClaim/restored-data",
+        "original-v1"
+      ],
+      "verify": [
+        "[[ -z $(kubectl get pvc restored-data --ignore-not-found -o name) ]]",
+        "[[ $(kubectl get pvc cloned-data -o jsonpath='{.status.phase}|{.spec.dataSource.kind}|{.spec.dataSource.name}') == 'Bound|PersistentVolumeClaim|restored-data' ]]",
+        "[[ $(kubectl get pod clone-reader -o jsonpath='{.spec.volumes[?(@.persistentVolumeClaim.claimName==\"cloned-data\")].name}|{.spec.containers[*].volumeMounts[?(@.mountPath==\"/data\")].name}') == 'data|data' ]]",
+        "[[ $(kubectl exec clone-reader -- cat /data/record.txt) == original-v1 ]]"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Task 5: Diagnose a Too-Small Restore PVC and Pending Immutability",
+      "line": 717,
+      "lang": "bash",
+      "sha256": "fcfe86581f92a70da6991cb45c123d3afba25f9a704faf55952c6e5c200b6f34",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "[[ -z $(kubectl get pvc too-small-restore --ignore-not-found -o name) ]]"
+      ],
+      "expect_output": [
+        "persistentvolumeclaim/too-small-restore created"
+      ],
+      "verify": [
+        "set -e\nuid=$(kubectl get pvc too-small-restore -o jsonpath='{.metadata.uid}')\n[[ -n $uid ]]\nfor _ in $(seq 1 30); do\n  ev=$(kubectl get events --field-selector \"type=Warning,involvedObject.kind=PersistentVolumeClaim,involvedObject.name=too-small-restore,involvedObject.uid=$uid,reason=ProvisioningFailed\" -o jsonpath='{.items[*].message}')\n  if [[ $ev == *'less than the size'* ]]; then exit 0; fi\n  sleep 2\ndone\necho 'Timed out waiting for ProvisioningFailed size error' >&2\nexit 1"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Task 5: Diagnose a Too-Small Restore PVC and Pending Immutability",
+      "line": 736,
+      "lang": "bash",
+      "sha256": "b0e8d9a8ee340d59857156946300b145d60ea83abda440496df6d20e390c9f15",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "ProvisioningFailed",
+        "less than the size"
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Task 5: Diagnose a Too-Small Restore PVC and Pending Immutability",
+      "line": 742,
+      "lang": "bash",
+      "sha256": "ca42ec88dc7432122061b0f05b9556960c3ddc6973246e0d3adeb6211704811a",
+      "statements": 2,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 1,
+          "output": [
+            "spec is immutable"
+          ]
+        }
+      ],
+      "expect_output": [
+        "persistentvolumeclaim \"too-small-restore\" deleted"
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Task 5: Diagnose a Too-Small Restore PVC and Pending Immutability",
+      "line": 751,
+      "lang": "bash",
+      "sha256": "336196c79ab527b3407e4f75bb31f00a7a7e44cbdf86be6909375c262ed48473",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "cloned-data",
+        "source-data"
+      ],
+      "verify": [
+        "[[ -z $(kubectl get pvc too-small-restore --ignore-not-found -o name) ]]",
+        "set -e\ndropped=$(kubectl create --dry-run=server -f - -o jsonpath='{.spec.dataSourceRef}' <<'EOF'\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: cross-ns-dryrun\nspec:\n  accessModes: [ReadWriteOnce]\n  storageClassName: csi-hostpath-sc\n  resources: {requests: {storage: 1Gi}}\n  dataSourceRef:\n    apiGroup: snapshot.storage.k8s.io\n    kind: VolumeSnapshot\n    name: source-snapshot\n    namespace: other-namespace\nEOF\n)\n[[ -z $dropped && -z $(kubectl get pvc cross-ns-dryrun --ignore-not-found -o name) ]]",
+        "set -e\ndropped_ds=$(kubectl create --dry-run=server -f - -o jsonpath='{.spec.dataSource}' <<'EOF'\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: typo-ds-dryrun\nspec:\n  accessModes: [ReadWriteOnce]\n  storageClassName: csi-hostpath-sc\n  resources: {requests: {storage: 1Gi}}\n  dataSource:\n    apiGroup: snapshot.storage.k8s.typo\n    kind: VolumeSnapshot\n    name: source-snapshot\nEOF\n)\n[[ -z $dropped_ds ]]"
+      ]
+    },
+    {
+      "n": 16,
+      "heading": "Challenge: Protect a Snapshot With `Retain` and Compare It Against `Delete`",
+      "line": 773,
+      "lang": "bash",
+      "sha256": "bb8fab6be6209ee704d7f8e5da8e9686248be0f8c9da24165b7f9c2a9ef4d065",
+      "statements": 2,
+      "run": "required",
+      "preconditions": [
+        "[[ -z $(kubectl get volumesnapshotclass csi-hostpath-retain --ignore-not-found -o name) ]]",
+        "set -e\ntrap 'kubectl delete volumesnapshotclass csi-hostpath-retain --ignore-not-found >/dev/null 2>&1 || true' EXIT\nkubectl apply -f - >/dev/null <<'EOF'\napiVersion: snapshot.storage.k8s.io/v1\nkind: VolumeSnapshotClass\nmetadata:\n  name: csi-hostpath-retain\n  annotations:\n    snapshot.storage.kubernetes.io/is-default-class: \"true\"\ndriver: hostpath.csi.k8s.io\ndeletionPolicy: Retain\nEOF\n[[ $(kubectl get volumesnapshotclass csi-hostpath-retain -o jsonpath='{.metadata.annotations.snapshot\\.storage\\.kubernetes\\.io/is-default-class}') == true ]]\nkubectl delete volumesnapshotclass csi-hostpath-retain >/dev/null\ntrap - EXIT"
+      ],
+      "expect_output": [
+        "volumesnapshotclass.snapshot.storage.k8s.io/csi-hostpath-retain created",
+        "volumesnapshot.snapshot.storage.k8s.io/retained-snapshot created",
+        "volumesnapshot.snapshot.storage.k8s.io/retained-snapshot condition met",
+        "volumesnapshot.snapshot.storage.k8s.io \"source-snapshot\" deleted",
+        "volumesnapshot.snapshot.storage.k8s.io \"retained-snapshot\" deleted"
+      ],
+      "verify": [
+        "set -e\nfor _ in $(seq 1 30); do\n  pols=$(kubectl get volumesnapshotcontent -o jsonpath='{.items[*].spec.deletionPolicy}')\n  if [[ $pols == Retain ]]; then exit 0; fi\n  sleep 2\ndone\necho \"Expected only Retain VolumeSnapshotContent, got: $pols\" >&2\nexit 1"
+      ]
+    },
+    {
+      "n": 17,
+      "heading": "Challenge: Protect a Snapshot With `Retain` and Compare It Against `Delete`",
+      "line": 799,
+      "lang": "bash",
+      "sha256": "2e61ab63d93e824954f10eff0b71b426066ff24dd10475f8a635158370cffaeb",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "No resources found in snapshot-lab namespace.",
+        "csi-hostpath-retain",
+        "Retain",
+        "true"
+      ],
+      "verify": [
+        "[[ $(kubectl get volumesnapshotclass csi-hostpath-retain -o jsonpath='{.driver}|{.deletionPolicy}|{.metadata.annotations.snapshot\\.storage\\.kubernetes\\.io/is-default-class}') == 'hostpath.csi.k8s.io|Retain|' ]]",
+        "[[ -z $(kubectl get volumesnapshot -o name) ]]",
+        "[[ $(kubectl get volumesnapshotcontent -o jsonpath='{.items[*].spec.deletionPolicy}|{.items[*].spec.volumeSnapshotClassName}|{.items[*].status.readyToUse}') == 'Retain|csi-hostpath-retain|true' ]]"
+      ]
+    },
+    {
+      "n": 18,
+      "heading": "Cleanup",
+      "line": 810,
+      "lang": "bash",
+      "sha256": "4f0694d688567caecdad45dafbced8d340d75d34e48fabccc4a809bc49039ee2",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Deleting cluster \"kubedojo-cka44\""
+      ],
+      "verify": [
+        "! kind get clusters 2>/dev/null | grep -qx kubedojo-cka44",
+        "[[ ! -e $HOME/kubedojo-cka44.yaml ]]"
+      ]
+    }
+  ]
+}
