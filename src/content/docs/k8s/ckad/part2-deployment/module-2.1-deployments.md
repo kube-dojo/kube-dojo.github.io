@@ -420,7 +420,7 @@ An existing `RollingUpdate` Deployment already has `spec.strategy.rollingUpdate`
 
 ## Hands-On Exercise
 
-<!-- exam-version-literal: example 1.36 1.38 --> Requirements: a Bash shell, Docker, kind v0.33.0, [`kubectl` 1.36–1.38](https://v1-37.docs.kubernetes.io/releases/version-skew-policy/#kubectl), and Docker Hub access. The hosted Killercoda lab has its own instructions.
+Requirements: a Bash shell, Docker, kind v0.33.0, [`kubectl` 1.36–1.38](https://v1-37.docs.kubernetes.io/releases/version-skew-policy/#kubectl), and Docker Hub access. The hosted Killercoda lab has its own instructions. <!-- exam-version-literal: example 1.36 1.38 -->
 
 Work through Setup, the five tasks, the Challenge, and Cleanup in order. Try each Goal yourself before opening its Hint or Solution, then run Check. In another terminal, run the export line first.
 
