@@ -428,7 +428,7 @@
         "ClusterIP"
       ],
       "verify": [
-        "ch_rep=$(svcx get deployment challenge-app -o jsonpath='{.spec.replicas}:{.status.availableReplicas}') && [[ $ch_rep == \"3:3\" ]] && ch_spec=$(svcx get svc challenge-app -o jsonpath='{.spec.type}:{.spec.ports[0].port}:{.spec.ports[0].targetPort}') && [[ $ch_spec == \"ClusterIP:80:80\" ]] && svcx_wait_ready challenge-app 3 >/dev/null && __lp_ch_uid=$(svcx get svc challenge-app -o jsonpath='{.metadata.uid}') && __lp_ch_ip=$(svcx get svc challenge-app -o jsonpath='{.spec.clusterIP}') && [[ -n $__lp_ch_uid && -n $__lp_ch_ip ]]"
+        "ch_rep=$(svcx get deployment challenge-app -o jsonpath='{.spec.replicas}:{.status.availableReplicas}') && [[ $ch_rep == \"3:3\" ]] && ch_spec=$(svcx get svc challenge-app -o jsonpath='{.spec.type}:{.spec.ports[0].port}:{.spec.ports[0].targetPort}') && [[ $ch_spec == \"ClusterIP:80:80\" ]] && svcx_wait_ready challenge-app 3 >/dev/null && ch_id=$(svcx get svc challenge-app -o jsonpath='{.metadata.uid}:{.spec.clusterIP}') && [[ $ch_id == ?*:?* ]] && printf '%s\\n' \"$ch_id\" > \"$__lp_out/challenge-id.txt\""
       ]
     },
     {
@@ -462,7 +462,7 @@
         "NodePort"
       ],
       "verify": [
-        "ch_rep=$(svcx get deployment challenge-app -o jsonpath='{.spec.replicas}:{.status.availableReplicas}') && [[ $ch_rep == \"5:5\" ]] && ch_spec=$(svcx get svc challenge-app -o jsonpath='{.spec.type}:{.spec.ports[0].port}:{.spec.ports[0].targetPort}') && [[ $ch_spec == \"NodePort:80:80\" ]] && ch_id=$(svcx get svc challenge-app -o jsonpath='{.metadata.uid}:{.spec.clusterIP}') && [[ -n ${__lp_ch_uid:-} && -n ${__lp_ch_ip:-} && $ch_id == \"$__lp_ch_uid:$__lp_ch_ip\" ]] && svcx_wait_ready challenge-app 5 >/dev/null && np=$(svcx get svc challenge-app -o jsonpath='{.spec.ports[0].nodePort}') && [[ $np =~ ^[0-9]+$ ]] && (( np >= 30000 && np <= 32767 ))"
+        "ch_rep=$(svcx get deployment challenge-app -o jsonpath='{.spec.replicas}:{.status.availableReplicas}') && [[ $ch_rep == \"5:5\" ]] && ch_spec=$(svcx get svc challenge-app -o jsonpath='{.spec.type}:{.spec.ports[0].port}:{.spec.ports[0].targetPort}') && [[ $ch_spec == \"NodePort:80:80\" ]] && saved_id=$(<\"$__lp_out/challenge-id.txt\") && ch_id=$(svcx get svc challenge-app -o jsonpath='{.metadata.uid}:{.spec.clusterIP}') && [[ -n $saved_id && $ch_id == \"$saved_id\" ]] && svcx_wait_ready challenge-app 5 >/dev/null && np=$(svcx get svc challenge-app -o jsonpath='{.spec.ports[0].nodePort}') && [[ $np =~ ^[0-9]+$ ]] && (( np >= 30000 && np <= 32767 ))"
       ]
     },
     {
