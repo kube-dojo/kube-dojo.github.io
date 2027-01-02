@@ -1,0 +1,381 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/cka/part5-troubleshooting/module-5.2-application-failures.md",
+  "page_sha256": "8c8dd10711134e2aaf00dcab7a6200b8f3c5910ecc4cbb9910bf6fedbc74ea84",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 1200,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 499,
+      "lang": "bash",
+      "sha256": "5b7126248ae34e83ae2b4f5021ae13f3b851d05d50d1ec3382c298081da51eb4",
+      "statements": 4,
+      "run": "required",
+      "preconditions": [
+        "version=$(kind version) && echo \"$version\" && [[ $version == 'kind v0.33.0 '* ]]",
+        "! kind get clusters | grep -qx kubedojo-cka52",
+        "[[ ! -e $HOME/kubedojo-cka52.yaml ]]"
+      ],
+      "expect_output": [
+        "kubedojo-cka52-control-plane",
+        "Ready"
+      ],
+      "verify": [
+        "[[ $KUBECONFIG == \"$HOME/kubedojo-cka52.yaml\" && -s $KUBECONFIG ]]",
+        "kind get clusters | grep -qx kubedojo-cka52",
+        "kubectl version -o json | jq -e '.serverVersion.gitVersion == \"v1.37.0\"' >/dev/null",
+        "kubectl wait --for=condition=Ready node --all --timeout=120s",
+        "kubectl -n kube-system rollout status deployment/coredns --timeout=120s"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Diagnose a `CrashLoopBackOff` Pod",
+      "line": 512,
+      "lang": "bash",
+      "sha256": "e002f1512189ed74c4402adbf05547e467ccc4aab0e128389bcf601aa929b9e2",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "namespace/app-debug-lab created",
+        "pod/crash-app created"
+      ],
+      "verify": [
+        "set -eo pipefail\nkubectl -n app-debug-lab wait --for=jsonpath='{.status.containerStatuses[0].lastState.terminated.exitCode}'=1 pod/crash-app --timeout=90s\nstatus=0\nout=$(source \"$__lp_out/b4s1.sh\" 2>&1) || status=$?\n[[ $status != 0 && $out == *'not found'* ]]\necho \"Confirmed Task 1 check fails on unfixed state (exit $status).\"\ntrap 'kubectl -n app-debug-lab delete pod crash-app-fixed --ignore-not-found --wait=true >/dev/null 2>&1 || true' EXIT\nkubectl -n app-debug-lab run crash-app-fixed --image=busybox:1.36 --command -- sh -c 'echo \"Starting...\"; sleep 5; exit 1' >/dev/null\nkubectl -n app-debug-lab wait --for=condition=Ready pod/crash-app-fixed --timeout=60s >/dev/null\nnear_out=$(source \"$__lp_out/b4s3.sh\" 2>&1)\nlast_line=$(printf '%s\\n' \"$near_out\" | tail -n 1)\n[[ ! $last_line =~ ^crash-app-fixed[[:space:]]+1/1[[:space:]]+Running[[:space:]]+0[[:space:]] ]]\nkubectl -n app-debug-lab delete pod crash-app-fixed --wait=true >/dev/null\ntrap - EXIT\necho 'Confirmed Task 1 5s-crash near-miss fails the 8s repeat check.'\ndeadline=$((SECONDS + 60))\nwhile (( SECONDS < deadline )); do\n  kubectl -n app-debug-lab logs crash-app --previous 2>/dev/null | grep -Fxq 'Starting...' && break\n  sleep 2\ndone\nkubectl -n app-debug-lab logs crash-app --previous | grep -Fx 'Starting...'"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 1: Diagnose a `CrashLoopBackOff` Pod",
+      "line": 529,
+      "lang": "bash",
+      "sha256": "1c9967f8fc548404575331767f586dcb05932d9f3b849210384130a539fc1818",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "Last State:",
+        "Starting...",
+        "pod/crash-app-fixed created",
+        "pod/crash-app-fixed condition met"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 1: Diagnose a `CrashLoopBackOff` Pod",
+      "line": 540,
+      "lang": "bash",
+      "sha256": "725cd9e893ece2932b76168a82ba466132fa15174c51c95bba8aee2d788623ea",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "crash-app",
+        "crash-app-fixed",
+        "1/1",
+        "Running",
+        "Starting..."
+      ],
+      "verify": [
+        "kubectl -n app-debug-lab get pod crash-app -o json | jq -e '.status.containerStatuses[0].lastState.terminated.exitCode == 1' >/dev/null",
+        "kubectl -n app-debug-lab get pod crash-app-fixed -o json | jq -e '.spec.containers[0].image == \"busybox:1.36\" and .status.containerStatuses[0].restartCount == 0 and any(.status.conditions[]; .type == \"Ready\" and .status == \"True\")' >/dev/null"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 2: Unblock a Pod Missing a ConfigMap",
+      "line": 561,
+      "lang": "bash",
+      "sha256": "fdcfd85cccac22d50b53e8fc520e122b67f77b6ddeaa70ef50a37060bf2ae2bd",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "pod/config-app created"
+      ],
+      "verify": [
+        "set -eo pipefail\npod_uid=$(kubectl -n app-debug-lab get pod config-app -o jsonpath='{.metadata.uid}')\n[[ -n $pod_uid ]]\ndeadline=$((SECONDS + 90))\nwhile (( SECONDS < deadline )); do\n  kubectl -n app-debug-lab get events --field-selector \"involvedObject.uid=$pod_uid,reason=FailedMount\" -o jsonpath='{.items[*].message}' 2>/dev/null | grep -q 'app-settings' && break\n  sleep 2\ndone\nkubectl -n app-debug-lab get events --field-selector \"involvedObject.uid=$pod_uid,reason=FailedMount\" -o jsonpath='{.items[*].message}' | grep -q 'app-settings'\nstatus=0\nout=$(source \"$__lp_out/b7s1.sh\" 2>&1) || status=$?\n[[ $status != 0 && $out == *'not found'* ]]\necho \"Confirmed Task 2 check fails on unfixed state (exit $status).\"\nkubectl -n app-debug-lab create configmap app-settings >/dev/null\nkubectl -n app-debug-lab wait --for=condition=Ready pod/config-app --timeout=90s >/dev/null\n[[ -z $(source \"$__lp_out/b7s1.sh\") ]]\n[[ -z $(source \"$__lp_out/b7s3.sh\") ]]\nkubectl -n app-debug-lab delete configmap app-settings >/dev/null\nkubectl -n app-debug-lab delete pod config-app --wait=true >/dev/null\nsource \"$__lp_out/b5s1.sh\" >/dev/null\npod_uid=$(kubectl -n app-debug-lab get pod config-app -o jsonpath='{.metadata.uid}')\ndeadline=$((SECONDS + 90))\nwhile (( SECONDS < deadline )); do\n  kubectl -n app-debug-lab get events --field-selector \"involvedObject.uid=$pod_uid,reason=FailedMount\" -o jsonpath='{.items[*].message}' 2>/dev/null | grep -q 'app-settings' && break\n  sleep 2\ndone\nkubectl -n app-debug-lab get events --field-selector \"involvedObject.uid=$pod_uid,reason=FailedMount\" -o jsonpath='{.items[*].message}' | grep -q 'app-settings'\necho 'Confirmed Task 2 empty-ConfigMap near-miss differs and restored broken state.'"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 2: Unblock a Pod Missing a ConfigMap",
+      "line": 593,
+      "lang": "bash",
+      "sha256": "849201d0f2bf437c6dfe5851d0f6cf2b8c19f68ba8904ca79f892208ea15cb20",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "app-settings",
+        "configmap/app-settings created",
+        "pod/config-app condition met",
+        "configmap/app-settings patched"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 2: Unblock a Pod Missing a ConfigMap",
+      "line": 604,
+      "lang": "bash",
+      "sha256": "5b3bd1ad20df24c6c0c094d72a3608d288d7d37f1b9c584cac28a81bedcfef5a",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "\"log_level\":\"info\"",
+        "\"mode\":\"production\"",
+        "config-app",
+        "1/1",
+        "Running",
+        "mode"
+      ],
+      "verify": [
+        "kubectl -n app-debug-lab get configmap app-settings -o json | jq -e '.data.mode == \"production\" and .data.log_level == \"info\"' >/dev/null"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 3: Trace and Recover a Stalled Deployment Rollout",
+      "line": 623,
+      "lang": "bash",
+      "sha256": "6a6cae6865df75e1850881fb43c0af8da770b9f68a10f3388f63bf9d0fe10f9f",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "namespace/cka52-rollout created",
+        "deployment.apps/image-rollout created",
+        "successfully rolled out",
+        "deployment.apps/image-rollout patched",
+        "image updated"
+      ],
+      "verify": [
+        "set -eo pipefail\nstatus=0\nout=$(kubectl -n cka52-rollout rollout status deployment/image-rollout --timeout=90s 2>&1) || status=$?\n[[ $status != 0 && $out == *'exceeded its progress deadline'* ]]\ndeadline=$((SECONDS + 60))\nwhile (( SECONDS < deadline )); do\n  kubectl -n cka52-rollout describe pods -l app=image-rollout --show-events=true 2>/dev/null | grep -q 'Failed to pull' && break\n  sleep 2\ndone\nkubectl -n cka52-rollout describe pods -l app=image-rollout --show-events=true | grep -q 'Failed to pull'\ncheck_rc=0\ncheck_out=$(source \"$__lp_out/b10s1.sh\" 2>&1) || check_rc=$?\n[[ $check_rc != 0 && $check_out == *'exceeded its progress deadline'* ]]\nrow=$(source \"$__lp_out/b10s2.sh\")\n[[ $row == *'nginx:tag-does-not-exist'* && $row != *'nginx:1.30'* ]]\nkubectl -n cka52-rollout get deployment image-rollout -o json | jq -e 'any(.status.conditions[]; .type == \"Progressing\" and .reason == \"ProgressDeadlineExceeded\")' >/dev/null\necho 'Confirmed Task 3 stalled state and unfixed check failure.'"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 3: Trace and Recover a Stalled Deployment Rollout",
+      "line": 645,
+      "lang": "bash",
+      "sha256": "1565322fefa924f18ab5b6a34425ae8a7ebda26d62c05402fc7461d9748fbf93",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "exceeded its progress deadline",
+        "ProgressDeadlineExceeded",
+        "NewReplicaSet:",
+        "Failed to pull",
+        "rolled back",
+        "successfully rolled out"
+      ],
+      "expect_failures": [
+        {
+          "statement": 1,
+          "output": [
+            "exceeded its progress deadline"
+          ]
+        }
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 3: Trace and Recover a Stalled Deployment Rollout",
+      "line": 658,
+      "lang": "bash",
+      "sha256": "66a9953a44477d2e74328f08147871d18f743664f3fd76283db5a19d4255ff59",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "deployment \"image-rollout\" successfully rolled out",
+        "image-rollout",
+        "2/2",
+        "nginx:1.30",
+        "Welcome to nginx!"
+      ],
+      "verify": [
+        "kubectl -n cka52-rollout get deployment image-rollout -o json | jq -e '.spec.template.spec.containers[0].image == \"nginx:1.30\" and .spec.replicas == 2 and .status.replicas == 2 and .status.readyReplicas == 2 and .status.updatedReplicas == 2 and .status.availableReplicas == 2 and .status.observedGeneration == .metadata.generation and any(.status.conditions[]; .type == \"Progressing\" and .status == \"True\" and .reason == \"NewReplicaSetAvailable\")' >/dev/null",
+        "set -eo pipefail\nkubectl -n cka52-rollout patch deployment image-rollout -p '{\"spec\":{\"replicas\":1,\"template\":{\"spec\":{\"containers\":[{\"name\":\"nginx\",\"image\":\"busybox:1.36\",\"command\":[\"sleep\",\"3600\"]}]}}}}' >/dev/null\nkubectl -n cka52-rollout rollout status deployment/image-rollout --timeout=90s >/dev/null\nrow=$(source \"$__lp_out/b10s2.sh\")\n[[ $row == *'busybox:1.36'* ]]\nstatus=0; http_out=$(source \"$__lp_out/b10s3.sh\" 2>&1) || status=$?\n[[ $status != 0 && $http_out != *'Welcome to nginx!'* ]]\nkubectl -n cka52-rollout rollout undo deployment/image-rollout >/dev/null\nkubectl -n cka52-rollout scale deployment/image-rollout --replicas=2 >/dev/null\nkubectl -n cka52-rollout rollout status deployment/image-rollout --timeout=90s >/dev/null\nkubectl -n cka52-rollout get deployment image-rollout -o json | jq -e '.spec.template.spec.containers[0].image == \"nginx:1.30\" and .status.readyReplicas == 2' >/dev/null\necho 'Confirmed Task 3 non-nginx/1-replica near-miss fails HTTP check and restored 2/2 nginx:1.30.'"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 4: Confirm and Fix an `OOMKilled` Pod",
+      "line": 678,
+      "lang": "bash",
+      "sha256": "b3a2bf753045f4c916b6705cd9c61544a9bc0e8471a6a5f9e7ee01f0bc2cf9c4",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "pod/oom-app created"
+      ],
+      "verify": [
+        "set -eo pipefail\ndeadline=$((SECONDS + 120))\nwhile (( SECONDS < deadline )); do\n  kubectl -n app-debug-lab get pod oom-app -o json 2>/dev/null | jq -e '.status.containerStatuses[0].lastState.terminated.reason == \"OOMKilled\" and .status.containerStatuses[0].lastState.terminated.exitCode == 137' >/dev/null 2>&1 && break\n  sleep 2\ndone\nkubectl -n app-debug-lab get pod oom-app -o json | jq -e '.status.containerStatuses[0].lastState.terminated.reason == \"OOMKilled\" and .status.containerStatuses[0].lastState.terminated.exitCode == 137' >/dev/null\nstatus=0\nout=$(source \"$__lp_out/b13s1.sh\" 2>&1) || status=$?\n[[ $status != 0 && $out == *'not found'* ]]\necho \"Confirmed Task 4 check fails on unfixed state (exit $status).\"\ntrap 'kubectl -n app-debug-lab delete pod oom-app-fixed --ignore-not-found --wait=true >/dev/null 2>&1 || true' EXIT\nkubectl -n app-debug-lab run oom-app-fixed --image=busybox:1.36 --command -- sh -c 'echo \"allocated=524288000\"; sleep 3600' >/dev/null\nkubectl -n app-debug-lab wait --for=condition=Ready pod/oom-app-fixed --timeout=60s >/dev/null\nfixed_row=$(source \"$__lp_out/b13s1.sh\" | grep '^oom-app-fixed ' | head -n 1)\n[[ $fixed_row == *'busybox:1.36'* && $fixed_row != *'600Mi'* && $fixed_row != *'python:3.12.14-alpine3.24'* ]]\nkubectl -n app-debug-lab delete pod oom-app-fixed --wait=true >/dev/null\ntrap - EXIT\necho 'Confirmed Task 4 unbounded-busybox near-miss output differs from right solution.'"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Task 4: Confirm and Fix an `OOMKilled` Pod",
+      "line": 712,
+      "lang": "bash",
+      "sha256": "c894d1b2277f2622d8f1a4318d7df8b24bc7eab8680e7eeff5e120644aa95c24",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "OOMKilled",
+        "137",
+        "pod/oom-app-fixed created",
+        "pod/oom-app-fixed condition met"
+      ],
+      "verify": [
+        "set -eo pipefail\ndeadline=$((SECONDS + 60))\nwhile (( SECONDS < deadline )); do\n  kubectl -n app-debug-lab logs oom-app-fixed -c app 2>/dev/null | grep -Fxq 'allocated=524288000' && break\n  sleep 2\ndone\nkubectl -n app-debug-lab logs oom-app-fixed -c app | grep -Fx 'allocated=524288000'"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Task 4: Confirm and Fix an `OOMKilled` Pod",
+      "line": 740,
+      "lang": "bash",
+      "sha256": "250a0cf351ce75d594d23f44c013eb637fadfc16107e1d438f2f0a552c9d8b1b",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "oom-app",
+        "OOMKilled",
+        "137",
+        "oom-app-fixed",
+        "python:3.12.14-alpine3.24",
+        "MEM_REQ",
+        "MEM_LIM",
+        "600Mi",
+        "allocated=524288000"
+      ],
+      "verify": [
+        "kubectl -n app-debug-lab get pod oom-app -o json | jq -e '.status.containerStatuses[0].lastState.terminated.reason == \"OOMKilled\" and .status.containerStatuses[0].lastState.terminated.exitCode == 137' >/dev/null",
+        "kubectl -n app-debug-lab get pod oom-app-fixed -o json | jq -e '.spec.containers[0].image == \"python:3.12.14-alpine3.24\" and .spec.containers[0].resources.requests.memory == \"600Mi\" and .spec.containers[0].resources.limits.memory == \"600Mi\" and .status.containerStatuses[0].restartCount == 0 and any(.status.conditions[]; .type == \"Ready\" and .status == \"True\")' >/dev/null"
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Task 5: Fix a Broken Readiness Probe",
+      "line": 761,
+      "lang": "bash",
+      "sha256": "3cef40422ec5940c78f59976e79aa059dae2789152d17ec0c0b6c99c74d8c1d6",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "deployment.apps/probe-web created",
+        "service/probe-web exposed"
+      ],
+      "verify": [
+        "set -eo pipefail\ndeadline=$((SECONDS + 90))\nwhile (( SECONDS < deadline )); do\n  kubectl -n app-debug-lab describe pods -l app=probe-web --show-events=true 2>/dev/null | grep -q '404' && kubectl -n app-debug-lab get endpointslices -l kubernetes.io/service-name=probe-web -o jsonpath='{range .items[*].endpoints[*]}ready={.conditions.ready}{end}' 2>/dev/null | grep -q 'ready=false' && break\n  sleep 2\ndone\nkubectl -n app-debug-lab describe pods -l app=probe-web --show-events=true | grep -q '404'\ns1=$(source \"$__lp_out/b16s1.sh\")\ns2=$(source \"$__lp_out/b16s2.sh\")\n[[ $s1 == *'/healthz'* && $s1 == *'<none>'* && $s2 == *'ready=false'* && $s2 != *'ready=true'* ]]\necho 'Confirmed Task 5 unfixed probe-web shows HTTP 404 and ready=false.'"
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Task 5: Fix a Broken Readiness Probe",
+      "line": 797,
+      "lang": "bash",
+      "sha256": "268de062c393046d27a6650936d4ad5e5f16f8fcd6c7df38af9d64e9a681d65e",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "Unhealthy",
+        "deployment.apps/probe-web patched",
+        "successfully rolled out"
+      ],
+      "verify": [
+        "set -eo pipefail\ndeadline=$((SECONDS + 45))\nwhile (( SECONDS < deadline )); do\n  kubectl -n app-debug-lab get endpointslices -l kubernetes.io/service-name=probe-web -o json | jq -e '([.items[].endpoints[]?] | length == 1) and all(.items[].endpoints[]?; .conditions.ready == true)' >/dev/null 2>&1 && break\n  sleep 2\ndone\nkubectl -n app-debug-lab get endpointslices -l kubernetes.io/service-name=probe-web -o json | jq -e '([.items[].endpoints[]?] | length == 1) and all(.items[].endpoints[]?; .conditions.ready == true)' >/dev/null"
+      ]
+    },
+    {
+      "n": 16,
+      "heading": "Task 5: Fix a Broken Readiness Probe",
+      "line": 807,
+      "lang": "bash",
+      "sha256": "a02a290e500a8f431e116d92f20482f6508eb7b88b5588141ccd9233d271844b",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "probe-web",
+        "1",
+        "/",
+        "ready=true"
+      ],
+      "verify": [
+        "kubectl -n app-debug-lab get deployment probe-web -o json | jq -e '.status.readyReplicas == 1 and .spec.template.spec.containers[0].readinessProbe.httpGet.path == \"/\"' >/dev/null",
+        "set -eo pipefail\nkubectl -n app-debug-lab patch deployment probe-web --type=json -p '[{\"op\":\"remove\",\"path\":\"/spec/template/spec/containers/0/readinessProbe\"}]' >/dev/null\nkubectl -n app-debug-lab rollout status deployment/probe-web --timeout=90s >/dev/null\nnear=$(source \"$__lp_out/b16s1.sh\")\n[[ $near == *'<none>'* ]]\nkubectl -n app-debug-lab rollout undo deployment/probe-web >/dev/null\nkubectl -n app-debug-lab rollout status deployment/probe-web --timeout=90s >/dev/null\nkubectl -n app-debug-lab get deployment probe-web -o json | jq -e '.status.readyReplicas == 1 and .spec.template.spec.containers[0].readinessProbe.httpGet.path == \"/\"' >/dev/null\necho 'Confirmed Task 5 removed-probe near-miss shows <none> and restored probe-web.'"
+      ]
+    },
+    {
+      "n": 17,
+      "heading": "Challenge: Multi-Fault Triage (Init Container + Multi-Container Pod)",
+      "line": 824,
+      "lang": "bash",
+      "sha256": "d3a0a41d105b9a0824fdd776ab283d00c48e65fe1992e316e8618a88dcce1369",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "deployment.apps/checkout created"
+      ],
+      "verify": [
+        "set -eo pipefail\ndeadline=$((SECONDS + 90))\nwhile (( SECONDS < deadline )); do\n  kubectl -n app-debug-lab get pods -l app=checkout -o json 2>/dev/null | jq -e 'any(.items[].status.initContainerStatuses[]?; .state.waiting.reason == \"CreateContainerConfigError\" and (.state.waiting.message | contains(\"api-token\")))' >/dev/null 2>&1 && break\n  sleep 2\ndone\nkubectl -n app-debug-lab get pods -l app=checkout -o json | jq -e 'any(.items[].status.initContainerStatuses[]?; .state.waiting.reason == \"CreateContainerConfigError\" and (.state.waiting.message | contains(\"api-token\")))' >/dev/null\ns2=$(source \"$__lp_out/b19s2.sh\")\n[[ $s2 == *'False'* ]]\nrc=0; s3=$(source \"$__lp_out/b19s3.sh\" 2>&1) || rc=$?\n[[ $rc != 0 && $s3 != *'serving'* ]]\necho 'Confirmed Challenge unfixed state blocks at init container CreateContainerConfigError.'"
+      ]
+    },
+    {
+      "n": 18,
+      "heading": "Challenge: Multi-Fault Triage (Init Container + Multi-Container Pod)",
+      "line": 867,
+      "lang": "bash",
+      "sha256": "68463cae29812b624209e266e7e8cbf3c51c846d4525448c7d29ca9c8cde0223",
+      "statements": 7,
+      "run": "required",
+      "expect_output": [
+        "CreateContainerConfigError",
+        "secret/api-token created",
+        "condition met",
+        "FATAL: missing --serve flag",
+        "deployment.apps/checkout patched",
+        "successfully rolled out"
+      ],
+      "verify": [
+        "set -eo pipefail\ndeadline=$((SECONDS + 45))\nwhile (( SECONDS < deadline )); do\n  count=$(kubectl -n app-debug-lab get pods -l app=checkout --no-headers 2>/dev/null | wc -l)\n  [[ $count -eq 1 ]] && kubectl -n app-debug-lab logs deploy/checkout -c app 2>/dev/null | grep -Fxq 'serving' && break\n  sleep 2\ndone\n[[ $(kubectl -n app-debug-lab get pods -l app=checkout --no-headers | wc -l) -eq 1 ]]\nkubectl -n app-debug-lab logs deploy/checkout -c app | grep -Fx 'serving'"
+      ]
+    },
+    {
+      "n": 19,
+      "heading": "Challenge: Multi-Fault Triage (Init Container + Multi-Container Pod)",
+      "line": 881,
+      "lang": "bash",
+      "sha256": "9c4050da5e86ec4f9b8dc5f523dc37bbf357f93f2fab67188fe24af96747ac48",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "deployment \"checkout\" successfully rolled out",
+        "True",
+        "Completed",
+        "app,sidecar",
+        "0,0",
+        "serving"
+      ],
+      "verify": [
+        "kubectl -n app-debug-lab get pods -l app=checkout -o json | jq -e '(.items | length == 1) and .items[0].status.initContainerStatuses[0].name == \"load-token\" and .items[0].status.initContainerStatuses[0].state.terminated.reason == \"Completed\" and ([.items[0].status.containerStatuses[] | select(.ready == true and .restartCount == 0)] | length == 2)' >/dev/null",
+        "kubectl -n app-debug-lab logs deploy/checkout -c sidecar | grep -Fx 'sidecar-ok'",
+        "set -eo pipefail\n# Verify theory read-only and --dry-run=client command patterns against live Kubernetes v1.37.0\nkubectl -n app-debug-lab get pod config-app -o jsonpath='{.spec.nodeName}{\"\\t\"}{.status.conditions[?(@.type==\"PodScheduled\")].status}{\"\\n\"}' | grep -q 'True'\nkubectl -n app-debug-lab get pod config-app -o jsonpath='{range .status.conditions[?(@.type==\"PodReadyToStartContainers\")]}{.status}{\"\\t\"}{.message}{\"\\n\"}{end}' | grep -q 'True'\nkubectl -n app-debug-lab get pod crash-app -o jsonpath='{range .status.containerStatuses[*]}{.name}{\"\\trestarts=\"}{.restartCount}{\"\\tstate=\"}{.state.terminated.reason}{\":\"}{.state.terminated.exitCode}{\"\\tlast=\"}{.lastState.terminated.reason}{\":\"}{.lastState.terminated.exitCode}{\"\\n\"}{end}' | grep -q 'last=Error:1'\nkubectl -n app-debug-lab get pod oom-app -o jsonpath='pod-limit={.spec.resources.limits.memory}{\"\\n\"}{range .spec.containers[*]}{.name}{\"\\tlimit=\"}{.resources.limits.memory}{\"\\n\"}{end}' | grep -q '100Mi'\nkubectl -n cka52-rollout set resources deployment/image-rollout -c nginx --requests=memory=512Mi --limits=memory=512Mi --dry-run=client -o yaml | grep -q '512Mi'\nkubectl -n app-debug-lab patch serviceaccount default --type=json --dry-run=client -o yaml -p '[{\"op\":\"add\",\"path\":\"/imagePullSecrets\",\"value\":[{\"name\":\"regcred\"}]}]' | grep -q 'regcred'\ntrap 'kubectl -n app-debug-lab delete serviceaccount sa-patch-demo --ignore-not-found >/dev/null 2>&1 || true' EXIT\nkubectl -n app-debug-lab create serviceaccount sa-patch-demo >/dev/null\nkubectl -n app-debug-lab patch serviceaccount sa-patch-demo --type=json -p '[{\"op\":\"add\",\"path\":\"/imagePullSecrets\",\"value\":[{\"name\":\"existing\"}]}]' >/dev/null\nkubectl -n app-debug-lab patch serviceaccount sa-patch-demo --type=json --dry-run=client -o yaml -p '[{\"op\":\"add\",\"path\":\"/imagePullSecrets/-\",\"value\":{\"name\":\"regcred\"}}]' | grep -q 'existing'\nkubectl -n app-debug-lab delete serviceaccount sa-patch-demo >/dev/null\ntrap - EXIT\nkubectl -n app-debug-lab patch configmap app-settings --dry-run=client -o yaml -p '{\"data\":{\"NEW_KEY\":\"NEW_VALUE\"}}' | grep -q 'NEW_KEY'\nkubectl -n app-debug-lab get pod config-app -o jsonpath='{range .spec.containers[*]}{.name}{\"\\tenv=\"}{.env[*].name}{\"\\tenvFrom=\"}{.envFrom}{\"\\n\"}{end}' | grep 'app' >/dev/null\nkubectl -n app-debug-lab describe pods -l app=probe-web --show-events=true | grep -i -E 'Startup:|Liveness:|Readiness:|Unhealthy|Probe' | grep 'Readiness:' >/dev/null\ncur_rev=$(kubectl -n cka52-rollout get deployment image-rollout -o jsonpath='{.metadata.annotations.deployment\\.kubernetes\\.io/revision}')\nkubectl -n cka52-rollout rollout history deployment/image-rollout --revision=\"$cur_rev\" | grep 'nginx:1.30' >/dev/null\nkubectl rollout undo --help | grep -- '--to-revision' >/dev/null\necho 'All theory command patterns passed on Kubernetes v1.37.0.'"
+      ]
+    },
+    {
+      "n": 20,
+      "heading": "Cleanup",
+      "line": 898,
+      "lang": "bash",
+      "sha256": "36bc407ac511430bda9aa497f18b597299cdca38f0e69febf4ec5adbd3995eeb",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Deleting cluster \"kubedojo-cka52\""
+      ],
+      "verify": [
+        "! kind get clusters | grep -qx kubedojo-cka52",
+        "[[ ! -e $HOME/kubedojo-cka52.yaml ]]"
+      ]
+    }
+  ]
+}
