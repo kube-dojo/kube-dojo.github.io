@@ -15,7 +15,7 @@
       "run": "required",
       "preconditions": [
         "! kind get clusters 2>/dev/null | grep -Fxq kubedojo-cka54 && [[ ! -e \"$HOME/kubedojo-cka54.yaml\" ]]",
-        "set -euo pipefail\ntmp=$(mktemp -d)\ntrap 'rm -rf -- \"$tmp\"' EXIT\nmkdir -p \"$tmp/bin\" \"$tmp/home\"\nprintf '#!/bin/sh\\nprintf \"kind:%s\\\\n\" \"$*\" >> \"$LOG\"\\n' > \"$tmp/bin/kind\"\nprintf '#!/bin/sh\\nprintf \"rm:%s\\\\n\" \"$*\" >> \"$LOG\"\\n' > \"$tmp/bin/rm\"\nchmod +x \"$tmp/bin/kind\" \"$tmp/bin/rm\"\nenv -i HOME=\"$tmp/home\" LOG=\"$tmp/log\" PATH=\"$tmp/bin:/usr/bin:/bin\" bash --noprofile --norc -c \"source '$__lp_out/b19s1.sh'; source '$__lp_out/b19s2.sh'\"\ngrep -Fxq 'kind:delete cluster --name kubedojo-cka54' \"$tmp/log\"\ngrep -Fxq \"rm:-f $tmp/home/kubedojo-cka54.yaml\" \"$tmp/log\""
+        "set -euo pipefail\ntmp=$(mktemp -d)\ntrap 'rm -rf -- \"$tmp\"' EXIT\nmkdir -p \"$tmp/bin\" \"$tmp/home\"\ncat > \"$tmp/bin/kind\" <<'STUB'\n#!/bin/sh\nprintf 'kind:%s\\n' \"$*\" >> \"$LOG\"\nSTUB\ncat > \"$tmp/bin/rm\" <<'STUB'\n#!/bin/sh\nprintf 'rm:%s\\n' \"$*\" >> \"$LOG\"\nSTUB\nchmod +x \"$tmp/bin/kind\" \"$tmp/bin/rm\"\nenv -i HOME=\"$tmp/home\" LOG=\"$tmp/log\" PATH=\"$tmp/bin:/usr/bin:/bin\" bash --noprofile --norc -c \"source '$__lp_out/b19s1.sh'; source '$__lp_out/b19s2.sh'\"\ngrep -Fxq 'kind:delete cluster --name kubedojo-cka54' \"$tmp/log\"\ngrep -Fxq \"rm:-f $tmp/home/kubedojo-cka54.yaml\" \"$tmp/log\""
       ],
       "expect_output": [
         "kubedojo-cka54-control-plane",
