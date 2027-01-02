@@ -114,24 +114,28 @@ def check_mixed_round(record: dict, author: Any) -> None:
     needs its own task, nonce and model, and a family that is that model's and not the author's.
     """
     run = record["run"]
+    partial = run.get("status") == "partial"
     require_round(run.get("format") == MIXED_ROUND and "verifier" not in record and isinstance(run.get("batches"), list)
                   and bool(run["batches"]),
                   "run_batches_invalid", "batch verifiers differ without a valid mixed-round record")
     judged: dict[str, dict] = {}
     seen: set[str] = set()
+    last_batch = 0
     for number, entry in enumerate(run["batches"], 1):
         ids, by = _id_list(entry["claim_ids"]), entry["verifier"]
-        require_round(type(entry["batch"]) is int and entry["batch"] == number, "run_batches_invalid",
-                      f"batch {number} is missing, repeated or out of order")
+        batch_num = entry["batch"]
+        require_round(type(batch_num) is int and (batch_num > last_batch if partial else batch_num == number),
+                      "run_batches_invalid", f"batch {number} is missing, repeated or out of order")
+        last_batch = batch_num
         # Batch 1 also carries the census, so a fix round can hold it without a claim.
-        require_round(ids is not None and (bool(ids) or number == 1) and len(set(ids)) == len(ids)
+        require_round(ids is not None and (bool(ids) or batch_num == 1 or partial) and len(set(ids)) == len(ids)
                       and not judged.keys() & set(ids), "run_batches_invalid",
-                      f"batch {number} has missing or repeated claim IDs")
+                      f"batch {batch_num} has missing or repeated claim IDs")
         names = {entry["task"], entry["run_nonce"]}
         require_round(all(_text(name) for name in names) and len(names) == 2 and not seen & names,
-                      "run_batches_invalid", f"batch {number} needs its own task and nonce")
+                      "run_batches_invalid", f"batch {batch_num} needs its own task and nonce")
         seen |= names
-        _check_judge(by, author, f"batch {number}")
+        _check_judge(by, author, f"batch {batch_num}")
         judged.update({cid: {**by, "task": entry["task"], "run_nonce": entry["run_nonce"]} for cid in ids})
     lineage = record.get("lineage")
     carried = [] if lineage is None else [row["claim_id"] for row in lineage["carried"]]
@@ -139,8 +143,9 @@ def check_mixed_round(record: dict, author: Any) -> None:
                   "batches and carried verdicts do not cover each claim exactly once")
     if lineage is None:
         return
-    require_round(judged.keys() == {row["claim_id"] for row in lineage["reverified"]}, "run_batches_invalid",
-                  "batches do not match the re-verified claims")
+    reverified_ids = {row["claim_id"] for row in lineage["reverified"]}
+    require_round(judged.keys() <= reverified_ids if partial else judged.keys() == reverified_ids,
+                  "run_batches_invalid", "batches do not match the re-verified claims")
     for row in lineage["adjudications"]:
         cid, flipped, decider = row["claim_id"], row["flipped"]["judged_by"], row["decision"]["judged_by"]
         require_round(cid in judged and all(flipped.get(key) == value for key, value in judged[cid].items()),
@@ -739,14 +744,24 @@ def evaluate_source_acceptance(
         adjudications = lineage.get("adjudications") if isinstance(lineage, dict) else None
         if not isinstance(carried, list) or not isinstance(adjudications, list):
             return _reject("schema_invalid")
-        judges = [entry.get("judged_by") if isinstance(entry, dict) else None for entry in carried]
+        for entry in carried:
+            if not isinstance(entry, dict):
+                return _reject("schema_invalid")
+            if "prior_packet_digest" in entry:
+                if _normalise_digest(entry["prior_packet_digest"]) is None:
+                    return _reject("schema_invalid")
+                by = entry.get("judged_by")
+                if not isinstance(by, dict) or not all(_text(by.get(k)) for k in ("identity", "task", "run_nonce")):
+                    return _reject("schema_invalid")
+        judges = [entry.get("judged_by") for entry in carried]
         judges += [entry["decision"].get("judged_by") if isinstance(entry, dict) and isinstance(entry.get("decision"), dict) else None
                    for entry in adjudications]
         try:
-            judge_families = [family(_family(judge)) if has_guidance or mixed else _family(judge) for judge in judges]
+            lineage_author_f = family(author_f)
+            judge_families = [family(_family(judge)) for judge in judges]
         except ValueError:
             return _reject("reviewer_not_independent")
-        if any(value in UNKNOWN_FAMILIES or value == author_f for value in judge_families):
+        if any(value in UNKNOWN_FAMILIES or value == lineage_author_f for value in judge_families):
             return _reject("reviewer_not_independent")
     if ("lab_run" in receipt or "lab_runs" in inventory
             or any(is_lab_reference(uri) for uri in inventory.get("sources", {}))

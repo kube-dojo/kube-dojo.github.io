@@ -477,3 +477,460 @@ def test_new_or_wholly_rewritten_lesson_uses_unchanged_full_check(accepted_repo)
     # Passing --accepted-base to check on a non-correction seed is refused.
     with pytest.raises(ValueError, match="require a correction seed"):
         builder.check(root, full_seed, full_receipt, full_caps, accepted_base_ref=base_sha)
+
+
+def _chained_round(
+    root: Path,
+    base_sha: str,
+    captures: dict[str, Path],
+    new_page: str,
+    *,
+    allowed_lines: tuple[str, ...],
+    parent_seed: Path | None,
+    prior_verdicts: Path | None,
+    kept_uris: set[str],
+    beta_line: str = "(umask 077)",
+    claims_mutator=None,
+    tag: str,
+    verdicts_map: dict[str, str] | None = None,
+    family: str = "anthropic",
+    model: str = "claude-verifier",
+    omissions: list[str] | None = None,
+    reverify: tuple[str, ...] = (),
+    partial: bool = False,
+):
+    base_tests._commit(root, {PAGE: new_page})
+    caps = root / f"caps-{tag}"
+    props = _proposals(new_page, captures, kept_uris=kept_uris, beta_line=beta_line)
+    if claims_mutator is not None:
+        claims_mutator(props)
+    disp = _dispositions(root, new_page, props, f"disp-{tag}.json")
+    seed_path = root / f"seed-{tag}.json"
+    seed_path.unlink(missing_ok=True)
+    seed_data = builder.seed(
+        root, PAGE, props, caps, parent_seed=parent_seed, dispositions=disp,
+        accepted_base_ref=base_sha, allowed_lines=list(allowed_lines),
+    )
+    builder.write_json(seed_path, seed_data)
+    packet_path = root / f"packet-{tag}.json"
+    packet_path.unlink(missing_ok=True)
+    pkt = builder.packet(
+        root, seed_path, prior_seed=parent_seed, prior_verdicts=prior_verdicts,
+        requested=list(reverify), accepted_base_ref=base_sha,
+    )
+    builder.write_json(packet_path, pkt)
+    selected = builder.batch_packet(packet_path, PARENT_TASK, 1)
+    claims = []
+    for claim in selected["claims"]:
+        ref = claim["candidate_source_refs"][0]
+        source = selected["sources"][ref]
+        row = {
+            "claim_id": claim["claim_id"],
+            "verdict": (verdicts_map or {}).get(claim["claim_id"], "SUPPORTED"),
+            "source": {
+                "retrieval_uri": source["retrieval_uri"],
+                "snapshot_digest": source["snapshot_digest"],
+                "quote": source["text"].splitlines()[0],
+                "locator": "line 1",
+            },
+            "rationale": f"Fixture judgment ({tag}).",
+        }
+        if claim.get("claim_class") == "author_guidance":
+            del row["source"]
+            row.update(
+                verifier_class="author_guidance",
+                advice_label={"text": "## Alpha", "line": 5},
+                premises=[],
+            )
+        elif "guidance_policy" in selected:
+            row["verifier_class"] = "factual"
+        claims.append(row)
+    reply = {
+        "schema": builder.BATCH_SCHEMA,
+        **{k: selected[k] for k in ("page_digest", "seed_digest", "packet_digest", "parent_task", "batch")},
+        **({"guidance_policy": selected["guidance_policy"]} if "guidance_policy" in selected else {}),
+        "claims": claims,
+        "omissions": list(omissions or []),
+    }
+    task = f"{PARENT_TASK}-{tag}-b1-{family}"
+    nonce = f"{task}-{builder.digest(json.dumps(reply).encode())[7:15]}"
+    run = {
+        "task_id": task, "run_nonce": nonce, "parent_task_id": PARENT_TASK, "model": model,
+        "status": "done", "result": json.dumps(reply),
+        "started_at": "2027-01-01T10:00:00+00:00", "finished_at": "2027-01-01T10:01:00+00:00", "duration_s": 60.0,
+    }
+    base_tests.settle(run)
+    attempt = {"batch": 1, "family": family, "dispatch": run}
+    merged = builder.merge_batches(packet_path, PARENT_TASK, [attempt], **({"partial": True} if partial else {}))
+    verdicts_rel = f"{builder.REVIEW_DIR.as_posix()}/verdicts-{tag}.json"
+    base_tests._commit(root, {verdicts_rel: json.dumps(merged)})
+    return seed_path, packet_path, caps, root / verdicts_rel, merged
+
+
+# #5260 AC-01, AC-02, AC-03, AC-06: one changed line sends one statement; closing an omission sends only the added claim.
+def test_chained_correction_one_changed_line_sends_one_statement(accepted_repo):
+    """Defect class (#5260): round 2 of a repair cannot build on round 1 and re-reads all round 1 claims."""
+    root, base_sha, captures, _ = accepted_repo
+    page_r1 = BASE_PAGE.replace("umask 077", "(umask 077)")
+    r1_seed, r1_pkt, _, r1_verdicts, _ = _chained_round(
+        root, base_sha, captures, page_r1, allowed_lines=("11", "15"),
+        parent_seed=None, prior_verdicts=None, kept_uris={URL_ALPHA, URL_GAMMA}, tag="r1",
+    )
+    assert [e["claim_id"] for e in builder.read_json(r1_pkt)["lineage"]["reverified"]] == ["B1"]
+
+    # Round 2 changes ONE line in Gamma (G1); B1 from round 1 + A1, A2 from base must all stay kept.
+    page_r2 = page_r1.replace("Gamma depends on `lab_setup` creating the workspace.", "Gamma depends on `lab_setup` for the workspace.")
+    r2_seed, r2_pkt, r2_caps, _, r2_merged = _chained_round(
+        root, base_sha, captures, page_r2, allowed_lines=("11", "15"),
+        parent_seed=r1_seed, prior_verdicts=r1_verdicts, kept_uris={URL_ALPHA}, tag="r2",
+    )
+    r2_lin = builder.read_json(r2_pkt)["lineage"]
+    assert [(e["claim_id"], e["reason"]) for e in r2_lin["reverified"]] == [("G1", "touched")]
+    carried = {p["claim_id"]: p for p in r2_lin["carried"]}
+    assert sorted(carried) == ["A1", "A2", "B1"]
+    assert carried["B1"]["prior_packet_digest"] == builder.digest(r1_pkt.read_bytes())
+    assert carried["B1"]["judged_by"]["task"] == f"{PARENT_TASK}-r1-b1-anthropic"
+    assert carried["B1"]["judged_by"]["identity"] == "claude-verifier"
+    assert carried["B1"]["judged_by"]["family"] == "anthropic"
+
+    rec = builder.receipt(
+        root, r2_seed, r2_pkt, r2_merged, r2_caps,
+        prior_seed=r1_seed, prior_verdicts=r1_verdicts, accepted_base_ref=base_sha,
+    )
+    checked = builder.check(
+        root, r2_seed, rec, r2_caps,
+        accepted_base_ref=base_sha, prior_seed=r1_seed, prior_verdicts=r1_verdicts,
+    )
+    assert checked["accepted"] is True
+    assert checked["correction"]["reverified_claims"] == 1
+    assert checked["correction"]["carried_claims"] == 3
+
+    # AC-06: an omission reported in round 3 is closed in round 4 by reading ONLY the added claim.
+    r3_seed, r3_pkt, _, r3_verdicts, _ = _chained_round(
+        root, base_sha, captures, page_r1, allowed_lines=("11",),
+        parent_seed=None, prior_verdicts=None, kept_uris={URL_ALPHA, URL_GAMMA},
+        tag="r3", omissions=["line 12: echo ready"],
+    )
+
+    def add_echo_claim(props):
+        props["claims"].append({
+            "claim_id": "B2", "claim_text": "echo ready", "line_start": 12, "line_end": 12,
+            "kind": "external", "candidate_sources": [{"capture": str(captures[URL_BETA])}],
+        })
+
+    r4_seed, r4_pkt, r4_caps, _, r4_merged = _chained_round(
+        root, base_sha, captures, page_r1, allowed_lines=("11",),
+        parent_seed=r3_seed, prior_verdicts=r3_verdicts, kept_uris={URL_ALPHA, URL_GAMMA},
+        claims_mutator=add_echo_claim, tag="r4",
+    )
+    r4_lin = builder.read_json(r4_pkt)["lineage"]
+    assert [(e["claim_id"], e["reason"]) for e in r4_lin["reverified"]] == [("B2", "added")]
+    assert [p["claim_id"] for p in r4_lin["carried"]] == ["A1", "A2", "B1", "G1"]
+    assert r4_lin["census_scope"] == "page"
+    rec4 = builder.receipt(
+        root, r4_seed, r4_pkt, r4_merged, r4_caps,
+        prior_seed=r3_seed, prior_verdicts=r3_verdicts, accepted_base_ref=base_sha,
+    )
+    assert builder.check(
+        root, r4_seed, rec4, r4_caps,
+        accepted_base_ref=base_sha, prior_seed=r3_seed, prior_verdicts=r3_verdicts,
+    )["accepted"] is True
+
+
+# #5260 AC-01: a source's bytes change under the same address -> only statements citing it are read again.
+def test_chained_correction_source_bytes_change_under_same_address(accepted_repo, monkeypatch):
+    """Defect class (#5260): a kept answer survives after its source's captured bytes change under the same URI."""
+    root, base_sha, captures, _ = accepted_repo
+    page_r1 = BASE_PAGE.replace("umask 077", "(umask 077)")
+    r1_seed, _, _, r1_verdicts, _ = _chained_round(
+        root, base_sha, captures, page_r1, allowed_lines=("11",),
+        parent_seed=None, prior_verdicts=None, kept_uris={URL_ALPHA, URL_GAMMA}, tag="sb1",
+    )
+    # Recapture URL_BETA under the EXACT same address with different bytes.
+    captures_v2 = {
+        **captures,
+        URL_BETA: _capture(root, monkeypatch, URL_BETA, "umask 077 updated upstream wording.", "beta-v2"),
+    }
+    _, r2_pkt, _, _, _ = _chained_round(
+        root, base_sha, captures_v2, page_r1, allowed_lines=("11",),
+        parent_seed=r1_seed, prior_verdicts=r1_verdicts, kept_uris={URL_ALPHA, URL_GAMMA}, tag="sb2",
+    )
+    lin = builder.read_json(r2_pkt)["lineage"]
+    assert [(e["claim_id"], e["reason"]) for e in lin["reverified"]] == [("B1", "source_changed")]
+    assert [p["claim_id"] for p in lin["carried"]] == ["A1", "A2", "G1"]
+
+
+# #5260 AC-01: a quote is no longer in the source (same URL and snapshot_digest, redacted span) -> re-read!
+def test_quote_no_longer_in_source_forces_reverification(accepted_repo, fake_scanner):
+    """Defect class (#5260): a kept answer is carried even though its quote vanished from unredacted source text."""
+    root, base_sha, captures, _ = accepted_repo
+    page_r1 = BASE_PAGE.replace("umask 077", "(umask 077)")
+    r1_seed, _, _, r1_verdicts, _ = _chained_round(
+        root, base_sha, captures, page_r1, allowed_lines=("11",),
+        parent_seed=None, prior_verdicts=None, kept_uris={URL_ALPHA, URL_GAMMA}, tag="q1",
+    )
+    # Same URL_BETA and exact same raw bytes / snapshot_digest, but a scanner finding redacts inside B1's quote.
+    fake_scanner(("MockSecret", "subshell", "subshell"))
+    _, r2_pkt, _, _, _ = _chained_round(
+        root, base_sha, captures, page_r1, allowed_lines=("11",),
+        parent_seed=r1_seed, prior_verdicts=r1_verdicts, kept_uris={URL_ALPHA, URL_GAMMA}, tag="q2",
+    )
+    lin = builder.read_json(r2_pkt)["lineage"]
+    assert [(e["claim_id"], e["reason"]) for e in lin["reverified"]] == [("B1", "quote_missing")]
+    assert [p["claim_id"] for p in lin["carried"]] == ["A1", "A2", "G1"]
+
+
+# #5260 AC-01: changing a claim's class forces re-verification while unchanged claims stay kept.
+def test_chained_correction_class_change_forces_reverification(accepted_repo):
+    """Defect class (#5260): changing a statement's class fails to force that statement back to readers."""
+    root, base_sha, captures, _ = accepted_repo
+    page_r1 = BASE_PAGE.replace("umask 077", "(umask 077)")
+
+    def mark_a1_guidance(props):
+        props["claims"][0].update(claim_class="author_guidance", premises={})
+
+    r1_seed, _, _, r1_verdicts, _ = _chained_round(
+        root, base_sha, captures, page_r1, allowed_lines=("11",),
+        parent_seed=None, prior_verdicts=None, kept_uris={URL_ALPHA, URL_GAMMA},
+        claims_mutator=mark_a1_guidance, tag="cls1",
+    )
+
+    def mark_a1_and_b1_guidance(props):
+        props["claims"][0].update(claim_class="author_guidance", premises={})
+        props["claims"][2].update(claim_class="author_guidance", premises={})
+
+    _, r2_pkt, _, _, _ = _chained_round(
+        root, base_sha, captures, page_r1, allowed_lines=("11",),
+        parent_seed=r1_seed, prior_verdicts=r1_verdicts, kept_uris={URL_ALPHA, URL_GAMMA},
+        claims_mutator=mark_a1_and_b1_guidance, tag="cls2",
+    )
+    lin = builder.read_json(r2_pkt)["lineage"]
+    assert [(e["claim_id"], e["reason"]) for e in lin["reverified"]] == [("B1", "claim_class_changed")]
+    assert [p["claim_id"] for p in lin["carried"]] == ["A1", "A2", "G1"]
+
+
+# #5260 AC-04: a refusal or unclear answer is never left out; flipping a refusal (including a premise refusal) needs adjudication.
+def test_refusal_and_unclear_answer_never_left_out_or_silently_dropped(accepted_repo):
+    """Defect class (#5260 AC-04): an earlier refusal (claim or guidance premise) or unclear answer disappears on a later round."""
+    root, base_sha, captures, _ = accepted_repo
+    page_r1 = BASE_PAGE.replace("umask 077", "(umask 077)")
+
+    # 1. Refusal (UNSUPPORTED) on B1 is kept with full weight; asking again and getting SUPPORTED triggers verdict_flip.
+    r1_seed, _, _, r1_verdicts, _ = _chained_round(
+        root, base_sha, captures, page_r1, allowed_lines=("11",),
+        parent_seed=None, prior_verdicts=None, kept_uris={URL_ALPHA, URL_GAMMA},
+        tag="ref1", verdicts_map={"B1": "UNSUPPORTED"},
+    )
+    r2_seed, r2_pkt, r2_caps, _, r2_merged = _chained_round(
+        root, base_sha, captures, page_r1, allowed_lines=("11",),
+        parent_seed=r1_seed, prior_verdicts=r1_verdicts, kept_uris={URL_ALPHA, URL_GAMMA},
+        tag="ref2", reverify=("B1",), verdicts_map={"B1": "SUPPORTED"}, family="google", model="gemini-verifier",
+    )
+    with pytest.raises(builder.BatchRefusal) as flipped:
+        builder.receipt(
+            root, r2_seed, r2_pkt, r2_merged, r2_caps,
+            prior_seed=r1_seed, prior_verdicts=r1_verdicts, accepted_base_ref=base_sha, requested=["B1"],
+        )
+    assert flipped.value.code == "verdict_flip"
+
+    # 2. Unclear answer (UNREADABLE) on B1 is never skipped; next round forces B1 back with prior_unreadable.
+    u1_seed, _, _, u1_verdicts, _ = _chained_round(
+        root, base_sha, captures, page_r1, allowed_lines=("11",),
+        parent_seed=None, prior_verdicts=None, kept_uris={URL_ALPHA, URL_GAMMA},
+        tag="unc1", verdicts_map={"B1": "UNREADABLE"},
+    )
+    _, u2_pkt, _, _, _ = _chained_round(
+        root, base_sha, captures, page_r1, allowed_lines=("11",),
+        parent_seed=u1_seed, prior_verdicts=u1_verdicts, kept_uris={URL_ALPHA, URL_GAMMA}, tag="unc2",
+    )
+    assert [(e["claim_id"], e["reason"]) for e in builder.read_json(u2_pkt)["lineage"]["reverified"]] == [("B1", "prior_unreadable")]
+
+    # 3. Guidance premise refusal (top-level SUPPORTED, premise UNSUPPORTED) cannot disappear when re-asked!
+    def mark_b1_guidance_with_premise(props):
+        props["claims"][2].update(claim_class="author_guidance", premises={"P1": "umask 077 preserves caller mask."})
+
+    base_tests._commit(root, {PAGE: page_r1})
+    gp_props = _proposals(page_r1, captures, kept_uris={URL_ALPHA, URL_GAMMA}, beta_line="(umask 077)")
+    mark_b1_guidance_with_premise(gp_props)
+    gp_disp = _dispositions(root, page_r1, gp_props, "disp-gp1.json")
+    gp1_seed = root / "seed-gp1.json"
+    builder.write_json(gp1_seed, builder.seed(
+        root, PAGE, gp_props, root / "caps-gp1", dispositions=gp_disp,
+        accepted_base_ref=base_sha, allowed_lines=["11"],
+    ))
+    gp1_pkt = root / "packet-gp1.json"
+    builder.write_json(gp1_pkt, builder.packet(root, gp1_seed, accepted_base_ref=base_sha))
+    sel1 = builder.batch_packet(gp1_pkt, PARENT_TASK, 1)
+    gp_claims_1 = []
+    for claim in sel1["claims"]:
+        if claim["claim_id"] == "B1":
+            gp_claims_1.append({
+                "claim_id": "B1", "verdict": "SUPPORTED", "verifier_class": "author_guidance",
+                "advice_label": {"text": "## Beta", "line": 8},
+                "premises": [{"premise_id": "P1", "premise_text": "umask 077 preserves caller mask.",
+                              "verdict": "UNSUPPORTED", "rationale": "Not established."}],
+                "rationale": "Premise P1 refused.",
+            })
+        else:
+            ref = claim["candidate_source_refs"][0]
+            src = sel1["sources"][ref]
+            gp_claims_1.append({
+                "claim_id": claim["claim_id"], "verdict": "SUPPORTED", "verifier_class": "factual",
+                "source": {"retrieval_uri": src["retrieval_uri"], "snapshot_digest": src["snapshot_digest"],
+                           "quote": src["text"].splitlines()[0], "locator": "line 1"},
+                "rationale": "Fixture.",
+            })
+    rep1 = {
+        "schema": builder.BATCH_SCHEMA,
+        **{k: sel1[k] for k in ("page_digest", "seed_digest", "packet_digest", "guidance_policy", "parent_task", "batch")},
+        "claims": gp_claims_1, "omissions": [],
+    }
+    run1 = {"task_id": f"{PARENT_TASK}-gp1", "run_nonce": "gp1nonce", "parent_task_id": PARENT_TASK,
+            "model": "claude-verifier", "status": "done", "result": json.dumps(rep1)}
+    base_tests.settle(run1)
+    gp1_merged = builder.merge_batches(gp1_pkt, PARENT_TASK, [{"batch": 1, "family": "anthropic", "dispatch": run1}])
+    gp1_vrel = f"{builder.REVIEW_DIR.as_posix()}/verdicts-gp1.json"
+    base_tests._commit(root, {gp1_vrel: json.dumps(gp1_merged)})
+    # Round 2 re-reads B1 (prior_disputed) and returns P1 SUPPORTED -> MUST trigger verdict_flip!
+    gp2_seed = root / "seed-gp2.json"
+    builder.write_json(gp2_seed, builder.seed(
+        root, PAGE, gp_props, root / "caps-gp2", parent_seed=gp1_seed, dispositions=gp_disp,
+        accepted_base_ref=base_sha, allowed_lines=["11"],
+    ))
+    gp2_pkt = root / "packet-gp2.json"
+    builder.write_json(gp2_pkt, builder.packet(
+        root, gp2_seed, prior_seed=gp1_seed, prior_verdicts=root / gp1_vrel, accepted_base_ref=base_sha,
+    ))
+    sel2 = builder.batch_packet(gp2_pkt, PARENT_TASK, 1)
+    beta_src = sel2["sources"][URL_BETA]
+    rep2 = {
+        "schema": builder.BATCH_SCHEMA,
+        **{k: sel2[k] for k in ("page_digest", "seed_digest", "packet_digest", "guidance_policy", "parent_task", "batch")},
+        "claims": [{
+            "claim_id": "B1", "verdict": "SUPPORTED", "verifier_class": "author_guidance",
+            "advice_label": {"text": "## Beta", "line": 8},
+            "premises": [{"premise_id": "P1", "premise_text": "umask 077 preserves caller mask.",
+                          "verdict": "SUPPORTED", "rationale": "Now supported.",
+                          "source": {"retrieval_uri": URL_BETA, "snapshot_digest": beta_src["snapshot_digest"],
+                                     "quote": beta_src["text"].splitlines()[0], "locator": "line 1"}}],
+            "rationale": "Now supported.",
+        }],
+        "omissions": [],
+    }
+    run2 = {"task_id": f"{PARENT_TASK}-gp2", "run_nonce": "gp2nonce", "parent_task_id": PARENT_TASK,
+            "model": "gemini-verifier", "status": "done", "result": json.dumps(rep2)}
+    base_tests.settle(run2)
+    gp2_merged = builder.merge_batches(gp2_pkt, PARENT_TASK, [{"batch": 1, "family": "google", "dispatch": run2}])
+    editorial = {"schema": base_tests.EDITORIAL_SCHEMA, "page_digest": sel2["page_digest"],
+                 "reviewer": {"identity": "ed", "family": "anthropic", "evidence_ref": "ed/1"},
+                 "approved_claim_ids": ["B1"]}
+    with pytest.raises(builder.BatchRefusal) as premise_flip:
+        builder.receipt(
+            root, gp2_seed, gp2_pkt, gp2_merged, root / "caps-gp2",
+            prior_seed=gp1_seed, prior_verdicts=root / gp1_vrel, editorial=editorial, accepted_base_ref=base_sha,
+        )
+    assert premise_flip.value.code == "verdict_flip"
+
+    # 4. Partial merge drops ONLY a malformed SUPPORTED answer (never a refusal) and never accepts as a receipt.
+    bad_sel = builder.batch_packet(gp1_pkt, PARENT_TASK, 1)
+    bad_claims = copy.deepcopy(gp_claims_1)
+    bad_claims[0] = {**bad_claims[0]}  # A1..G1; tamper B1 to SUPPORTED with truncated digest
+    for row in bad_claims:
+        if row["claim_id"] == "B1":
+            row["premises"][0].update(
+                verdict="SUPPORTED",
+                source={"retrieval_uri": URL_BETA, "snapshot_digest": "sha256:truncated",
+                        "quote": "umask 077", "locator": "line 1"},
+            )
+    bad_rep = {
+        "schema": builder.BATCH_SCHEMA,
+        **{k: bad_sel[k] for k in ("page_digest", "seed_digest", "packet_digest", "guidance_policy", "parent_task", "batch")},
+        "claims": bad_claims, "omissions": [],
+    }
+    bad_run = {"task_id": f"{PARENT_TASK}-partial", "run_nonce": "partnonce", "parent_task_id": PARENT_TASK,
+               "model": "claude-verifier", "status": "done", "result": json.dumps(bad_rep)}
+    base_tests.settle(bad_run)
+    partial_merged = builder.merge_batches(gp1_pkt, PARENT_TASK, [{"batch": 1, "family": "anthropic", "dispatch": bad_run}], partial=True)
+    assert partial_merged["run"]["status"] == "partial"
+    assert [c["claim_id"] for c in partial_merged["claims"]] == ["A1", "A2", "G1"]
+    with pytest.raises(builder.BatchRefusal) as partial_omitted:
+        builder.receipt(root, gp1_seed, gp1_pkt, partial_merged, root / "caps-gp1", editorial=editorial, accepted_base_ref=base_sha)
+    assert partial_omitted.value.code == "material_omissions"
+    with pytest.raises(ValueError, match="verifier run incomplete"):
+        builder.receipt(root, gp1_seed, gp1_pkt, {**partial_merged, "coverage_complete": True},
+                        root / "caps-gp1", editorial=editorial, accepted_base_ref=base_sha)
+    # A refusal with a schema defect is NEVER silently dropped by partial mode.
+    refusal_bad = copy.deepcopy(gp_claims_1)
+    for row in refusal_bad:
+        if row["claim_id"] == "B1":
+            del row["advice_label"]
+    ref_rep = {**bad_rep, "claims": refusal_bad}
+    ref_run = {"task_id": f"{PARENT_TASK}-partial-ref", "run_nonce": "partrefnonce", "parent_task_id": PARENT_TASK,
+               "model": "claude-verifier", "status": "done", "result": json.dumps(ref_rep)}
+    base_tests.settle(ref_run)
+    with pytest.raises(builder.BatchRefusal) as refused_drop:
+        builder.merge_batches(gp1_pkt, PARENT_TASK, [{"batch": 1, "family": "anthropic", "dispatch": ref_run}], partial=True)
+    assert refused_drop.value.code == "guidance_label_unconfirmed"
+
+
+# #5260 AC-03: a kept answer naming a packet (or prior verdict record) that is not committed is refused.
+def test_kept_answer_naming_uncommitted_packet_is_refused(accepted_repo):
+    """Defect class (#5260 AC-03): a kept answer naming an uncommitted packet or uncommitted prior record passes check()."""
+    root, base_sha, captures, _ = accepted_repo
+    page_r1 = BASE_PAGE.replace("umask 077", "(umask 077)")
+    r1_seed, r1_pkt, _, r1_verdicts, r1_merged = _chained_round(
+        root, base_sha, captures, page_r1, allowed_lines=("11", "15"),
+        parent_seed=None, prior_verdicts=None, kept_uris={URL_ALPHA, URL_GAMMA}, tag="uc1",
+    )
+    page_r2 = page_r1.replace("Gamma depends on `lab_setup` creating the workspace.", "Gamma depends on `lab_setup` for the workspace.")
+    r2_seed, r2_pkt, r2_caps, _, r2_merged = _chained_round(
+        root, base_sha, captures, page_r2, allowed_lines=("11", "15"),
+        parent_seed=r1_seed, prior_verdicts=r1_verdicts, kept_uris={URL_ALPHA}, tag="uc2",
+    )
+    rec = builder.receipt(
+        root, r2_seed, r2_pkt, r2_merged, r2_caps,
+        prior_seed=r1_seed, prior_verdicts=r1_verdicts, accepted_base_ref=base_sha,
+    )
+    assert builder.check(
+        root, r2_seed, rec, r2_caps,
+        accepted_base_ref=base_sha, prior_seed=r1_seed, prior_verdicts=r1_verdicts,
+    )["accepted"] is True
+
+    # 1. Passing an uncommitted prior verdicts file to packet() is refused.
+    uncommitted = root / builder.REVIEW_DIR / "uncommitted-verdicts.json"
+    uncommitted.write_text(json.dumps(r1_merged))
+    with pytest.raises(ValueError, match="committed unchanged at HEAD"):
+        builder.packet(root, r2_seed, prior_seed=r1_seed, prior_verdicts=uncommitted, accepted_base_ref=base_sha)
+
+    # 2. A kept answer whose prior_packet_digest does not match any committed record is refused by check()!
+    forged_pkt = copy.deepcopy(rec)
+    for proof in forged_pkt["lineage"]["carried"]:
+        if proof["claim_id"] == "B1":
+            proof["prior_packet_digest"] = "sha256:" + "f" * 64
+    with pytest.raises(ValueError, match="differ from the rebuilt lineage"):
+        builder.check(
+            root, r2_seed, forged_pkt, r2_caps,
+            accepted_base_ref=base_sha, prior_seed=r1_seed, prior_verdicts=r1_verdicts,
+        )
+
+    # 3. Even on a non-correction fix-round receipt (no --accepted-base), check() refuses an uncommitted packet digest!
+    non_corr_seed_data = {k: v for k, v in builder.read_json(r2_seed).items() if k != "correction"}
+    non_corr_seed = root / "non-corr-seed.json"
+    builder.write_json(non_corr_seed, non_corr_seed_data)
+    non_corr_rec = copy.deepcopy(rec)
+    non_corr_rec["seed_digest"] = builder.digest(non_corr_seed.read_bytes())
+    del non_corr_rec["lineage"]["correction"]
+    assert builder.check(root, non_corr_seed, non_corr_rec)["accepted"] is True
+    for proof in non_corr_rec["lineage"]["carried"]:
+        if proof["claim_id"] == "B1":
+            proof["prior_packet_digest"] = "sha256:" + "f" * 64
+    with pytest.raises(ValueError, match="names a packet that is not committed"):
+        builder.check(root, non_corr_seed, non_corr_rec)
+
+    # 4. And check() refuses a kept answer whose prior_verdicts_digest is not committed!
+    forged_verdicts = copy.deepcopy(rec)
+    forged_verdicts["seed_digest"] = builder.digest(non_corr_seed.read_bytes())
+    del forged_verdicts["lineage"]["correction"]
+    forged_verdicts["lineage"]["carried"][0]["prior_verdicts_digest"] = "sha256:" + "e" * 64
+    with pytest.raises(ValueError, match="uncommitted prior verdict record"):
+        builder.check(root, non_corr_seed, forged_verdicts)

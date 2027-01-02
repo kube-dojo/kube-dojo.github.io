@@ -1464,6 +1464,54 @@ def test_resume_round_refuses_unproven_predecessor_evidence(bundle, resume_evide
     assert refused.value.code == code
 
 
+def test_resume_batches_accepts_portions_from_different_commits(tmp_path, resume_evidence):
+    """Defect class (#5260): portions of one round from different commits with the same packet are refused."""
+    builder.git(tmp_path, "init", "-q")
+    claims = {f"A{i:02}": f"Alpha record {i:02}." for i in range(1, 37)}
+    facts = "\n".join(claims.values()) + "\n"
+    page = "---\ntitle: Fixture\n---\n" + facts
+    _commit(tmp_path, {PAGE: page, FACTS["A"]: facts})
+    seed_path, packet_path = tmp_path / "seed.json", tmp_path / "packet.json"
+    builder.write_json(seed_path, _reviewed_seed(tmp_path, PAGE, _proposals(page, claims)))
+    builder.write_json(packet_path, builder.packet(tmp_path, seed_path))
+    resume, retain, _ = resume_evidence
+    sha_commit_1, sha_commit_2 = "1" * 40, "2" * 40
+    attempts = []
+    target_map = {}
+    for batch in (1, 2, 3):
+        attempt = _attempt(packet_path, {}, batch=batch)
+        if batch <= 2:
+            launch = retain(attempt)
+            sha = sha_commit_1 if batch == 1 else sha_commit_2
+            launch["target-sha"] = sha
+            target_map[attempt["dispatch"]["task_id"]] = sha
+        else:
+            record = attempt["dispatch"]
+            reply = json.loads(record["result"])
+            record.update(parent_task_id=ADOPTING, result=json.dumps({**reply, "parent_task": ADOPTING}))
+            settle(record)
+        attempts.append(attempt)
+    resume["target_sha"] = target_map
+    merged = builder.merge_batches(packet_path, ADOPTING, attempts, resume=resume)
+    assert merged["run"]["batches"][0]["dispatch_lineage"]["target_sha"] == sha_commit_1
+    assert merged["run"]["batches"][1]["dispatch_lineage"]["target_sha"] == sha_commit_2
+    assert "dispatch_lineage" not in merged["run"]["batches"][2]
+    receipt = builder.receipt(tmp_path, seed_path, packet_path, merged)
+    assert receipt["coverage"]["reviewed_claim_ids"] == list(claims)
+
+    # A mismatched commit SHA for one portion is refused.
+    bad_resume = {**resume, "target_sha": {**target_map, attempts[1]["dispatch"]["task_id"]: "3" * 40}}
+    with pytest.raises(builder.BatchRefusal, match="target_sha_mismatch") as refused:
+        builder.merge_batches(packet_path, ADOPTING, attempts, resume=bad_resume)
+    assert refused.value.code == "lineage_refused"
+
+    # A missing task key in the per-task target_sha map is refused.
+    incomplete = {**resume, "target_sha": {attempts[0]["dispatch"]["task_id"]: sha_commit_1}}
+    with pytest.raises(builder.BatchRefusal, match="invalid --resume-batches") as refused:
+        builder.merge_batches(packet_path, ADOPTING, attempts, resume=incomplete)
+    assert refused.value.code == "lineage_refused"
+
+
 def _reasons(packet_path):
     lineage = builder.read_json(packet_path)["lineage"]
     return {entry["claim_id"]: entry["reason"] for entry in lineage["reverified"]}, [p["claim_id"] for p in lineage["carried"]]

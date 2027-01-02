@@ -548,8 +548,11 @@ Dispatch missing batches and any adjudications from the active turn as usual.
 Pass the active turn's `--parent-task` and the saved `--attempt` files to either
 `merge-batches` or `receipt`, with `--resume-batches "$resume_bindings"`.
 The JSON file supplies the active turn's dispatcher run nonce, the round's epic
-stream and original pinned checkout, and one original prompt SHA-256 per
-predecessor batch task being reused. Use lowercase hex without a `sha256:` prefix.
+stream, the original pinned checkout(s) in `target_sha`, and one original prompt
+SHA-256 per predecessor batch task being reused. Use lowercase hex without a
+`sha256:` prefix. When portions of one round ran from different commits against
+the same packet, `target_sha` may be an object mapping each predecessor task ID
+in `prompt_sha256` to its 40-character commit SHA instead of one string.
 
 ```json
 {
@@ -749,6 +752,7 @@ claim and use a new ID for a new claim.
 | Reason | Claim | Result |
 | --- | --- | --- |
 | `added` | ID absent from the parent inventory | new batch |
+| `missing_prior` | ID absent from a committed partial prior verdict set | new batch |
 | `source_changed` | a candidate source identity or snapshot changed | new batch |
 | `touched` | wording, span text, kind or scope changed | new batch |
 | `prior_not_independent` | prior judge shares the current author's family | new batch |
@@ -757,6 +761,7 @@ claim and use a new ID for a new claim.
 | `guidance_policy_changed` | the guidance policy version changed, started or ended | new batch |
 | `prior_disputed` | a negative verdict, negative premise or adjudication in a guidance fix round | new batch |
 | `guidance_label_changed` | the recorded advice label no longer matches its page line | new batch |
+| `quote_missing` | a quote used by the prior judgment is absent from the current source's unredacted stretches | new batch |
 | `affected` | claim unchanged, but its context changed | new batch |
 | `requested` | named with `--reverify` | new batch |
 | carried | none of the above | prior judgment and rebind proof |
@@ -799,24 +804,34 @@ the whole page is censused again. If the prior set reported omissions, or `packe
 scope is `"page"` and the whole page is censused again. Verifier batches never
 see prior judgments.
 
-The builder checks each carried verdict's proof on every receipt: prior verdict
-file digest, prior run, the judging task and nonce (`judged_by`), prior and
-current claim digests and prior and current page digests. Any mismatch is
-refused. Each carried judge and each new batch verifier must come from outside
-the author's family; carried judges are recorded per claim in
+The builder checks each carried verdict's proof on every receipt and `check`:
+prior verdict file digest, prior run, prior packet digest (`prior_packet_digest`,
+when recorded on the judging round), the judging task and nonce (`judged_by`),
+prior and current claim digests and prior and current page digests. Any mismatch,
+uncommitted prior verdict record, or uncommitted packet digest is refused. Each
+carried judge and each new batch verifier must come from outside the author's
+canonical family (including aliases); carried judges are recorded per claim in
 `lineage.carried[].judged_by`, new ones in `run.batches`. Prior sets recorded
 before per-batch claim IDs existed are mapped to their batches in seed order,
 and the builder refuses the carry unless that membership matches the parent
 seed.
 
+When a round stops after some batches settle, or a positive claim has a
+malformed digest/evidence error while other answers are valid, `merge-batches
+--partial` saves a committed partial verdict set (`run.status: "partial"`,
+`coverage_complete: false`). A partial set is never accepted as a receipt and
+never drops a refusal (`UNSUPPORTED`, `CONTRADICTED`) or `UNREADABLE` answer; a
+later round built on it carries the valid answers and sends missing claims back
+as `missing_prior` with a whole-page omission census.
+
 A **verdict flip** is a re-verified claim whose claim digest is unchanged and
-whose verdict changed between `SUPPORTED` and `UNSUPPORTED` or `CONTRADICTED`
-in either direction. The receipt refuses it with `verdict_flip`
-(non-retryable) until an adjudication decides that claim. The adjudicator must
-come from a family other than the author's and the flipping verifier's; in a
-mixed round that is the verifier of the batch that judged the claim. It
-judges the claim without seeing either earlier verdict, and its verdict replaces
-the batch verdict. A negative decision still fails the page.
+whose verdict (or any guidance premise verdict) changed between `SUPPORTED` and
+`UNSUPPORTED` or `CONTRADICTED` in either direction. The receipt refuses it with
+`verdict_flip` (non-retryable) until an adjudication decides that claim. The
+adjudicator must come from a family other than the author's and the flipping
+verifier's; in a mixed round that is the verifier of the batch that judged the
+claim. It judges the claim without seeing either earlier verdict, and its
+verdict replaces the batch verdict. A negative decision still fails the page.
 
 Run from the active parent dispatch, with the variables of section 2. Use the
 parent's own branch and pin its tree-equal commit if the branch would otherwise
@@ -897,10 +912,8 @@ Reuse the prior round's retained capture files in `claims.json` and keep the
 same captures directory; the receipt rechecks every external source. Recapture
 only a source the fix needs to change. A new capture whose raw bytes differ,
 which dynamic pages often produce, is a new snapshot and sends every claim that
-cites it back to verification. A reseed can redact text that a parent verdict
-quoted (section 1); the receipt then refuses that carried verdict with
-`invalid_claim_evidence` naming the claim. Pass `--reverify` for each such
-claim when building the packet.
+cites it back to verification. A reseed that redacts text a parent verdict
+quoted (section 1) sends that claim back to verification with `quote_missing`.
 
 ### Small correction of an accepted lesson
 
@@ -913,19 +926,29 @@ to `packet`, `receipt` and `check`.
    committed lesson line by line against `<base-ref>`. Any edit outside
    `--allowed-lines` — including formatting edits — or any heading or
    frontmatter change refuses with `correction_scope_exceeded` naming the line.
-2. **Base binding:** earlier verdicts come from `<base-ref>`'s accepted
-   `source_acceptance` receipt in `page-reviews.json`; an optional
-   `--prior-verdicts` file must be committed unchanged at `<base-ref>` and match
-   that receipt.
+2. **Base binding and chained repair rounds:** in round 1 (no `--parent-seed`),
+   earlier verdicts come from `<base-ref>`'s accepted `source_acceptance`
+   receipt in `page-reviews.json`; an optional `--prior-verdicts` file must be
+   committed unchanged at `<base-ref>` and match that receipt. In round 2+,
+   pass `--parent-seed <prior-correction-seed>` to `seed` (alongside
+   `--accepted-base` and `--allowed-lines`) and pass `--prior-seed` with the
+   prior round's committed `--prior-verdicts` to `packet`, `receipt` and
+   `check`. The prior round must bind to the same accepted base receipt, so
+   unchanged answers from earlier repair rounds carry forward while the
+   cumulative edit stays bounded against `<base-ref>`.
 3. **Kept sources and dependent claims:** in `claims.json`, carried-only
    external sources may use `{"kept": "<uri>"}` verbatim from the base seed.
-   Every source in the seed must be cited by at least one current claim, and
-   every source cited by any re-verified claim — including dependent claims
-   named with `--reverify CLAIM_ID` — is read again from `--captures-dir`.
-4. **Independent check:** `check --accepted-base <base-ref>` rebuilds the
-   lineage, diff check and kept/re-read source split itself, verifies every
-   re-read source against `--captures-dir` and checks any `--reverify` claims.
-   New or wholly rewritten lessons omit `--accepted-base` and run the full check.
+   Every source in the seed must be cited by at least one current claim.
+   Carried-only sources verbatim from `<base-ref>` stay `kept`; every source
+   cited by a re-verified claim (including `--reverify CLAIM_ID`) or added or
+   recaptured during an earlier round of the repair is verified from
+   `--captures-dir`.
+4. **Independent check:** `check --accepted-base <base-ref>` (with
+   `--prior-seed` and `--prior-verdicts` for chained rounds) rebuilds the
+   lineage, diff check and kept/re-read source split itself, verifies committed
+   carried records and packets, checks every re-read source against
+   `--captures-dir`, and checks any `--reverify` claims. New or wholly
+   rewritten lessons omit `--accepted-base` and run the full check.
 
 ## 4. Lead records live deployed smoke, then adopts the evidence
 

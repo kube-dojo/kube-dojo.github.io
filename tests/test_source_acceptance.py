@@ -228,3 +228,36 @@ def test_readiness_source_accepted_section_track_isolation(tmp_path: Path) -> No
     assert k8s["cleared"] == 2 and k8s["source_accepted"] == 1
     assert cka["cleared"] == 1 and cka["source_accepted"] == 1
     assert ckad["cleared"] == 1 and ckad["source_accepted"] == 0
+
+
+@pytest.mark.parametrize("carried_family", ["openai", "codex", "gpt", "unknown"])
+def test_kept_answer_from_authors_company_including_alias_is_refused(carried_family: str) -> None:
+    """Defect class (#5260 AC-05): a kept answer judged by the author's family (or an alias) passes on a non-guidance receipt."""
+    receipt = _valid(
+        author={"family": "openai"},
+        lineage={
+            "carried": [{
+                "claim_id": "C001",
+                "verdict": "SUPPORTED",
+                "prior_packet_digest": "sha256:" + "e" * 64,
+                "judged_by": {"identity": "gpt-verifier", "family": carried_family, "task": "t1", "run_nonce": "n1"},
+            }],
+            "adjudications": [],
+        },
+    )
+    assert _eval(receipt)["reasons"] == ["reviewer_not_independent"]
+
+
+def test_kept_answer_with_malformed_packet_digest_or_missing_task_is_refused() -> None:
+    """Defect class (#5260 AC-03): a kept answer with a malformed prior_packet_digest or missing reader task passes."""
+    base_carried = {
+        "claim_id": "C001",
+        "verdict": "SUPPORTED",
+        "prior_packet_digest": "sha256:" + "e" * 64,
+        "judged_by": {"identity": "claude-verifier", "family": "anthropic", "task": "t1", "run_nonce": "n1"},
+    }
+    assert _eval(_valid(lineage={"carried": [base_carried], "adjudications": []}))["accepted"] is True
+    bad_pkt = {**base_carried, "prior_packet_digest": "not-a-digest"}
+    assert _eval(_valid(lineage={"carried": [bad_pkt], "adjudications": []}))["reasons"] == ["schema_invalid"]
+    no_task = {**base_carried, "judged_by": {"identity": "claude-verifier", "family": "anthropic", "task": "", "run_nonce": "n1"}}
+    assert _eval(_valid(lineage={"carried": [no_task], "adjudications": []}))["reasons"] == ["schema_invalid"]
