@@ -932,7 +932,7 @@ def packet(root: Path, seed_path: Path, prior_seed: Path | None = None,
         require(prior_seed is not None and prior_verdicts is not None,
                 "seed declares a parent inventory; pass --prior-seed and the parent's committed --prior-verdicts")
         current["lineage"] = lineage(root, data, raw, prior_seed, prior_verdicts, requested, full_census,
-                                     current_sources=current["sources"])
+                                     current_sources=current["sources"], current_seed_digest=current["seed_digest"])
     if "line_dispositions" in data:
         current["line_coverage"] = require_line_coverage(root, data, raw)
     elif check_coverage:
@@ -1755,7 +1755,7 @@ def _attach_correction_lineage(
     check_correction_diff(base["page_raw"], raw, allowed_ranges)
     current["lineage"] = lineage(
         root, data, raw, prior_seed, prior_verdicts, requested, full_census,
-        base=base, current_sources=current["sources"],
+        base=base, current_sources=current["sources"], current_seed_digest=current["seed_digest"],
     )
     kept_sources, reread_sources = correction_sources(
         current, base["seed"], judgments, base_seed_digest=base["seed_digest"],
@@ -1886,9 +1886,41 @@ def _prior_quotes_valid(claim: dict, row: dict, sources: dict, page_digest: str,
         return False
 
 
-def _committed_review_records(root: Path, revision: str = "HEAD", *, base: dict | None = None) -> dict[str, dict]:
+NEGATIVE_VERDICTS = ("UNSUPPORTED", "CONTRADICTED")
+
+
+def _committed_accepted_receipts(
+    root: Path, page: str | None = None, *, revision: str = "HEAD", base: dict | None = None,
+) -> dict[str, dict]:
+    """Return receipts already accepted in the committed ledger for this page, keyed by canonical digest."""
+    accepted: dict[str, dict] = {}
+    if base is not None:
+        accepted[base["receipt_digest"]] = base["receipt"]
+    if page is not None:
+        relative = page.removeprefix(DOCS_PREFIX)
+        for rev in dict.fromkeys((revision, "HEAD")):
+            try:
+                ledger_raw = git(root, "cat-file", "blob", f"{rev}:docs/content-upgrade/page-reviews.json")
+                ledger = json.loads(ledger_raw)
+                row = _ledger_row(ledger, relative)
+                rec = row.get("source_acceptance")
+                if isinstance(rec, dict):
+                    accepted[canonical_digest(rec)] = rec
+            except (subprocess.CalledProcessError, ValueError, KeyError, TypeError):
+                continue
+    return accepted
+
+
+def _committed_review_records(
+    root: Path, revision: str = "HEAD", *, base: dict | None = None,
+    accepted_receipts: dict[str, dict] | None = None, include_head: bool = False,
+) -> dict[str, dict]:
     records: dict[str, dict] = {}
-    revs = [revision] + ([base["commit"]] if base is not None and base["commit"] != revision else [])
+    revs = list(dict.fromkeys([
+        revision,
+        *(["HEAD"] if include_head else []),
+        *([base["commit"]] if base is not None else []),
+    ]))
     for rev in revs:
         for digest_key, raw in _review_blobs_at(root, rev).items():
             try:
@@ -1899,6 +1931,9 @@ def _committed_review_records(root: Path, revision: str = "HEAD", *, base: dict 
                 records[digest_key] = loaded
     if base is not None:
         records[base["receipt_digest"]] = base["receipt"]
+    if accepted_receipts:
+        for key, rec in accepted_receipts.items():
+            records.setdefault(key, rec)
     return records
 
 
@@ -1952,12 +1987,22 @@ def _has_committed_judging_packet(
     return False
 
 
-def _is_legacy_base_carry(
+def _matches_accepted_receipt(obj: dict, accepted_receipts: dict[str, dict]) -> bool:
+    """Return True when obj is or directly matches an already-accepted receipt in the committed ledger."""
+    if not accepted_receipts:
+        return False
+    for acc in accepted_receipts.values():
+        if obj is acc or obj == acc or _verdicts_match_base_receipt(obj, acc):
+            return True
+    return False
+
+
+def _is_accepted_receipt_carry(
     committed: dict[str, dict], prior_obj: dict, cid: str,
-    *, base: dict | None = None, verdicts_is_base: bool = False,
+    *, accepted_receipts: dict[str, dict], verdicts_is_accepted: bool = False,
 ) -> bool:
-    """Return True only when cid originates from a legacy accepted base receipt that predates committed packets."""
-    if verdicts_is_base and "packet_digest" not in prior_obj:
+    """Return True when cid is vouched for by a receipt already accepted in the committed ledger."""
+    if verdicts_is_accepted or _matches_accepted_receipt(prior_obj, accepted_receipts):
         return True
     cur = prior_obj
     visited: set[int] = set()
@@ -1969,16 +2014,16 @@ def _is_legacy_base_carry(
             if isinstance(entry, dict) and isinstance(entry.get("claim_id"), str)
         }
         if cid not in carried:
-            return base is not None and cur is base["receipt"] and "packet_digest" not in cur
+            return _matches_accepted_receipt(cur, accepted_receipts)
         entry = carried[cid]
-        if "prior_packet_digest" in entry:
-            return False
         pvd = entry.get("prior_verdicts_digest")
-        if base is not None and pvd == base["receipt_digest"] and "packet_digest" not in base["receipt"]:
+        if isinstance(pvd, str) and pvd in accepted_receipts:
             return True
         if not isinstance(pvd, str) or pvd not in committed:
             return False
         cur = committed[pvd]
+        if _matches_accepted_receipt(cur, accepted_receipts):
+            return True
     return False
 
 
@@ -2008,13 +2053,59 @@ def _claim_judge(record: dict, cid: str) -> dict | None:
     return None
 
 
+def _statement_key(claim: dict, sources: dict) -> tuple | None:
+    """Content key for a statement independent of claim_id and line numbers."""
+    text = claim.get("claim_text")
+    kind = claim.get("kind")
+    refs = claim.get("candidate_source_refs")
+    if not isinstance(text, str) or not isinstance(kind, str) or not isinstance(refs, list):
+        return None
+    src_items = []
+    for ref in refs:
+        src = sources.get(ref)
+        if not isinstance(src, dict) or not isinstance(src.get("snapshot_digest"), str):
+            return None
+        src_items.append((src.get("path", ref), src["snapshot_digest"]))
+    cls = author_class(claim)
+    extra: tuple = ()
+    if cls == GUIDANCE_CLASS:
+        extra = (json.dumps(claim.get("premises"), sort_keys=True, ensure_ascii=False, separators=(",", ":")),)
+    elif kind == "lab_run":
+        extra = (claim.get("lab_observation"),)
+    return (text, cls, kind, tuple(sorted(src_items)), extra)
+
+
+def _round_verdict(
+    record: dict, cid: str, *, row: dict | None = None, by: dict | None = None,
+) -> tuple[object, dict | None]:
+    """Return what a single verdict record says about cid, keeping a refusal when a decider was unclear."""
+    if row is None:
+        row = next((r for r in record.get("claims", []) if isinstance(r, dict) and r.get("claim_id") == cid), None)
+    verdict = _effective_verdict(row)
+    if verdict in POLARITY:
+        return verdict, (by if by is not None else _claim_judge(record, cid))
+    lin = record.get("lineage")
+    if isinstance(lin, dict):
+        for adj in lin.get("adjudications", []):
+            if not isinstance(adj, dict) or adj.get("claim_id") != cid:
+                continue
+            for side in ("flipped", "prior"):
+                part = adj.get(side)
+                if isinstance(part, dict) and part.get("verdict") in NEGATIVE_VERDICTS:
+                    part_by = part.get("judged_by")
+                    if isinstance(part_by, dict):
+                        return part["verdict"], part_by
+    return verdict, (by if by is not None else _claim_judge(record, cid))
+
+
 def _resolve_prior_verdict(
     committed: dict[str, dict], cid: str, row: dict, by: dict, verdicts: dict,
 ) -> tuple[object, dict]:
-    """Carry unresolved earlier refusals/polarity verdicts across intervening UNREADABLE rounds."""
-    verdict = _effective_verdict(row)
+    """What was last said about cid along the parent chain, and by whom?"""
+    verdict, resolved_by = _round_verdict(verdicts, cid, row=row, by=by)
     if verdict in POLARITY:
-        return verdict, by
+        require(isinstance(resolved_by, dict), f"claim {cid} lacks judging provenance for its prior verdict")
+        return verdict, resolved_by
     cur = verdicts
     visited: set[int] = set()
     while id(cur) not in visited:
@@ -2037,22 +2128,192 @@ def _resolve_prior_verdict(
             None,
         )
         require(isinstance(prev_row, dict), f"unreadable claim {cid} is absent from its committed prior verdict record")
-        prev_verdict = _effective_verdict(prev_row)
+        prev_verdict, prev_by = _round_verdict(prev_obj, cid, row=prev_row)
         if prev_verdict in POLARITY:
-            prev_by = _claim_judge(prev_obj, cid)
             require(isinstance(prev_by, dict), f"unreadable claim {cid} lacks judging provenance for its prior verdict")
             return prev_verdict, prev_by
         cur = prev_obj
     return verdict, by
 
 
-def _verify_committed_carried(root: Path, record: dict, *, revision: str = "HEAD", base: dict | None = None) -> None:
-    """Verify every carried verdict and its committed packet bytes against committed review blobs alone."""
+def _valid_supported_adjudication(adj: dict, author: str) -> bool:
+    """Return True iff adj records a valid independent deciding-reader SUPPORTED decision."""
+    decision = adj.get("decision")
+    flipped = adj.get("flipped")
+    if not isinstance(decision, dict) or decision.get("verdict") != "SUPPORTED":
+        return False
+    dec_by = decision.get("judged_by")
+    flip_by = flipped.get("judged_by") if isinstance(flipped, dict) else None
+    if not isinstance(dec_by, dict) or not isinstance(flip_by, dict):
+        return False
+    try:
+        dec_f = family(dec_by["family"])
+        flip_f = family(flip_by["family"])
+        if dec_f in (author, flip_f):
+            return False
+        if isinstance(dec_by.get("identity"), str) and dec_by["identity"].strip():
+            return model_family(dec_by["identity"]) == dec_f
+        return False
+    except (KeyError, TypeError, ValueError):
+        return False
+
+
+def _unresolved_statement_refusals(
+    committed: dict[str, dict], *, prior: dict, verdicts: dict, verdicts_digest: str,
+    rows: dict[str, dict], judged: dict[str, dict], parent_seed_digest: str,
+    current_keys: dict[str, tuple | None], current_seed_digest: str | None,
+    page_digest: str, guidance_policy: object, author: str, base: dict | None = None,
+) -> dict[tuple, tuple[object, dict, dict]]:
+    """Find unresolved committed refusals by statement content (text, class, sources), and by whom.
+
+    Covers both the parent round (catching renamed claim IDs in any fix or correction round) and all
+    committed rounds of the same accepted base (catching restarts without --parent-seed and retries),
+    while honoring valid deciding-reader SUPPORTED adjudications from earlier rounds.
+    """
+    parent_keys = {
+        c["claim_id"]: _statement_key(c, prior["sources"])
+        for c in prior.get("claims", [])
+        if isinstance(c, dict) and isinstance(c.get("claim_id"), str)
+    }
+
+    def ancestors(rec_digest: str) -> set[str]:
+        seen: set[str] = set()
+        cur_d: object = rec_digest
+        while isinstance(cur_d, str) and cur_d not in seen:
+            seen.add(cur_d)
+            obj = committed.get(cur_d)
+            lin = obj.get("lineage") if isinstance(obj, dict) else None
+            cur_d = lin.get("prior_verdicts_digest") if isinstance(lin, dict) else None
+        return seen
+
+    # refusals: skey -> list of (rec_digest, cid, verdict, judged_by, row)
+    refusals: dict[tuple, list[tuple[str, str, object, dict, dict]]] = {}
+    # resolutions: skey -> list of (res_digest, adj)
+    resolutions: dict[tuple, list[tuple[str, dict]]] = {}
+    seen_ref: set[tuple[str, str]] = set()
+
+    # 1. Parent round itself (including walking across UNREADABLE rounds and unclear adjudications).
+    if verdicts.get("guidance_policy") == guidance_policy:
+        for old_cid, skey in sorted(parent_keys.items()):
+            if skey is None or old_cid not in rows or old_cid not in judged:
+                continue
+            pv, pby = _resolve_prior_verdict(committed, old_cid, rows[old_cid], judged[old_cid], verdicts)
+            if pv in NEGATIVE_VERDICTS:
+                seen_ref.add((verdicts_digest, old_cid))
+                refusals.setdefault(skey, []).append((verdicts_digest, old_cid, pv, pby, rows[old_cid]))
+
+    # 2. All committed rounds belonging to the same accepted base.
+    if base is not None:
+        base_digest = base["receipt_digest"]
+        for rec_digest, rec in sorted(committed.items()):
+            if not isinstance(rec, dict) or rec.get("schema") != VERIFIER_SCHEMA:
+                continue
+            if rec.get("guidance_policy") != guidance_policy:
+                continue
+            lin = rec.get("lineage")
+            corr = lin.get("correction") if isinstance(lin, dict) else None
+            if not isinstance(corr, dict) or corr.get("base_receipt_digest") != base_digest:
+                continue
+            pkt = committed.get(rec.get("packet_digest")) if isinstance(rec.get("packet_digest"), str) else None
+            if (isinstance(pkt, dict) and pkt.get("schema") == "kubedojo.source_packet.v1"
+                    and pkt.get("seed_digest") == rec.get("seed_digest")
+                    and pkt.get("page_digest") == rec.get("page_digest")
+                    and isinstance(pkt.get("sources"), dict)):
+                r_keys = {
+                    c["claim_id"]: _statement_key(c, pkt["sources"])
+                    for c in pkt.get("claims", [])
+                    if isinstance(c, dict) and isinstance(c.get("claim_id"), str)
+                }
+            elif rec.get("seed_digest") == parent_seed_digest:
+                r_keys = parent_keys
+            elif current_seed_digest is not None and rec.get("seed_digest") == current_seed_digest:
+                r_keys = current_keys
+            else:
+                continue
+            rec_rows = {
+                r["claim_id"]: r for r in rec.get("claims", [])
+                if isinstance(r, dict) and isinstance(r.get("claim_id"), str)
+            }
+            is_same_round = (
+                current_seed_digest is not None
+                and rec.get("seed_digest") == current_seed_digest
+                and rec.get("page_digest") == page_digest
+            )
+            if not is_same_round and isinstance(lin, dict):
+                for adj in lin.get("adjudications", []):
+                    if not isinstance(adj, dict):
+                        continue
+                    acid = adj.get("claim_id")
+                    skey = r_keys.get(acid) if isinstance(acid, str) else None
+                    if skey is not None and _valid_supported_adjudication(adj, author):
+                        resolutions.setdefault(skey, []).append((rec_digest, adj))
+            for r_cid, skey in sorted(r_keys.items()):
+                if skey is None or (rec_digest, r_cid) in seen_ref or r_cid not in rec_rows:
+                    continue
+                rv, rby = _round_verdict(rec, r_cid, row=rec_rows[r_cid])
+                if rv in NEGATIVE_VERDICTS and isinstance(rby, dict):
+                    seen_ref.add((rec_digest, r_cid))
+                    refusals.setdefault(skey, []).append((rec_digest, r_cid, rv, rby, rec_rows[r_cid]))
+
+    result: dict[tuple, tuple[object, dict, dict]] = {}
+    for skey, entries in refusals.items():
+        res_list = resolutions.get(skey, [])
+        open_entries = []
+        for ref_d, ref_cid, rv, rby, r_row in entries:
+            sig = {"verdict": rv, "judged_by": rby}
+            resolved = any(
+                adj.get("prior") == sig or adj.get("flipped") == sig or ref_d in ancestors(res_d)
+                for res_d, adj in res_list
+            )
+            if not resolved:
+                open_entries.append((ref_d, ref_cid, rv, rby, r_row))
+        if not open_entries:
+            continue
+        # Prefer the latest refusal in any chain (not a strict ancestor of another open refusal).
+        open_digests = {e[0] for e in open_entries}
+        superseded = {anc for d in open_digests for anc in ancestors(d) if anc != d}
+        latest = [e for e in open_entries if e[0] not in superseded] or open_entries
+        latest.sort(key=lambda e: (e[0], e[1]))
+        _, _, rv, rby, r_row = latest[-1]
+        result[skey] = (rv, rby, r_row)
+    return result
+
+
+def _last_statement_verdict(
+    committed: dict[str, dict], cid: str, skey: tuple | None, *,
+    row: dict | None, by: dict | None, verdicts: dict,
+    unresolved_refusals: dict[tuple, tuple[object, dict, dict]],
+) -> tuple[object, dict | None, dict | None, bool]:
+    """Answer 'what was last said about this statement, and by whom?'.
+
+    Returns (verdict, judged_by, row, from_external_refusal). Checks the parent chain across
+    intervening UNREADABLE rounds and unclear adjudications first, then any unresolved committed
+    refusal matching the same statement content (text, class, sources).
+    """
+    verdict: object = None
+    resolved_by: dict | None = None
+    resolved_row: dict | None = row
+    if row is not None and by is not None:
+        verdict, resolved_by = _resolve_prior_verdict(committed, cid, row, by, verdicts)
+    if verdict not in NEGATIVE_VERDICTS and skey is not None and skey in unresolved_refusals:
+        ref_v, ref_by, ref_row = unresolved_refusals[skey]
+        return ref_v, ref_by, ref_row, True
+    return verdict, resolved_by, resolved_row, False
+
+
+def _verify_committed_carried(
+    root: Path, record: dict, *, revision: str = "HEAD", base: dict | None = None,
+    page: str | None = None,
+) -> None:
+    """Verify carried verdicts against committed review blobs; already-accepted ledger receipts vouch for their own answers."""
     lin = record.get("lineage")
     carried = lin.get("carried") if isinstance(lin, dict) else None
     if not isinstance(carried, list) or not carried:
         return
-    committed = _committed_review_records(root, revision, base=base)
+    accepted_receipts = _committed_accepted_receipts(root, page, revision=revision, base=base)
+    if _matches_accepted_receipt(record, accepted_receipts):
+        return
+    committed = _committed_review_records(root, revision, base=base, accepted_receipts=accepted_receipts)
     for proof in carried:
         require(isinstance(proof, dict), "malformed carried proof")
         cid = proof.get("claim_id")
@@ -2066,16 +2327,18 @@ def _verify_committed_carried(root: Path, record: dict, *, revision: str = "HEAD
         }
         require(cid in prior_claims and prior_claims[cid].get("verdict") == proof.get("verdict"),
                 f"carried claim {cid} differs from its committed prior verdict record")
-        legacy_base = _is_legacy_base_carry(
-            committed, prior_obj, cid, base=base,
-            verdicts_is_base=(base is not None and pvd == base["receipt_digest"]),
+        accepted_carry = _is_accepted_receipt_carry(
+            committed, prior_obj, cid, accepted_receipts=accepted_receipts,
+            verdicts_is_accepted=(pvd in accepted_receipts),
         )
-        if "prior_packet_digest" in proof or not legacy_base:
+        if "prior_packet_digest" in proof:
             ppd = proof.get("prior_packet_digest")
             require(isinstance(ppd, str) and re.fullmatch(r"sha256:[0-9a-f]{64}", ppd) is not None,
                     f"carried claim {cid} names a packet that is not committed")
             require(_has_committed_judging_packet(committed, prior_obj, cid, ppd, proof.get("verdict")),
                     f"carried claim {cid} names a packet that is not committed")
+        else:
+            require(accepted_carry, f"carried claim {cid} names a packet that is not committed")
 
 
 def census_families(root: Path, verdicts: dict, *, revision: str = "HEAD", base: dict | None = None) -> set[str]:
@@ -2120,7 +2383,7 @@ def census_families(root: Path, verdicts: dict, *, revision: str = "HEAD", base:
 
 def lineage(root: Path, data: dict, page_raw: bytes, prior_seed: Path | None, prior_verdicts: Path | None,
             requested, full_census: bool = False, *, base: dict | None = None,
-            current_sources: dict | None = None) -> dict:
+            current_sources: dict | None = None, current_seed_digest: str | None = None) -> dict:
     """Select claims to re-verify and prove every carried verdict against the parent inventory."""
     parent = data["parent"]
     require(isinstance(parent, dict) and set(parent) == {"seed_digest", "page_digest"}, "invalid parent inventory record")
@@ -2214,25 +2477,35 @@ def lineage(root: Path, data: dict, page_raw: bytes, prior_seed: Path | None, pr
     rows = {row["claim_id"]: row for row in verdicts["claims"]}
     require(len(rows) == len(verdicts["claims"]) and set(rows) == set(before),
             "prior verdict set does not cover the parent inventory")
+    verdicts_is_base = base is not None and not chained
     prior_adjudications = set()
     if "lineage" in verdicts:
         flips = _open_flips(verdicts["lineage"], rows)
         require(not flips, f"prior verdict set has unadjudicated verdict flips {flips}; adjudicate them before using it as a parent")
         prior_adjudications = {entry["claim_id"] for entry in verdicts["lineage"]["adjudications"]}
-        if any(isinstance(p, dict) and "prior_packet_digest" in p for p in verdicts["lineage"].get("carried", [])):
-            _verify_committed_carried(root, verdicts, revision=census_revision, base=base)
+        if not verdicts_is_base and any(isinstance(p, dict) and "prior_packet_digest" in p for p in verdicts["lineage"].get("carried", [])):
+            _verify_committed_carried(root, verdicts, revision=census_revision, base=base, page=data["module_path"])
     judged = _provenance(verdicts, prior["claims"])
     require(set(judged) == set(rows), "prior verdict set lacks judging provenance for some claims")
-    committed = _committed_review_records(root, census_revision, base=base)
+    accepted_receipts = _committed_accepted_receipts(root, data["module_path"], revision=census_revision, base=base)
+    committed = _committed_review_records(
+        root, census_revision, base=base, accepted_receipts=accepted_receipts, include_head=True,
+    )
     verdicts_digest = digest(verdicts_raw)
     committed.setdefault(verdicts_digest, verdicts)
     prior_packets = _prior_packets(verdicts)
     claims_by_id = {claim["claim_id"]: claim for claim in data["claims"]}
     resolved_sources = current_sources if current_sources is not None else data["sources"]
+    current_keys = {cid: _statement_key(claim, resolved_sources) for cid, claim in claims_by_id.items()}
+    unresolved_refusals = _unresolved_statement_refusals(
+        committed, prior=prior, verdicts=verdicts, verdicts_digest=verdicts_digest,
+        rows=rows, judged=judged, parent_seed_digest=parent["seed_digest"],
+        current_keys=current_keys, current_seed_digest=current_seed_digest,
+        page_digest=page_digest, guidance_policy=new_policy, author=author, base=base,
+    )
     prior_lines = prior_page.decode().splitlines()
     current_lines = page_text.splitlines()
     line_map = _line_shifts(prior_lines, current_lines)
-    verdicts_is_base = base is not None and not chained
     policy_changed = old_policy != new_policy
     result.update(prior_verdicts_digest=verdicts_digest, census_scope="changed" if verdicts.get("coverage_complete") is True and censused
                   and not full_census and not policy_changed else "page")
@@ -2240,6 +2513,7 @@ def lineage(root: Path, data: dict, page_raw: bytes, prior_seed: Path | None, pr
         result["guidance_policy_transition"] = {"previous": old_policy, "current": new_policy}
     for cid, binding in now.items():
         old, row, by = before.get(cid), rows.get(cid), judged.get(cid)
+        skey = current_keys.get(cid)
         start, end = binding["span"]
         entry = {"claim_id": cid}
         if old is None:
@@ -2255,7 +2529,9 @@ def lineage(root: Path, data: dict, page_raw: bytes, prior_seed: Path | None, pr
         elif by["family"] == author:
             reason = "prior_not_independent"
         else:
-            prior_verdict, prior_by = _resolve_prior_verdict(committed, cid, row, by, verdicts)
+            prior_verdict, prior_by, _, from_external_refusal = _last_statement_verdict(
+                committed, cid, skey, row=row, by=by, verdicts=verdicts, unresolved_refusals=unresolved_refusals,
+            )
             result["prior_rows"][cid] = {
                 "claim_digest": binding["claim_digest"], "row": row,
                 "judged_by": prior_by, "prior_verdict": prior_verdict,
@@ -2265,6 +2541,8 @@ def lineage(root: Path, data: dict, page_raw: bytes, prior_seed: Path | None, pr
             rebound_row = row
             if eff_verdict not in POLARITY:
                 reason = "prior_unreadable"
+            elif from_external_refusal:
+                reason = "prior_refused"
             elif guidance_round and (cid in prior_adjudications or prior_verdict != "SUPPORTED"
                                      or eff_verdict != "SUPPORTED"):
                 reason = "prior_disputed"
@@ -2285,13 +2563,14 @@ def lineage(root: Path, data: dict, page_raw: bytes, prior_seed: Path | None, pr
                     reason = "requested"
                 elif reason is None:
                     ppd = prior_packets.get(cid)
-                    legacy_base = _is_legacy_base_carry(
-                        committed, verdicts, cid, base=base, verdicts_is_base=verdicts_is_base,
+                    accepted_carry = _is_accepted_receipt_carry(
+                        committed, verdicts, cid, accepted_receipts=accepted_receipts,
+                        verdicts_is_accepted=verdicts_is_base,
                     )
-                    if ppd is not None:
-                        if not _has_committed_judging_packet(committed, verdicts, cid, ppd, row["verdict"]):
-                            reason = "prior_packet_uncommitted"
-                    elif not legacy_base:
+                    committed_ppd = None
+                    if ppd is not None and _has_committed_judging_packet(committed, verdicts, cid, ppd, row["verdict"]):
+                        committed_ppd = ppd
+                    elif not accepted_carry:
                         reason = "prior_packet_uncommitted"
                 if reason is None:
                     if rebound_row is not row:
@@ -2302,10 +2581,20 @@ def lineage(root: Path, data: dict, page_raw: bytes, prior_seed: Path | None, pr
                         "prior_claim_digest": old["claim_digest"], "claim_digest": binding["claim_digest"],
                         "prior_page_digest": parent["page_digest"], "page_digest": page_digest, "judged_by": by,
                     }
-                    if ppd is not None:
-                        carried_entry["prior_packet_digest"] = ppd
+                    if committed_ppd is not None:
+                        carried_entry["prior_packet_digest"] = committed_ppd
                     result["carried"].append(carried_entry)
         if reason:
+            if "prior_verdict" not in entry:
+                ref_v, ref_by, ref_row, from_external_refusal = _last_statement_verdict(
+                    committed, cid, skey, row=None, by=None, verdicts=verdicts, unresolved_refusals=unresolved_refusals,
+                )
+                if from_external_refusal and ref_by is not None and ref_row is not None:
+                    result["prior_rows"][cid] = {
+                        "claim_digest": binding["claim_digest"], "row": ref_row,
+                        "judged_by": ref_by, "prior_verdict": ref_v,
+                    }
+                    entry["prior_verdict"] = ref_v
             result["reverified"].append({**entry, "reason": reason})
     require(bool(result["reverified"] or removed) or page_digest != parent["page_digest"], "nothing changed since the parent inventory; keep the parent seed and its receipt")
     return result
@@ -2752,11 +3041,20 @@ def validate_judgments(current: dict, judgments: list) -> None:
     ids = [c["claim_id"] for c in judgments]
     if len(ids) != len(set(ids)) or set(ids) != set(wanted):
         raise BatchRefusal("claim_coverage", "missing, extra or duplicate claim id")
+    # Report refusals before unclear answers so a retryable UNREADABLE never hides a refusal in the same batch.
+    for judgment in judgments:
+        verdict = judgment.get("verdict")
+        if verdict not in ("SUPPORTED", "UNREADABLE"):
+            raise BatchRefusal(
+                "claim_verdict", f"claim {judgment['claim_id']} is not SUPPORTED ({verdict})",
+                retryable=False,
+            )
+    has_premise_refusal = any(_effective_verdict(j) in NEGATIVE_VERDICTS for j in judgments)
     for judgment in judgments:
         if judgment.get("verdict") != "SUPPORTED":
             raise BatchRefusal(
                 "claim_verdict", f"claim {judgment['claim_id']} is not SUPPORTED ({judgment.get('verdict')})",
-                retryable=judgment.get("verdict") == "UNREADABLE",
+                retryable=not has_premise_refusal,
             )
         try:
             claim = wanted[judgment["claim_id"]]
@@ -2844,7 +3142,7 @@ def receipt(root: Path, seed_path: Path, packet_path: Path, verdicts: dict, capt
     }
     if "lineage" in current:
         result["lineage"] = recorded_lineage
-        _verify_committed_carried(root, result, base=base)
+        _verify_committed_carried(root, result, base=base, page=current["page"])
     if "guidance_policy" in current:
         result.update(guidance_policy=current["guidance_policy"], guidance=bindings)
         if editorial is not None:
@@ -2900,7 +3198,7 @@ def check(root: Path, seed_path: Path, candidate: dict, captures_dir: Path | Non
             full_census=full_census, judgments=candidate["claims"],
         )
         check_lineage(current, candidate, allow_guidance_bindings=True)
-        _verify_committed_carried(root, candidate, base=base)
+        _verify_committed_carried(root, candidate, base=base, page=data["module_path"])
         run_block = candidate.get("run")
         if not is_mixed_round(candidate) and isinstance(run_block, dict) and "batches" in run_block:
             batches = run_block["batches"]
@@ -2923,7 +3221,7 @@ def check(root: Path, seed_path: Path, candidate: dict, captures_dir: Path | Non
     else:
         require(accepted_base_ref is None and prior_seed is None and prior_verdicts is None and not requested,
                 "--accepted-base, --prior-seed, --prior-verdicts and --reverify on check require a correction seed")
-        _verify_committed_carried(root, candidate)
+        _verify_committed_carried(root, candidate, page=data["module_path"])
         retained_scope = current["sources"]
     redacted = any("redactions" in source for source in retained_scope.values())
     require(captures_dir is not None or not redacted,

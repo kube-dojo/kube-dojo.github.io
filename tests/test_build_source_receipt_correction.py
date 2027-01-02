@@ -499,6 +499,7 @@ def _chained_round(
     omissions: list[str] | None = None,
     reverify: tuple[str, ...] = (),
     commit_packet: bool = True,
+    commit_verdicts: bool = True,
 ):
     base_tests._commit(root, {PAGE: new_page})
     caps = root / f"caps-{tag}"
@@ -564,10 +565,11 @@ def _chained_round(
     attempt = {"batch": 1, "family": family, "dispatch": run}
     merged = builder.merge_batches(packet_path, PARENT_TASK, [attempt])
     verdicts_rel = f"{builder.REVIEW_DIR.as_posix()}/verdicts-{tag}.json"
-    to_commit = {verdicts_rel: json.dumps(merged)}
-    if commit_packet:
-        to_commit[f"{builder.REVIEW_DIR.as_posix()}/packet-{tag}.json"] = packet_path.read_text()
-    base_tests._commit(root, to_commit)
+    if commit_verdicts:
+        to_commit = {verdicts_rel: json.dumps(merged)}
+        if commit_packet:
+            to_commit[f"{builder.REVIEW_DIR.as_posix()}/packet-{tag}.json"] = packet_path.read_text()
+        base_tests._commit(root, to_commit)
     return seed_path, packet_path, caps, root / verdicts_rel, merged
 
 
@@ -1143,4 +1145,402 @@ def test_guidance_label_line_shift_stays_carried_and_rebinds(accepted_repo):
     assert builder.check(
         root, s2, rec2, root / "caps-gs2",
         accepted_base_ref=base_sha, prior_seed=s1, prior_verdicts=root / v1_rel,
+    )["accepted"] is True
+
+
+# #5260 AC-07 (finding packet-rule-hits-accepted-answers): answers already accepted in the committed ledger stay valid.
+def test_check_accepts_committed_legacy_lineage_receipt(accepted_repo):
+    """Defect class (packet-rule-hits-accepted-answers): check refuses a legacy lineage receipt already accepted in the ledger."""
+    root, base_sha, captures, _ = accepted_repo
+    page_r1 = BASE_PAGE.replace("umask 077", "(umask 077)")
+    r1_seed, r1_pkt, r1_caps, _, r1_merged = _chained_round(
+        root, base_sha, captures, page_r1, allowed_lines=("11",),
+        parent_seed=None, prior_verdicts=None, kept_uris={URL_ALPHA, URL_GAMMA}, tag="leg1",
+    )
+    # Build a legacy fix-round receipt (no packet_digest, no prior_packet_digest, non-correction, prior verdicts absent from HEAD).
+    leg_seed_data = {k: v for k, v in builder.read_json(r1_seed).items() if k != "correction"}
+    leg_seed = root / SEED_REL
+    leg_seed.unlink(missing_ok=True)
+    builder.write_json(leg_seed, leg_seed_data)
+    leg_rec = builder.receipt(
+        root, r1_seed, r1_pkt, r1_merged, r1_caps, accepted_base_ref=base_sha,
+    )
+    leg_rec.pop("packet_digest", None)
+    leg_rec["seed_digest"] = builder.digest(leg_seed.read_bytes())
+    leg_rec["lineage"].pop("correction", None)
+    for proof in leg_rec["lineage"]["carried"]:
+        proof.pop("prior_packet_digest", None)
+        # Simulate historical main receipts whose prior verdict blob is no longer in docs/content-upgrade/reviews/ at HEAD.
+        proof["prior_verdicts_digest"] = "sha256:" + "1" * 64
+    ledger = {"pages": [{"path": PAGE_REL, "page_digest": builder.digest(page_r1.encode()), "source_acceptance": leg_rec}]}
+    base_tests._commit(root, {SEED_REL: leg_seed.read_text(), LEDGER_REL: json.dumps(ledger)})
+
+    # Already accepted in the committed ledger -> check() MUST accept.
+    assert builder.check(root, leg_seed, leg_rec)["accepted"] is True
+
+    # An uncommitted/modified candidate carrying the same missing prior verdict record MUST still be refused.
+    tampered = copy.deepcopy(leg_rec)
+    tampered["run"] = {**tampered["run"], "identity": "tampered-uncommitted-run"}
+    with pytest.raises(ValueError, match="uncommitted prior verdict record"):
+        builder.check(root, leg_seed, tampered)
+
+
+# #5260 AC-07 (finding packet-rule-hits-accepted-answers): second repair of legacy lesson & accepted receipt without committed packet.
+def test_accepted_ledger_receipt_vouches_for_its_answers_in_next_repair(accepted_repo):
+    """Defect class (packet-rule-hits-accepted-answers): second repair of a legacy lesson or new receipt without committed packet drops kept answers."""
+    root, base_sha, captures, _ = accepted_repo
+
+    # Case A: legacy accepted receipt (no packet_digest) -> Repair 1 accepted -> Repair 2 must keep A1, A2, B1.
+    legacy_ledger = json.loads((root / LEDGER_REL).read_text())
+    legacy_ledger["pages"][0]["source_acceptance"].pop("packet_digest", None)
+    base_tests._commit(root, {LEDGER_REL: json.dumps(legacy_ledger)})
+    builder.git(root, "rm", "-q", f"{builder.REVIEW_DIR.as_posix()}/base-packet.json")
+    builder.git(root, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+                "commit", "-q", "-m", "legacy base without packet")
+    legacy_base_sha = builder.git(root, "rev-parse", "HEAD").decode().strip()
+
+    page_r1 = BASE_PAGE.replace("umask 077", "(umask 077)")
+    r1_seed, r1_pkt, r1_caps, _, r1_merged = _chained_round(
+        root, legacy_base_sha, captures, page_r1, allowed_lines=("11",),
+        parent_seed=None, prior_verdicts=None, kept_uris={URL_ALPHA, URL_GAMMA}, tag="sr1",
+    )
+    rec1 = builder.receipt(root, r1_seed, r1_pkt, r1_merged, r1_caps, accepted_base_ref=legacy_base_sha)
+    assert "packet_digest" in rec1
+    assert all("prior_packet_digest" not in p for p in rec1["lineage"]["carried"])
+    ledger_r1 = {"pages": [{"path": PAGE_REL, "page_digest": builder.digest(page_r1.encode()), "source_acceptance": rec1}]}
+    base_tests._commit(root, {SEED_REL: r1_seed.read_text(), LEDGER_REL: json.dumps(ledger_r1)})
+    r1_accepted_sha = builder.git(root, "rev-parse", "HEAD").decode().strip()
+
+    # Repair 2 against r1_accepted_sha changes one line in Gamma (G1); A1, A2, B1 MUST stay carried!
+    page_r2 = page_r1.replace("Gamma depends on `lab_setup` creating the workspace.", "Gamma depends on `lab_setup` for the workspace.")
+    r2_seed, r2_pkt, r2_caps, _, r2_merged = _chained_round(
+        root, r1_accepted_sha, captures, page_r2, allowed_lines=("15",),
+        parent_seed=None, prior_verdicts=None, kept_uris={URL_ALPHA, URL_BETA}, tag="sr2",
+    )
+    r2_lin = builder.read_json(r2_pkt)["lineage"]
+    assert [(e["claim_id"], e["reason"]) for e in r2_lin["reverified"]] == [("G1", "touched")]
+    assert sorted(p["claim_id"] for p in r2_lin["carried"]) == ["A1", "A2", "B1"]
+    rec2 = builder.receipt(root, r2_seed, r2_pkt, r2_merged, r2_caps, accepted_base_ref=r1_accepted_sha)
+    assert builder.check(root, r2_seed, rec2, r2_caps, accepted_base_ref=r1_accepted_sha)["accepted"] is True
+
+    # Case B: accepted receipt created by new tool whose packet was NOT committed -> next one-line repair keeps 3 answers,
+    # while an unaccepted chained round still requires its own packet to be committed.
+    builder.git(root, "rm", "-q", f"{builder.REVIEW_DIR.as_posix()}/packet-sr2.json")
+    ledger_r2 = {"pages": [{"path": PAGE_REL, "page_digest": builder.digest(page_r2.encode()), "source_acceptance": rec2}]}
+    base_tests._commit(root, {SEED_REL: r2_seed.read_text(), LEDGER_REL: json.dumps(ledger_r2)})
+    r2_accepted_sha = builder.git(root, "rev-parse", "HEAD").decode().strip()
+
+    page_r3 = page_r2.replace("(umask 077)", "(umask 027)")
+    r3_seed, r3_pkt, r3_caps, r3_verdicts, r3_merged = _chained_round(
+        root, r2_accepted_sha, captures, page_r3, allowed_lines=("11",),
+        parent_seed=None, prior_verdicts=None, kept_uris={URL_ALPHA, URL_GAMMA},
+        beta_line="(umask 027)", tag="sr3", commit_packet=False,
+    )
+    r3_lin = builder.read_json(r3_pkt)["lineage"]
+    assert [(e["claim_id"], e["reason"]) for e in r3_lin["reverified"]] == [("B1", "touched")]
+    assert sorted(p["claim_id"] for p in r3_lin["carried"]) == ["A1", "A2", "G1"]
+    rec3 = builder.receipt(root, r3_seed, r3_pkt, r3_merged, r3_caps, accepted_base_ref=r2_accepted_sha)
+    assert builder.check(root, r3_seed, rec3, r3_caps, accepted_base_ref=r2_accepted_sha)["accepted"] is True
+
+    # Chaining an UNACCEPTED round (sr3 without committed packet) into sr4: A1/A2 stay carried (vouched by r2_accepted_sha),
+    # while B1 (judged in unaccepted sr3 without committed packet) MUST go back as prior_packet_uncommitted!
+    page_r4 = page_r3.replace("Gamma depends on `lab_setup` for the workspace.", "Gamma depends on `lab_setup` for its workspace.")
+    _, r4_pkt, _, _, _ = _chained_round(
+        root, r2_accepted_sha, captures, page_r4, allowed_lines=("11", "15"),
+        parent_seed=r3_seed, prior_verdicts=r3_verdicts, kept_uris={URL_ALPHA},
+        beta_line="(umask 027)", tag="sr4",
+    )
+    r4_lin = builder.read_json(r4_pkt)["lineage"]
+    assert sorted((e["claim_id"], e["reason"]) for e in r4_lin["reverified"]) == [
+        ("B1", "prior_packet_uncommitted"), ("G1", "touched"),
+    ]
+    assert sorted(p["claim_id"] for p in r4_lin["carried"]) == ["A1", "A2"]
+
+
+# #5260 AC-04 (finding refusal-lost-through-unreadable): deciding reader returning UNREADABLE must not erase the refusal.
+def test_undecided_adjudication_preserves_refusal_into_next_round(accepted_repo):
+    """Defect class (refusal-lost-through-unreadable): SUPPORTED -> (UNSUPPORTED, decider UNREADABLE) -> SUPPORTED drops refusal."""
+    root, base_sha, captures, _ = accepted_repo
+    page_r1 = BASE_PAGE.replace("umask 077", "(umask 077)")
+    # Round 1: B1 is SUPPORTED.
+    r1_seed, _, _, r1_verdicts, _ = _chained_round(
+        root, base_sha, captures, page_r1, allowed_lines=("11",),
+        parent_seed=None, prior_verdicts=None, kept_uris={URL_ALPHA, URL_GAMMA},
+        tag="ua1", verdicts_map={"B1": "SUPPORTED"}, family="anthropic", model="claude-verifier",
+    )
+    # Round 2: B1 is re-read as UNSUPPORTED (google), and deciding reader (xai) answers UNREADABLE!
+    r2_seed = root / "seed-ua2.json"
+    props = _proposals(page_r1, captures, kept_uris={URL_ALPHA, URL_GAMMA}, beta_line="(umask 077)")
+    disp = _dispositions(root, page_r1, props, "disp-ua2.json")
+    builder.write_json(r2_seed, builder.seed(
+        root, PAGE, props, root / "caps-ua2", parent_seed=r1_seed, dispositions=disp,
+        accepted_base_ref=base_sha, allowed_lines=["11"],
+    ))
+    r2_pkt = root / "packet-ua2.json"
+    builder.write_json(r2_pkt, builder.packet(
+        root, r2_seed, prior_seed=r1_seed, prior_verdicts=r1_verdicts, requested=["B1"], accepted_base_ref=base_sha,
+    ))
+    sel_b1 = builder.batch_packet(r2_pkt, PARENT_TASK, 1)
+    b_src = sel_b1["sources"][URL_BETA]
+    rep_b1 = {
+        "schema": builder.BATCH_SCHEMA,
+        **{k: sel_b1[k] for k in ("page_digest", "seed_digest", "packet_digest", "parent_task", "batch")},
+        "claims": [{"claim_id": "B1", "verdict": "UNSUPPORTED", "rationale": "Refused in round 2."}],
+        "omissions": [],
+    }
+    run_b1 = {"task_id": f"{PARENT_TASK}-ua2-b1", "run_nonce": "ua2b1nonce", "parent_task_id": PARENT_TASK,
+              "model": "gemini-verifier", "status": "done", "result": json.dumps(rep_b1)}
+    base_tests.settle(run_b1)
+    sel_adj = builder.batch_packet(r2_pkt, PARENT_TASK, None, "B1")
+    rep_adj = {
+        "schema": builder.BATCH_SCHEMA,
+        **{k: sel_adj[k] for k in ("page_digest", "seed_digest", "packet_digest", "parent_task", "batch", "adjudicate")},
+        "claims": [{"claim_id": "B1", "verdict": "UNREADABLE", "rationale": "Decider could not read source."}],
+        "omissions": [],
+    }
+    run_adj = {"task_id": f"{PARENT_TASK}-ua2-adj", "run_nonce": "ua2adjnonce", "parent_task_id": PARENT_TASK,
+               "model": "grok-verifier", "status": "done", "result": json.dumps(rep_adj)}
+    base_tests.settle(run_adj)
+    r2_merged = builder.merge_batches(
+        r2_pkt, PARENT_TASK,
+        [{"batch": 1, "family": "google", "dispatch": run_b1}, {"adjudicate": "B1", "family": "xai", "dispatch": run_adj}],
+    )
+    assert r2_merged["lineage"]["adjudications"][0]["flipped"]["verdict"] == "UNSUPPORTED"
+    assert r2_merged["lineage"]["adjudications"][0]["decision"]["verdict"] == "UNREADABLE"
+    r2_vrel = f"{builder.REVIEW_DIR.as_posix()}/verdicts-ua2.json"
+    r2_prel = f"{builder.REVIEW_DIR.as_posix()}/packet-ua2.json"
+    base_tests._commit(root, {r2_vrel: json.dumps(r2_merged), r2_prel: r2_pkt.read_text()})
+
+    # Round 3: B1 is re-read as SUPPORTED -> prior_verdict MUST be UNSUPPORTED (by google), NOT SUPPORTED!
+    r3_seed, r3_pkt, r3_caps, _, r3_merged = _chained_round(
+        root, base_sha, captures, page_r1, allowed_lines=("11",),
+        parent_seed=r2_seed, prior_verdicts=root / r2_vrel, kept_uris={URL_ALPHA, URL_GAMMA},
+        tag="ua3", verdicts_map={"B1": "SUPPORTED"}, family="anthropic", model="claude-verifier",
+    )
+    r3_lin = builder.read_json(r3_pkt)["lineage"]
+    assert [(e["claim_id"], e["reason"], e["prior_verdict"]) for e in r3_lin["reverified"]] == [
+        ("B1", "prior_unreadable", "UNSUPPORTED"),
+    ]
+    assert r3_lin["prior_rows"]["B1"]["judged_by"]["family"] == "google"
+    with pytest.raises(builder.BatchRefusal) as rec_flip:
+        builder.receipt(
+            root, r3_seed, r3_pkt, r3_merged, r3_caps,
+            prior_seed=r2_seed, prior_verdicts=root / r2_vrel, accepted_base_ref=base_sha,
+        )
+    assert rec_flip.value.code == "verdict_flip"
+    forged_r3 = {
+        "schema": builder.SCHEMA, "schema_version": 1, "disposition": "applicable",
+        "page_digest": r3_merged["page_digest"], "seed_digest": r3_merged["seed_digest"],
+        "packet_digest": r3_merged["packet_digest"],
+        "coverage": {"material_claim_ids": ["A1", "A2", "B1", "G1"], "reviewed_claim_ids": ["A1", "A2", "B1", "G1"], "uncovered_claim_ids": []},
+        "claims": r3_merged["claims"], "author": builder.read_json(r3_seed)["author"],
+        "verifier": r3_merged["verifier"], "run": r3_merged["run"], "lineage": r3_merged["lineage"],
+    }
+    with pytest.raises(builder.BatchRefusal) as chk_flip:
+        builder.check(
+            root, r3_seed, forged_r3, r3_caps,
+            accepted_base_ref=base_sha, prior_seed=r2_seed, prior_verdicts=root / r2_vrel,
+        )
+    assert chk_flip.value.code == "verdict_flip"
+
+    # Third-family deciding reader (xai, neither openai author nor anthropic flipper) resolves it.
+    sel3_b1 = builder.batch_packet(r3_pkt, PARENT_TASK, 1)
+    rep3_b1 = {
+        "schema": builder.BATCH_SCHEMA,
+        **{k: sel3_b1[k] for k in ("page_digest", "seed_digest", "packet_digest", "parent_task", "batch")},
+        "claims": [{
+            "claim_id": "B1", "verdict": "SUPPORTED",
+            "source": {"retrieval_uri": URL_BETA, "snapshot_digest": b_src["snapshot_digest"],
+                       "quote": b_src["text"].splitlines()[0], "locator": "line 1"},
+            "rationale": "Round 3 supports B1.",
+        }],
+        "omissions": [],
+    }
+    run3_b1 = {"task_id": f"{PARENT_TASK}-ua3-b1-ok", "run_nonce": "ua3b1ok", "parent_task_id": PARENT_TASK,
+               "model": "claude-verifier", "status": "done", "result": json.dumps(rep3_b1)}
+    base_tests.settle(run3_b1)
+    sel3_adj = builder.batch_packet(r3_pkt, PARENT_TASK, None, "B1")
+    rep3_adj = {
+        "schema": builder.BATCH_SCHEMA,
+        **{k: sel3_adj[k] for k in ("page_digest", "seed_digest", "packet_digest", "parent_task", "batch", "adjudicate")},
+        "claims": [{
+            "claim_id": "B1", "verdict": "SUPPORTED",
+            "source": {"retrieval_uri": URL_BETA, "snapshot_digest": b_src["snapshot_digest"],
+                       "quote": b_src["text"].splitlines()[0], "locator": "line 1"},
+            "rationale": "Decider resolves round 2 refusal.",
+        }],
+        "omissions": [],
+    }
+    run3_adj = {"task_id": f"{PARENT_TASK}-ua3-adj-ok", "run_nonce": "ua3adjok", "parent_task_id": PARENT_TASK,
+                "model": "grok-verifier", "status": "done", "result": json.dumps(rep3_adj)}
+    base_tests.settle(run3_adj)
+    r3_adjudicated = builder.merge_batches(
+        r3_pkt, PARENT_TASK,
+        [{"batch": 1, "family": "anthropic", "dispatch": run3_b1}, {"adjudicate": "B1", "family": "xai", "dispatch": run3_adj}],
+    )
+    r3_rec = builder.receipt(
+        root, r3_seed, r3_pkt, r3_adjudicated, r3_caps,
+        prior_seed=r2_seed, prior_verdicts=root / r2_vrel, accepted_base_ref=base_sha,
+    )
+    assert builder.check(
+        root, r3_seed, r3_rec, r3_caps,
+        accepted_base_ref=base_sha, prior_seed=r2_seed, prior_verdicts=root / r2_vrel,
+    )["accepted"] is True
+
+
+# #5260 AC-04 (finding partial-merge-omits-settled-refusal step 1): mixed batch refusal is non-retryable before UNREADABLE.
+def test_mixed_batch_refusal_reports_non_retryable_before_unreadable(accepted_repo):
+    """Defect class (partial-merge-omits-settled-refusal): UNREADABLE hides a sibling UNSUPPORTED claim as retryable."""
+    root, base_sha, captures, _ = accepted_repo
+    page_r1 = BASE_PAGE.replace("umask 077", "(umask 077)").replace(
+        "Gamma depends on `lab_setup` creating the workspace.",
+        "Gamma depends on `lab_setup` for the workspace.",
+    )
+    m1_seed, m1_pkt, m1_caps, _, m1_merged = _chained_round(
+        root, base_sha, captures, page_r1, allowed_lines=("11", "15"),
+        parent_seed=None, prior_verdicts=None, kept_uris={URL_ALPHA},
+        tag="pm1", verdicts_map={"B1": "UNREADABLE", "G1": "UNSUPPORTED"},
+        commit_verdicts=False,
+    )
+    with pytest.raises(builder.BatchRefusal) as mixed_err:
+        builder.receipt(root, m1_seed, m1_pkt, m1_merged, m1_caps, accepted_base_ref=base_sha)
+    assert mixed_err.value.code == "claim_verdict"
+    assert mixed_err.value.retryable is False
+    assert "G1" in str(mixed_err.value)
+
+
+# #5260 AC-04 (finding partial-merge-omits-settled-refusal step 2): restarts from base and new claim IDs keep committed refusals.
+def test_committed_refusal_survives_restart_from_base_and_new_claim_id(accepted_repo):
+    """Defect class (partial-merge-omits-settled-refusal): committed refusal is dropped on restart from base or erased by a new claim ID."""
+    root, base_sha, captures, _ = accepted_repo
+    page_r1 = BASE_PAGE.replace("umask 077", "(umask 077)").replace(
+        "Gamma depends on `lab_setup` creating the workspace.",
+        "Gamma depends on `lab_setup` for the workspace.",
+    )
+    # Round 1 refuses G1 (committed verdicts + packet).
+    _chained_round(
+        root, base_sha, captures, page_r1, allowed_lines=("11", "15"),
+        parent_seed=None, prior_verdicts=None, kept_uris={URL_ALPHA},
+        tag="pm1", verdicts_map={"B1": "SUPPORTED", "G1": "UNSUPPORTED"},
+    )
+
+    # 1. Restart from accepted base without --parent-seed: Round 2 answers SUPPORTED -> MUST trigger verdict_flip!
+    r2_seed, r2_pkt, r2_caps, _, r2_merged = _chained_round(
+        root, base_sha, captures, page_r1, allowed_lines=("11", "15"),
+        parent_seed=None, prior_verdicts=None, kept_uris={URL_ALPHA},
+        tag="pm2", verdicts_map={"B1": "SUPPORTED", "G1": "SUPPORTED"}, family="google", model="gemini-verifier",
+    )
+    r2_rev = {e["claim_id"]: e for e in builder.read_json(r2_pkt)["lineage"]["reverified"]}
+    assert r2_rev["G1"].get("prior_verdict") == "UNSUPPORTED"
+    with pytest.raises(builder.BatchRefusal) as restart_rec_err:
+        builder.receipt(root, r2_seed, r2_pkt, r2_merged, r2_caps, accepted_base_ref=base_sha)
+    assert restart_rec_err.value.code == "verdict_flip"
+    forged_r2 = {
+        "schema": builder.SCHEMA, "schema_version": 1, "disposition": "applicable",
+        "page_digest": r2_merged["page_digest"], "seed_digest": r2_merged["seed_digest"],
+        "packet_digest": r2_merged["packet_digest"],
+        "coverage": {"material_claim_ids": ["A1", "A2", "B1", "G1"], "reviewed_claim_ids": ["A1", "A2", "B1", "G1"], "uncovered_claim_ids": []},
+        "claims": r2_merged["claims"], "author": builder.read_json(r2_seed)["author"],
+        "verifier": r2_merged["verifier"], "run": r2_merged["run"], "lineage": r2_merged["lineage"],
+    }
+    with pytest.raises(builder.BatchRefusal) as restart_chk_err:
+        builder.check(root, r2_seed, forged_r2, r2_caps, accepted_base_ref=base_sha)
+    assert restart_chk_err.value.code == "verdict_flip"
+
+    # 3. New ID: refused G1 returns as G9 with the same text, class and sources -> MUST still trigger verdict_flip!
+    def rename_g1_to_g9(props):
+        for claim in props["claims"]:
+            if claim["claim_id"] == "G1":
+                claim["claim_id"] = "G9"
+
+    r3_seed, r3_pkt, r3_caps, _, r3_merged = _chained_round(
+        root, base_sha, captures, page_r1, allowed_lines=("11", "15"),
+        parent_seed=None, prior_verdicts=None, kept_uris={URL_ALPHA},
+        claims_mutator=rename_g1_to_g9, tag="pm3",
+        verdicts_map={"B1": "SUPPORTED", "G9": "SUPPORTED"}, family="google", model="gemini-verifier",
+    )
+    r3_rev = {e["claim_id"]: e for e in builder.read_json(r3_pkt)["lineage"]["reverified"]}
+    assert r3_rev["G9"]["reason"] == "added"
+    assert r3_rev["G9"].get("prior_verdict") == "UNSUPPORTED"
+    with pytest.raises(builder.BatchRefusal) as rename_rec_err:
+        builder.receipt(root, r3_seed, r3_pkt, r3_merged, r3_caps, accepted_base_ref=base_sha)
+    assert rename_rec_err.value.code == "verdict_flip"
+    forged_r3 = {
+        "schema": builder.SCHEMA, "schema_version": 1, "disposition": "applicable",
+        "page_digest": r3_merged["page_digest"], "seed_digest": r3_merged["seed_digest"],
+        "packet_digest": r3_merged["packet_digest"],
+        "coverage": {"material_claim_ids": ["A1", "A2", "B1", "G9"], "reviewed_claim_ids": ["A1", "A2", "B1", "G9"], "uncovered_claim_ids": []},
+        "claims": r3_merged["claims"], "author": builder.read_json(r3_seed)["author"],
+        "verifier": r3_merged["verifier"], "run": r3_merged["run"], "lineage": r3_merged["lineage"],
+    }
+    with pytest.raises(builder.BatchRefusal) as rename_chk_err:
+        builder.check(root, r3_seed, forged_r3, r3_caps, accepted_base_ref=base_sha)
+    assert rename_chk_err.value.code == "verdict_flip"
+
+    # Resolving G1 via a third-family deciding reader (xai) passes receipt() and check() (even after committing verdicts!),
+    # and a subsequent chained round carries G1 cleanly without demanding another adjudication.
+    sel_g1 = builder.batch_packet(r2_pkt, PARENT_TASK, 1)
+    g_src = sel_g1["sources"][URL_GAMMA]
+    b_src = sel_g1["sources"][URL_BETA]
+    rep_r2_ok = {
+        "schema": builder.BATCH_SCHEMA,
+        **{k: sel_g1[k] for k in ("page_digest", "seed_digest", "packet_digest", "parent_task", "batch")},
+        "claims": [
+            {"claim_id": "B1", "verdict": "SUPPORTED",
+             "source": {"retrieval_uri": URL_BETA, "snapshot_digest": b_src["snapshot_digest"],
+                        "quote": b_src["text"].splitlines()[0], "locator": "line 1"},
+             "rationale": "Supported."},
+            {"claim_id": "G1", "verdict": "SUPPORTED",
+             "source": {"retrieval_uri": URL_GAMMA, "snapshot_digest": g_src["snapshot_digest"],
+                        "quote": g_src["text"].splitlines()[0], "locator": "line 1"},
+             "rationale": "Supported."},
+        ],
+        "omissions": [],
+    }
+    run_r2_ok = {"task_id": f"{PARENT_TASK}-pm2-ok", "run_nonce": "pm2oknonce", "parent_task_id": PARENT_TASK,
+                 "model": "gemini-verifier", "status": "done", "result": json.dumps(rep_r2_ok)}
+    base_tests.settle(run_r2_ok)
+    sel_adj = builder.batch_packet(r2_pkt, PARENT_TASK, None, "G1")
+    rep_adj = {
+        "schema": builder.BATCH_SCHEMA,
+        **{k: sel_adj[k] for k in ("page_digest", "seed_digest", "packet_digest", "parent_task", "batch", "adjudicate")},
+        "claims": [{
+            "claim_id": "G1", "verdict": "SUPPORTED",
+            "source": {"retrieval_uri": URL_GAMMA, "snapshot_digest": g_src["snapshot_digest"],
+                       "quote": g_src["text"].splitlines()[0], "locator": "line 1"},
+            "rationale": "Deciding reader resolves pm1 refusal.",
+        }],
+        "omissions": [],
+    }
+    run_adj = {"task_id": f"{PARENT_TASK}-pm2-adj", "run_nonce": "pm2adjnonce", "parent_task_id": PARENT_TASK,
+               "model": "grok-verifier", "status": "done", "result": json.dumps(rep_adj)}
+    base_tests.settle(run_adj)
+    r2_adjudicated = builder.merge_batches(
+        r2_pkt, PARENT_TASK,
+        [{"batch": 1, "family": "google", "dispatch": run_r2_ok}, {"adjudicate": "G1", "family": "xai", "dispatch": run_adj}],
+    )
+    r2_rec = builder.receipt(root, r2_seed, r2_pkt, r2_adjudicated, r2_caps, accepted_base_ref=base_sha)
+    r2_vrel = f"{builder.REVIEW_DIR.as_posix()}/verdicts-pm2-adj.json"
+    r2_prel = f"{builder.REVIEW_DIR.as_posix()}/packet-pm2-adj.json"
+    base_tests._commit(root, {r2_vrel: json.dumps(r2_adjudicated), r2_prel: r2_pkt.read_text()})
+    assert builder.check(root, r2_seed, r2_rec, r2_caps, accepted_base_ref=base_sha)["accepted"] is True
+
+    # Chained round 4 edits A2 -> B1 and G1 stay carried (G1's earlier refusal was resolved by r2_adjudicated!).
+    page_r4 = page_r1.replace("Alpha exposes port 80 by default.", "Alpha exposes port 8080 by default.")
+    r4_seed, r4_pkt, r4_caps, _, r4_merged = _chained_round(
+        root, base_sha, captures, page_r4, allowed_lines=("7", "11", "15"),
+        parent_seed=r2_seed, prior_verdicts=root / r2_vrel, kept_uris=set(), tag="pm4",
+    )
+    r4_lin = builder.read_json(r4_pkt)["lineage"]
+    assert sorted((e["claim_id"], e["reason"]) for e in r4_lin["reverified"]) == [
+        ("A1", "affected"), ("A2", "touched"),
+    ]
+    assert sorted(p["claim_id"] for p in r4_lin["carried"]) == ["B1", "G1"]
+    r4_rec = builder.receipt(
+        root, r4_seed, r4_pkt, r4_merged, r4_caps,
+        prior_seed=r2_seed, prior_verdicts=root / r2_vrel, accepted_base_ref=base_sha,
+    )
+    assert builder.check(
+        root, r4_seed, r4_rec, r4_caps,
+        accepted_base_ref=base_sha, prior_seed=r2_seed, prior_verdicts=root / r2_vrel,
     )["accepted"] is True
