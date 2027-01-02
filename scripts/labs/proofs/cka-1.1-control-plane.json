@@ -1,38 +1,59 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.1-control-plane.md",
-  "page_sha256": "2af65882136dfce60a0da68cd8425b80cd80978a71109fb336d56959af57a161",
+  "page_sha256": "f92a445b4f3e9540115cd1be0f6e622de971a064d7384d678dd70e2f55ee07c4",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 813,
+      "line": 704,
       "lang": "bash",
-      "sha256": "32549a5ee68e340d21f94819d9567aa4422d8f8ee44eae069baf53979d7012c8",
-      "statements": 5,
+      "sha256": "d5ab14dd5c9e6e90e5cb62987c3c645b4e89cb6de16489d935c9a0393ad61f6d",
+      "statements": 7,
       "run": "required",
+      "preconditions": [
+        "(\n  set -e\n  orig_path=$PATH\n  tmp1=$(mktemp -d)\n  tmp2=$(mktemp -d)\n  tmp3=$(mktemp -d)\n  trap 'rm -rf \"$tmp1\" \"$tmp2\" \"$tmp3\"' EXIT\n\n  for cmd in kubectl jq docker sed; do\n    ln -s \"$(command -v \"$cmd\")\" \"$tmp1/$cmd\"\n  done\n  out=$( (PATH=\"$tmp1\"; cplab_minor=$(KUBERC=off command kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\\.\\([0-9][0-9]*\\)\\..*/\\1/p'); if [[ -n ${CPLAB_READY:-} || -n ${CPLAB_CREATED:-} || -n ${CPLAB_DIR:-} || -n ${CPLAB_NODE:-} || -n ${CPLAB_CLUSTER:-} ]]; then\n  if [[ ${CPLAB_CREATED:-} == true ]]; then\n    echo \"This shell already records lab cluster '${CPLAB_CLUSTER:-unknown}'. Run Cleanup first.\" >&2\n  else\n    echo \"Setup did not finish. Check for leftover nodes and files, then retry in a fresh terminal.\" >&2\n  fi\n  false\nelif [[ -z $cplab_minor || $cplab_minor -lt 36 || $cplab_minor -gt 38 ]]; then\n  echo \"kubectl client minor '${cplab_minor:-unknown}' is outside 1.36-1.38. Install a supported client first.\" >&2; false\nelif ! command -v kind >/dev/null || ! command -v jq >/dev/null || ! docker info >/dev/null 2>&1; then\n  echo 'This lab needs kind, jq, and a running Docker daemon; install or start them first.' >&2; false\nelif ! CPLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $CPLAB_DOCKER_ID ]]; then\n  echo 'Docker reported no daemon ID; this lab needs it so Cleanup can refuse another daemon.' >&2\n  unset CPLAB_DOCKER_ID; false\nelse\n  CPLAB_DIR=$(mktemp -d /tmp/cka-cplab.XXXXXXXX) &&\n    CPLAB_CLUSTER=cka-cplab-$(printf %s \"${CPLAB_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&\n    (set -C; : \"${CPLAB_DIR:?run Setup}\"; printf '%s\\n' \"${CPLAB_DOCKER_ID:?run Setup}\" > \"$CPLAB_DIR/docker-id\") &&\n    { cplab_nets=$(docker network ls --format '{{.Name}}') && ! grep -qx -- \"$CPLAB_CLUSTER\" <<<\"$cplab_nets\" || { echo \"Docker network $CPLAB_CLUSTER already exists; refusing to touch it.\" >&2; false; }; } &&\n    printf 'CPLAB_DIR=%s\\nCPLAB_CLUSTER=%s\\nCPLAB_DOCKER_ID=%s\\n' \"$CPLAB_DIR\" \"$CPLAB_CLUSTER\" \"$CPLAB_DOCKER_ID\" &&\n    KIND_EXPERIMENTAL_PROVIDER=docker KIND_EXPERIMENTAL_DOCKER_NETWORK=\"${CPLAB_CLUSTER:?run Setup}\" kind create cluster --name \"${CPLAB_CLUSTER:?run Setup}\" --kubeconfig \"${CPLAB_DIR:?run Setup}/kubeconfig\" \\\n      --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&\n    (set -C; printf '%s\\n' \"$CPLAB_CLUSTER\" > \"${CPLAB_DIR:?run Setup}/created\") &&\n    CPLAB_CREATED=true &&\n    CPLAB_NET_ID=$(docker network inspect --format '{{.Id}}' \"$CPLAB_CLUSTER\") &&\n    [[ -n $CPLAB_NET_ID ]] &&\n    (set -C; printf '%s\\n' \"$CPLAB_NET_ID\" > \"${CPLAB_DIR:?run Setup}/network-id\") &&\n    [[ $(docker inspect --format '{{ index .Config.Labels \"io.x-k8s.kind.cluster\" }}/{{ index .Config.Labels \"io.x-k8s.kind.role\" }}' \"$CPLAB_CLUSTER-control-plane\") == \"$CPLAB_CLUSTER/control-plane\" ]] &&\n    CPLAB_NODE=$CPLAB_CLUSTER-control-plane &&\n    printf 'CPLAB_NODE=%s\\n' \"$CPLAB_NODE\" &&\n    { ready=0; for _i in $(seq 1 60); do if [[ $(cplab get --raw=/readyz 2>/dev/null) == ok ]]; then ready=1; break; fi; sleep 2; done; [[ $ready == 1 ]]; } &&\n    cplab wait --for=condition=Ready \"node/$CPLAB_NODE\" --timeout=180s &&\n    cplab -n kube-system wait --for=condition=Ready pod --all --timeout=180s &&\n    cplab create namespace cplab-work &&\n    mkdir -p \"${CPLAB_DIR:?run Setup}/answers\" &&\n    cplab version &&\n    CPLAB_READY=true &&\n    echo \"Setup ready: cluster $CPLAB_CLUSTER is Ready.\"\nfi) 2>&1 ) && { echo \"UNEXPECTED PASS without kind\" >&2; exit 1; } || true\n  [[ $out == *\"This lab needs kind, jq, and a running Docker daemon\"* ]] || { echo \"Wrong missing-kind error: $out\" >&2; exit 1; }\n\n  for cmd in kind jq docker sed; do\n    ln -s \"$(command -v \"$cmd\")\" \"$tmp2/$cmd\"\n  done\n  printf '#!/usr/bin/env bash\\necho \"Client Version: v1.30.0\"\\n' > \"$tmp2/kubectl\"\n  chmod +x \"$tmp2/kubectl\"\n  out=$( (PATH=\"$tmp2\"; cplab_minor=$(KUBERC=off command kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\\.\\([0-9][0-9]*\\)\\..*/\\1/p'); if [[ -n ${CPLAB_READY:-} || -n ${CPLAB_CREATED:-} || -n ${CPLAB_DIR:-} || -n ${CPLAB_NODE:-} || -n ${CPLAB_CLUSTER:-} ]]; then\n  if [[ ${CPLAB_CREATED:-} == true ]]; then\n    echo \"This shell already records lab cluster '${CPLAB_CLUSTER:-unknown}'. Run Cleanup first.\" >&2\n  else\n    echo \"Setup did not finish. Check for leftover nodes and files, then retry in a fresh terminal.\" >&2\n  fi\n  false\nelif [[ -z $cplab_minor || $cplab_minor -lt 36 || $cplab_minor -gt 38 ]]; then\n  echo \"kubectl client minor '${cplab_minor:-unknown}' is outside 1.36-1.38. Install a supported client first.\" >&2; false\nelif ! command -v kind >/dev/null || ! command -v jq >/dev/null || ! docker info >/dev/null 2>&1; then\n  echo 'This lab needs kind, jq, and a running Docker daemon; install or start them first.' >&2; false\nelif ! CPLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $CPLAB_DOCKER_ID ]]; then\n  echo 'Docker reported no daemon ID; this lab needs it so Cleanup can refuse another daemon.' >&2\n  unset CPLAB_DOCKER_ID; false\nelse\n  CPLAB_DIR=$(mktemp -d /tmp/cka-cplab.XXXXXXXX) &&\n    CPLAB_CLUSTER=cka-cplab-$(printf %s \"${CPLAB_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&\n    (set -C; : \"${CPLAB_DIR:?run Setup}\"; printf '%s\\n' \"${CPLAB_DOCKER_ID:?run Setup}\" > \"$CPLAB_DIR/docker-id\") &&\n    { cplab_nets=$(docker network ls --format '{{.Name}}') && ! grep -qx -- \"$CPLAB_CLUSTER\" <<<\"$cplab_nets\" || { echo \"Docker network $CPLAB_CLUSTER already exists; refusing to touch it.\" >&2; false; }; } &&\n    printf 'CPLAB_DIR=%s\\nCPLAB_CLUSTER=%s\\nCPLAB_DOCKER_ID=%s\\n' \"$CPLAB_DIR\" \"$CPLAB_CLUSTER\" \"$CPLAB_DOCKER_ID\" &&\n    KIND_EXPERIMENTAL_PROVIDER=docker KIND_EXPERIMENTAL_DOCKER_NETWORK=\"${CPLAB_CLUSTER:?run Setup}\" kind create cluster --name \"${CPLAB_CLUSTER:?run Setup}\" --kubeconfig \"${CPLAB_DIR:?run Setup}/kubeconfig\" \\\n      --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&\n    (set -C; printf '%s\\n' \"$CPLAB_CLUSTER\" > \"${CPLAB_DIR:?run Setup}/created\") &&\n    CPLAB_CREATED=true &&\n    CPLAB_NET_ID=$(docker network inspect --format '{{.Id}}' \"$CPLAB_CLUSTER\") &&\n    [[ -n $CPLAB_NET_ID ]] &&\n    (set -C; printf '%s\\n' \"$CPLAB_NET_ID\" > \"${CPLAB_DIR:?run Setup}/network-id\") &&\n    [[ $(docker inspect --format '{{ index .Config.Labels \"io.x-k8s.kind.cluster\" }}/{{ index .Config.Labels \"io.x-k8s.kind.role\" }}' \"$CPLAB_CLUSTER-control-plane\") == \"$CPLAB_CLUSTER/control-plane\" ]] &&\n    CPLAB_NODE=$CPLAB_CLUSTER-control-plane &&\n    printf 'CPLAB_NODE=%s\\n' \"$CPLAB_NODE\" &&\n    { ready=0; for _i in $(seq 1 60); do if [[ $(cplab get --raw=/readyz 2>/dev/null) == ok ]]; then ready=1; break; fi; sleep 2; done; [[ $ready == 1 ]]; } &&\n    cplab wait --for=condition=Ready \"node/$CPLAB_NODE\" --timeout=180s &&\n    cplab -n kube-system wait --for=condition=Ready pod --all --timeout=180s &&\n    cplab create namespace cplab-work &&\n    mkdir -p \"${CPLAB_DIR:?run Setup}/answers\" &&\n    cplab version &&\n    CPLAB_READY=true &&\n    echo \"Setup ready: cluster $CPLAB_CLUSTER is Ready.\"\nfi) 2>&1 ) && { echo \"UNEXPECTED PASS with kubectl 1.30\" >&2; exit 1; } || true\n  [[ $out == *\"outside 1.36-1.38\"* ]] || { echo \"Wrong kubectl-minor error: $out\" >&2; exit 1; }\n\n  for cmd in kubectl kind jq sed; do\n    ln -s \"$(command -v \"$cmd\")\" \"$tmp3/$cmd\"\n  done\n  printf '#!/usr/bin/env bash\\nexit 1\\n' > \"$tmp3/docker\"\n  chmod +x \"$tmp3/docker\"\n  out=$( (PATH=\"$tmp3\"; cplab_minor=$(KUBERC=off command kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\\.\\([0-9][0-9]*\\)\\..*/\\1/p'); if [[ -n ${CPLAB_READY:-} || -n ${CPLAB_CREATED:-} || -n ${CPLAB_DIR:-} || -n ${CPLAB_NODE:-} || -n ${CPLAB_CLUSTER:-} ]]; then\n  if [[ ${CPLAB_CREATED:-} == true ]]; then\n    echo \"This shell already records lab cluster '${CPLAB_CLUSTER:-unknown}'. Run Cleanup first.\" >&2\n  else\n    echo \"Setup did not finish. Check for leftover nodes and files, then retry in a fresh terminal.\" >&2\n  fi\n  false\nelif [[ -z $cplab_minor || $cplab_minor -lt 36 || $cplab_minor -gt 38 ]]; then\n  echo \"kubectl client minor '${cplab_minor:-unknown}' is outside 1.36-1.38. Install a supported client first.\" >&2; false\nelif ! command -v kind >/dev/null || ! command -v jq >/dev/null || ! docker info >/dev/null 2>&1; then\n  echo 'This lab needs kind, jq, and a running Docker daemon; install or start them first.' >&2; false\nelif ! CPLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $CPLAB_DOCKER_ID ]]; then\n  echo 'Docker reported no daemon ID; this lab needs it so Cleanup can refuse another daemon.' >&2\n  unset CPLAB_DOCKER_ID; false\nelse\n  CPLAB_DIR=$(mktemp -d /tmp/cka-cplab.XXXXXXXX) &&\n    CPLAB_CLUSTER=cka-cplab-$(printf %s \"${CPLAB_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&\n    (set -C; : \"${CPLAB_DIR:?run Setup}\"; printf '%s\\n' \"${CPLAB_DOCKER_ID:?run Setup}\" > \"$CPLAB_DIR/docker-id\") &&\n    { cplab_nets=$(docker network ls --format '{{.Name}}') && ! grep -qx -- \"$CPLAB_CLUSTER\" <<<\"$cplab_nets\" || { echo \"Docker network $CPLAB_CLUSTER already exists; refusing to touch it.\" >&2; false; }; } &&\n    printf 'CPLAB_DIR=%s\\nCPLAB_CLUSTER=%s\\nCPLAB_DOCKER_ID=%s\\n' \"$CPLAB_DIR\" \"$CPLAB_CLUSTER\" \"$CPLAB_DOCKER_ID\" &&\n    KIND_EXPERIMENTAL_PROVIDER=docker KIND_EXPERIMENTAL_DOCKER_NETWORK=\"${CPLAB_CLUSTER:?run Setup}\" kind create cluster --name \"${CPLAB_CLUSTER:?run Setup}\" --kubeconfig \"${CPLAB_DIR:?run Setup}/kubeconfig\" \\\n      --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&\n    (set -C; printf '%s\\n' \"$CPLAB_CLUSTER\" > \"${CPLAB_DIR:?run Setup}/created\") &&\n    CPLAB_CREATED=true &&\n    CPLAB_NET_ID=$(docker network inspect --format '{{.Id}}' \"$CPLAB_CLUSTER\") &&\n    [[ -n $CPLAB_NET_ID ]] &&\n    (set -C; printf '%s\\n' \"$CPLAB_NET_ID\" > \"${CPLAB_DIR:?run Setup}/network-id\") &&\n    [[ $(docker inspect --format '{{ index .Config.Labels \"io.x-k8s.kind.cluster\" }}/{{ index .Config.Labels \"io.x-k8s.kind.role\" }}' \"$CPLAB_CLUSTER-control-plane\") == \"$CPLAB_CLUSTER/control-plane\" ]] &&\n    CPLAB_NODE=$CPLAB_CLUSTER-control-plane &&\n    printf 'CPLAB_NODE=%s\\n' \"$CPLAB_NODE\" &&\n    { ready=0; for _i in $(seq 1 60); do if [[ $(cplab get --raw=/readyz 2>/dev/null) == ok ]]; then ready=1; break; fi; sleep 2; done; [[ $ready == 1 ]]; } &&\n    cplab wait --for=condition=Ready \"node/$CPLAB_NODE\" --timeout=180s &&\n    cplab -n kube-system wait --for=condition=Ready pod --all --timeout=180s &&\n    cplab create namespace cplab-work &&\n    mkdir -p \"${CPLAB_DIR:?run Setup}/answers\" &&\n    cplab version &&\n    CPLAB_READY=true &&\n    echo \"Setup ready: cluster $CPLAB_CLUSTER is Ready.\"\nfi) 2>&1 ) && { echo \"UNEXPECTED PASS with broken docker\" >&2; exit 1; } || true\n  [[ $out == *\"This lab needs kind, jq, and a running Docker daemon\"* ]] || { echo \"Wrong docker error: $out\" >&2; exit 1; }\n\n  PATH=$orig_path\n  command -v kind >/dev/null && command -v jq >/dev/null && docker info --format '{{.ID}}' | grep -q .\n)",
+        "(\n  cplab_guard() {\n  local daemon_id\n  [[ ${CPLAB_READY:-} == true && ${CPLAB_CREATED:-} == true && -n ${CPLAB_DIR:-} && -f ${CPLAB_DIR}/kubeconfig && -n ${CPLAB_NODE:-} && -n ${CPLAB_DOCKER_ID:-} ]] &&\n    daemon_id=$(docker info --format '{{.ID}}' 2>/dev/null) &&\n    [[ $daemon_id == \"$CPLAB_DOCKER_ID\" ]] ||\n    { echo \"Run Setup successfully in this terminal first.\" >&2; return 1; }\n}\n  cplab_cleanup() {\n  local clusters daemon recorded extra cplab_target delete_kc net_id net_name net_ids\n  [[ ${CPLAB_CREATED:-} == true && -n ${CPLAB_CLUSTER:-} && -d ${CPLAB_DIR:-} && -n ${CPLAB_DOCKER_ID:-} ]] || {\n    echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;\n  }\n  if [[ ! $CPLAB_DIR =~ ^/tmp/cka-cplab\\.[[:alnum:]]{8}$ ||\n    $CPLAB_CLUSTER != \"cka-cplab-$(printf %s \"${CPLAB_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]')\" ]]; then\n    echo \"$CPLAB_DIR and $CPLAB_CLUSTER are not a run directory and cluster name Setup made together; nothing removed.\" >&2; return 1\n  fi\n  if ! recorded=$(<\"$CPLAB_DIR/docker-id\") || [[ -z $recorded || $recorded != \"$CPLAB_DOCKER_ID\" ]]; then\n    echo \"The daemon record $CPLAB_DIR/docker-id is missing or differs from CPLAB_DOCKER_ID; nothing removed.\" >&2; return 1\n  fi\n  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != \"$recorded\" ]]; then\n    echo \"Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run cplab_cleanup again.\" >&2; return 1\n  fi\n  cplab_target=$(<\"$CPLAB_DIR/created\") && [[ $cplab_target == \"$CPLAB_CLUSTER\" ]] || { echo \"No matching record of successful creation.\" >&2; return 1; }\n  delete_kc=$(mktemp \"${CPLAB_DIR:?run cplab_cleanup}/delete-kc.XXXXXX\") || return\n  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name \"${cplab_target:?run cplab_cleanup}\" --kubeconfig \"${delete_kc:?run cplab_cleanup}\" || { rm -f -- \"${delete_kc:?run cplab_cleanup}\"; return 1; }\n  rm -f -- \"${delete_kc:?run cplab_cleanup}\" || return\n  if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then\n    echo \"Cannot list kind clusters; kept $CPLAB_DIR until deletion of $CPLAB_CLUSTER is confirmed.\" >&2; return 1\n  fi\n  if grep -qx -- \"$CPLAB_CLUSTER\" <<<\"$clusters\"; then\n    echo \"kind still lists $CPLAB_CLUSTER; run cplab_cleanup again.\" >&2; return 1\n  fi\n  if [[ -f ${CPLAB_DIR:?run cplab_cleanup}/network-id ]]; then\n    net_id=$(<\"$CPLAB_DIR/network-id\") || return\n    [[ -n $net_id ]] || { echo \"Empty network-id record in $CPLAB_DIR/network-id; nothing removed.\" >&2; return 1; }\n    if net_name=$(docker network inspect --format '{{.Name}}' \"$net_id\" 2>/dev/null); then\n      [[ $net_name == \"$CPLAB_CLUSTER\" ]] || { echo \"Recorded network $net_id is named '$net_name', not $CPLAB_CLUSTER; nothing removed.\" >&2; return 1; }\n      docker network rm -- \"${net_id:?run cplab_cleanup}\" >/dev/null || return\n    else\n      net_ids=$(set -o pipefail; docker network ls --no-trunc --format '{{.ID}} {{.Name}}' | awk -v id=\"$net_id\" -v n=\"$CPLAB_CLUSTER\" '$1 == id || $2 == n {print $1}') || return\n      [[ -z $net_ids ]] || { echo \"Could not inspect recorded network $net_id; run cplab_cleanup again.\" >&2; return 1; }\n    fi\n  else\n    net_ids=$(set -o pipefail; docker network ls --format '{{.Name}} {{.ID}}' | awk -v n=\"$CPLAB_CLUSTER\" '$1 == n {print $2}') || return\n    if [[ -n $net_ids ]]; then\n      [[ $(printf '%s\\n' \"$net_ids\" | wc -l | tr -d ' ') == 1 ]] || { echo \"Multiple Docker networks named $CPLAB_CLUSTER; inspect before removing.\" >&2; return 1; }\n      docker network rm -- \"${net_ids:?run cplab_cleanup}\" >/dev/null || return\n    fi\n  fi\n  local cleanup_dir=$CPLAB_DIR\n  if [[ -d ${cleanup_dir:?run cplab_cleanup}/answers ]]; then rm -r -- \"${cleanup_dir:?run cplab_cleanup}/answers\" || return; fi\n  if [[ -d ${cleanup_dir:?run cplab_cleanup}/cache ]]; then rm -r -- \"${cleanup_dir:?run cplab_cleanup}/cache\" || return; fi\n  if [[ -f ${cleanup_dir:?run cplab_cleanup}/kubeconfig ]]; then rm -- \"${cleanup_dir:?run cplab_cleanup}/kubeconfig\" || return; fi\n  if [[ -f ${cleanup_dir:?run cplab_cleanup}/kubeconfig.lock ]]; then rm -- \"${cleanup_dir:?run cplab_cleanup}/kubeconfig.lock\" || return; fi\n  if [[ -f ${cleanup_dir:?run cplab_cleanup}/network-id ]]; then rm -- \"${cleanup_dir:?run cplab_cleanup}/network-id\" || return; fi\n  if ! extra=$(find \"$CPLAB_DIR\" -mindepth 1 -maxdepth 1 ! -name docker-id ! -name created -print) || [[ -n $extra ]]; then\n    echo \"Inspect $CPLAB_DIR before retrying Cleanup.\" >&2; return 1\n  fi\n  rm -- \"${cleanup_dir:?run cplab_cleanup}/created\" \"${cleanup_dir:?run cplab_cleanup}/docker-id\" && rmdir -- \"${cleanup_dir:?run cplab_cleanup}\" ||\n    { (set -C; : \"${cleanup_dir:?run cplab_cleanup}\"; printf '%s\\n' \"$recorded\" > \"${cleanup_dir:?run cplab_cleanup}/docker-id\"; printf '%s\\n' \"$cplab_target\" > \"${cleanup_dir:?run cplab_cleanup}/created\"); return 1; }\n  echo \"Removed kind cluster $CPLAB_CLUSTER and $CPLAB_DIR.\"\n  unset CPLAB_READY CPLAB_CREATED CPLAB_CLUSTER CPLAB_DIR CPLAB_DOCKER_ID CPLAB_NODE CPLAB_NET_ID cplab_minor cplab_nets cplab_etcd_ready cplab_bytes cplab_holder cplab_renew cplab_api_before cplab_api_after cplab_sched_before cplab_sched_after\n  unset -f cplab cplab_node cplab_guard cplab_wait_static_pod cplab_etcd\n}\n  pre_net_name=\"cplab-preexisting-$$\"\n  pre_net_id=\"\"\n  coll_dir=\"\"\n  coll_net=\"\"\n  trap '\n    if [[ -n ${CPLAB_CLUSTER:-} ]] && KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters 2>/dev/null | grep -qx -- \"$CPLAB_CLUSTER\"; then\n      tmp_kc=$(mktemp \"/tmp/cplab-trap-kc.XXXXXX\")\n      KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name \"$CPLAB_CLUSTER\" --kubeconfig \"$tmp_kc\" >/dev/null 2>&1 || true\n      rm -f -- \"$tmp_kc\" || true\n    fi\n    if [[ -n ${CPLAB_CLUSTER:-} ]]; then docker network rm -- \"$CPLAB_CLUSTER\" >/dev/null 2>&1 || true; fi\n    if [[ -n ${CPLAB_DIR:-} && -d $CPLAB_DIR ]]; then rm -rf -- \"$CPLAB_DIR\" || true; fi\n    if [[ -n $coll_net ]]; then docker network rm -- \"$coll_net\" >/dev/null 2>&1 || true; fi\n    if [[ -n $coll_dir && -d $coll_dir ]]; then rm -rf -- \"$coll_dir\" || true; fi\n    if [[ -n $pre_net_id ]]; then docker network rm -- \"$pre_net_id\" >/dev/null 2>&1 || true; fi\n  ' EXIT\n\n  pre_net_id=$(docker network create \"$pre_net_name\") || { echo \"Failed creating pre-existing test network\" >&2; exit 1; }\n  export KIND_EXPERIMENTAL_DOCKER_NETWORK=\"$pre_net_name\"\n\n  coll_dir=$(mktemp -d /tmp/cka-cplab.XXXXXXXX)\n  coll_net=cka-cplab-$(printf %s \"${coll_dir##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]')\n  coll_net_id=$(docker network create \"$coll_net\")\n  out=$({ cplab_nets=$(docker network ls --format '{{.Name}}') && ! grep -qx -- \"$coll_net\" <<<\"$cplab_nets\" || { echo \"Docker network $coll_net already exists; refusing to touch it.\" >&2; false; }; } 2>&1) && { echo \"UNEXPECTED PASS on colliding network name\" >&2; exit 1; } || { [[ $out == *\"Docker network $coll_net already exists; refusing to touch it.\"* ]] || { echo \"Wrong collision error: $out\" >&2; exit 1; }; }\n  [[ $(docker network inspect --format '{{.Id}}' \"$coll_net\") == \"$coll_net_id\" ]] || { echo \"Colliding network was altered\" >&2; exit 1; }\n  docker network rm -- \"$coll_net_id\" >/dev/null && rmdir -- \"$coll_dir\"\n  coll_net=\"\" coll_dir=\"\"\n\n  kind() {\n    printf '# partial kubeconfig\\n' > \"$CPLAB_DIR/kubeconfig\"\n    : > \"$CPLAB_DIR/kubeconfig.lock\"\n    return 1\n  }\n  if cplab_minor=$(KUBERC=off command kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\\.\\([0-9][0-9]*\\)\\..*/\\1/p') && if [[ -n ${CPLAB_READY:-} || -n ${CPLAB_CREATED:-} || -n ${CPLAB_DIR:-} || -n ${CPLAB_NODE:-} || -n ${CPLAB_CLUSTER:-} ]]; then\n  if [[ ${CPLAB_CREATED:-} == true ]]; then\n    echo \"This shell already records lab cluster '${CPLAB_CLUSTER:-unknown}'. Run Cleanup first.\" >&2\n  else\n    echo \"Setup did not finish. Check for leftover nodes and files, then retry in a fresh terminal.\" >&2\n  fi\n  false\nelif [[ -z $cplab_minor || $cplab_minor -lt 36 || $cplab_minor -gt 38 ]]; then\n  echo \"kubectl client minor '${cplab_minor:-unknown}' is outside 1.36-1.38. Install a supported client first.\" >&2; false\nelif ! command -v kind >/dev/null || ! command -v jq >/dev/null || ! docker info >/dev/null 2>&1; then\n  echo 'This lab needs kind, jq, and a running Docker daemon; install or start them first.' >&2; false\nelif ! CPLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $CPLAB_DOCKER_ID ]]; then\n  echo 'Docker reported no daemon ID; this lab needs it so Cleanup can refuse another daemon.' >&2\n  unset CPLAB_DOCKER_ID; false\nelse\n  CPLAB_DIR=$(mktemp -d /tmp/cka-cplab.XXXXXXXX) &&\n    CPLAB_CLUSTER=cka-cplab-$(printf %s \"${CPLAB_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&\n    (set -C; : \"${CPLAB_DIR:?run Setup}\"; printf '%s\\n' \"${CPLAB_DOCKER_ID:?run Setup}\" > \"$CPLAB_DIR/docker-id\") &&\n    { cplab_nets=$(docker network ls --format '{{.Name}}') && ! grep -qx -- \"$CPLAB_CLUSTER\" <<<\"$cplab_nets\" || { echo \"Docker network $CPLAB_CLUSTER already exists; refusing to touch it.\" >&2; false; }; } &&\n    printf 'CPLAB_DIR=%s\\nCPLAB_CLUSTER=%s\\nCPLAB_DOCKER_ID=%s\\n' \"$CPLAB_DIR\" \"$CPLAB_CLUSTER\" \"$CPLAB_DOCKER_ID\" &&\n    KIND_EXPERIMENTAL_PROVIDER=docker KIND_EXPERIMENTAL_DOCKER_NETWORK=\"${CPLAB_CLUSTER:?run Setup}\" kind create cluster --name \"${CPLAB_CLUSTER:?run Setup}\" --kubeconfig \"${CPLAB_DIR:?run Setup}/kubeconfig\" \\\n      --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&\n    (set -C; printf '%s\\n' \"$CPLAB_CLUSTER\" > \"${CPLAB_DIR:?run Setup}/created\") &&\n    CPLAB_CREATED=true &&\n    CPLAB_NET_ID=$(docker network inspect --format '{{.Id}}' \"$CPLAB_CLUSTER\") &&\n    [[ -n $CPLAB_NET_ID ]] &&\n    (set -C; printf '%s\\n' \"$CPLAB_NET_ID\" > \"${CPLAB_DIR:?run Setup}/network-id\") &&\n    [[ $(docker inspect --format '{{ index .Config.Labels \"io.x-k8s.kind.cluster\" }}/{{ index .Config.Labels \"io.x-k8s.kind.role\" }}' \"$CPLAB_CLUSTER-control-plane\") == \"$CPLAB_CLUSTER/control-plane\" ]] &&\n    CPLAB_NODE=$CPLAB_CLUSTER-control-plane &&\n    printf 'CPLAB_NODE=%s\\n' \"$CPLAB_NODE\" &&\n    { ready=0; for _i in $(seq 1 60); do if [[ $(cplab get --raw=/readyz 2>/dev/null) == ok ]]; then ready=1; break; fi; sleep 2; done; [[ $ready == 1 ]]; } &&\n    cplab wait --for=condition=Ready \"node/$CPLAB_NODE\" --timeout=180s &&\n    cplab -n kube-system wait --for=condition=Ready pod --all --timeout=180s &&\n    cplab create namespace cplab-work &&\n    mkdir -p \"${CPLAB_DIR:?run Setup}/answers\" &&\n    cplab version &&\n    CPLAB_READY=true &&\n    echo \"Setup ready: cluster $CPLAB_CLUSTER is Ready.\"\nfi; then\n    echo \"UNEXPECTED PASS on failing kind create\" >&2; exit 1\n  fi\n  [[ -d ${CPLAB_DIR:-} && -f $CPLAB_DIR/docker-id && -f $CPLAB_DIR/kubeconfig && -f $CPLAB_DIR/kubeconfig.lock && -z ${CPLAB_CREATED:-} && -z ${CPLAB_READY:-} ]] || { echo \"Expected partial Setup state after mid-create failure\" >&2; exit 1; }\n\n  out=$(if [[ -n ${CPLAB_READY:-} || -n ${CPLAB_CREATED:-} || -n ${CPLAB_DIR:-} || -n ${CPLAB_NODE:-} || -n ${CPLAB_CLUSTER:-} ]]; then\n  if [[ ${CPLAB_CREATED:-} == true ]]; then\n    echo \"This shell already records lab cluster '${CPLAB_CLUSTER:-unknown}'. Run Cleanup first.\" >&2\n  else\n    echo \"Setup did not finish. Check for leftover nodes and files, then retry in a fresh terminal.\" >&2\n  fi\n  false\nelif [[ -z $cplab_minor || $cplab_minor -lt 36 || $cplab_minor -gt 38 ]]; then\n  echo \"kubectl client minor '${cplab_minor:-unknown}' is outside 1.36-1.38. Install a supported client first.\" >&2; false\nelif ! command -v kind >/dev/null || ! command -v jq >/dev/null || ! docker info >/dev/null 2>&1; then\n  echo 'This lab needs kind, jq, and a running Docker daemon; install or start them first.' >&2; false\nelif ! CPLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $CPLAB_DOCKER_ID ]]; then\n  echo 'Docker reported no daemon ID; this lab needs it so Cleanup can refuse another daemon.' >&2\n  unset CPLAB_DOCKER_ID; false\nelse\n  CPLAB_DIR=$(mktemp -d /tmp/cka-cplab.XXXXXXXX) &&\n    CPLAB_CLUSTER=cka-cplab-$(printf %s \"${CPLAB_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&\n    (set -C; : \"${CPLAB_DIR:?run Setup}\"; printf '%s\\n' \"${CPLAB_DOCKER_ID:?run Setup}\" > \"$CPLAB_DIR/docker-id\") &&\n    { cplab_nets=$(docker network ls --format '{{.Name}}') && ! grep -qx -- \"$CPLAB_CLUSTER\" <<<\"$cplab_nets\" || { echo \"Docker network $CPLAB_CLUSTER already exists; refusing to touch it.\" >&2; false; }; } &&\n    printf 'CPLAB_DIR=%s\\nCPLAB_CLUSTER=%s\\nCPLAB_DOCKER_ID=%s\\n' \"$CPLAB_DIR\" \"$CPLAB_CLUSTER\" \"$CPLAB_DOCKER_ID\" &&\n    KIND_EXPERIMENTAL_PROVIDER=docker KIND_EXPERIMENTAL_DOCKER_NETWORK=\"${CPLAB_CLUSTER:?run Setup}\" kind create cluster --name \"${CPLAB_CLUSTER:?run Setup}\" --kubeconfig \"${CPLAB_DIR:?run Setup}/kubeconfig\" \\\n      --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&\n    (set -C; printf '%s\\n' \"$CPLAB_CLUSTER\" > \"${CPLAB_DIR:?run Setup}/created\") &&\n    CPLAB_CREATED=true &&\n    CPLAB_NET_ID=$(docker network inspect --format '{{.Id}}' \"$CPLAB_CLUSTER\") &&\n    [[ -n $CPLAB_NET_ID ]] &&\n    (set -C; printf '%s\\n' \"$CPLAB_NET_ID\" > \"${CPLAB_DIR:?run Setup}/network-id\") &&\n    [[ $(docker inspect --format '{{ index .Config.Labels \"io.x-k8s.kind.cluster\" }}/{{ index .Config.Labels \"io.x-k8s.kind.role\" }}' \"$CPLAB_CLUSTER-control-plane\") == \"$CPLAB_CLUSTER/control-plane\" ]] &&\n    CPLAB_NODE=$CPLAB_CLUSTER-control-plane &&\n    printf 'CPLAB_NODE=%s\\n' \"$CPLAB_NODE\" &&\n    { ready=0; for _i in $(seq 1 60); do if [[ $(cplab get --raw=/readyz 2>/dev/null) == ok ]]; then ready=1; break; fi; sleep 2; done; [[ $ready == 1 ]]; } &&\n    cplab wait --for=condition=Ready \"node/$CPLAB_NODE\" --timeout=180s &&\n    cplab -n kube-system wait --for=condition=Ready pod --all --timeout=180s &&\n    cplab create namespace cplab-work &&\n    mkdir -p \"${CPLAB_DIR:?run Setup}/answers\" &&\n    cplab version &&\n    CPLAB_READY=true &&\n    echo \"Setup ready: cluster $CPLAB_CLUSTER is Ready.\"\nfi 2>&1) && { echo \"UNEXPECTED PASS on direct retry after failed Setup\" >&2; exit 1; } || { [[ $out == *\"Setup did not finish.\"* ]] || { echo \"Wrong retry refusal: $out\" >&2; exit 1; }; }\n  out=$(cplab_cleanup 2>&1) && { echo \"UNEXPECTED PASS on Cleanup before creation record\" >&2; exit 1; } || { [[ $out == *\"This session did not create a lab cluster\"* ]] || { echo \"Wrong Cleanup refusal: $out\" >&2; exit 1; }; }\n\n  saved_dir=$CPLAB_DIR\n  rm -f -- \"${CPLAB_DIR:?run Setup}/kubeconfig\" \"${CPLAB_DIR:?run Setup}/kubeconfig.lock\" && kept_id=$(<\"${CPLAB_DIR:?run Setup}/docker-id\") && { rm -f -- \"${CPLAB_DIR:?run Setup}/docker-id\" && rmdir -- \"${CPLAB_DIR:?run Setup}\" && unset CPLAB_DIR CPLAB_CLUSTER CPLAB_DOCKER_ID cplab_nets || { printf '%s\\n' \"$kept_id\" > \"${CPLAB_DIR:?run Setup}/docker-id\"; false; }; }\n  [[ ! -e $saved_dir && -z ${CPLAB_DIR:-}${CPLAB_CLUSTER:-}${CPLAB_DOCKER_ID:-}${CPLAB_CREATED:-}${CPLAB_READY:-}${CPLAB_NODE:-} ]] || { echo \"Mid-create recovery left state behind\" >&2; exit 1; }\n\n  unset -f kind\n  CPLAB_DOCKER_ID=$(docker info --format '{{.ID}}') &&\n    CPLAB_DIR=$(mktemp -d /tmp/cka-cplab.XXXXXXXX) &&\n    CPLAB_CLUSTER=cka-cplab-$(printf %s \"${CPLAB_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&\n    (set -C; : \"${CPLAB_DIR:?run Setup}\"; printf '%s\\n' \"${CPLAB_DOCKER_ID:?run Setup}\" > \"$CPLAB_DIR/docker-id\") &&\n    { cplab_nets=$(docker network ls --format '{{.Name}}') && ! grep -qx -- \"$CPLAB_CLUSTER\" <<<\"$cplab_nets\"; } &&\n    KIND_EXPERIMENTAL_PROVIDER=docker KIND_EXPERIMENTAL_DOCKER_NETWORK=\"${CPLAB_CLUSTER:?run Setup}\" kind create cluster --name \"${CPLAB_CLUSTER:?run Setup}\" --kubeconfig \"${CPLAB_DIR:?run Setup}/kubeconfig\" --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&\n    (set -C; printf '%s\\n' \"$CPLAB_CLUSTER\" > \"${CPLAB_DIR:?run Setup}/created\") &&\n    CPLAB_CREATED=true &&\n    CPLAB_NODE=$CPLAB_CLUSTER-control-plane\n  attached=$(docker inspect --format '{{range $k, $v := .NetworkSettings.Networks}}{{$k}}{{end}}' \"$CPLAB_NODE\")\n  [[ $attached == \"$CPLAB_CLUSTER\" ]] || { echo \"Expected node on per-run network $CPLAB_CLUSTER, got '$attached'\" >&2; exit 1; }\n  [[ $(docker network inspect --format '{{.Id}}' \"$pre_net_name\") == \"$pre_net_id\" ]] || { echo \"Pre-existing network disappeared during Setup\" >&2; exit 1; }\n\n  printf ':\\n  invalid: [yaml\\n' > \"$CPLAB_DIR/kubeconfig\"\n  : > \"$CPLAB_DIR/kubeconfig.lock\"\n  out=$(cplab_guard 2>&1) && { echo \"UNEXPECTED PASS from cplab_guard during partial Setup\" >&2; exit 1; } || { [[ $out == *\"Run Setup successfully in this terminal first.\"* ]] || { echo \"Wrong partial-Setup guard error: $out\" >&2; exit 1; }; }\n\n  saved_dir2=$CPLAB_DIR\n  saved_cluster2=$CPLAB_CLUSTER\n  cplab_cleanup\n  [[ ! -e $saved_dir2 && -z ${CPLAB_READY:-}${CPLAB_CREATED:-}${CPLAB_DIR:-}${CPLAB_CLUSTER:-}${CPLAB_DOCKER_ID:-}${CPLAB_NODE:-}${CPLAB_NET_ID:-} ]] || { echo \"Cleanup after invalid kubeconfig left state behind\" >&2; exit 1; }\n  ! KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters | grep -qx -- \"$saved_cluster2\" || { echo \"Surviving cluster was not removed by Cleanup\" >&2; exit 1; }\n  ! docker network ls --format '{{.Name}}' | grep -qx -- \"$saved_cluster2\" || { echo \"Per-run Docker network survived Cleanup\" >&2; exit 1; }\n  [[ $(docker network inspect --format '{{.Id}}' \"$pre_net_name\") == \"$pre_net_id\" ]] || { echo \"Pre-existing Docker network did not survive Cleanup\" >&2; exit 1; }\n)"
+      ],
       "expect_output": [
         "CPLAB_DIR=/tmp/cka-cplab.",
         "CPLAB_CLUSTER=cka-cplab-",
         "CPLAB_DOCKER_ID=",
         "CPLAB_NODE=",
-        "Server Version: v1.37.0"
+        "namespace/cplab-work created",
+        "Server Version: v1.37.0",
+        "Setup ready: cluster cka-cplab-"
       ],
       "verify": [
-        "[[ $CPLAB_CREATED == true && -f $CPLAB_DIR/kubeconfig && $(<\"$CPLAB_DIR/docker-id\") == \"$CPLAB_DOCKER_ID\" && -n $CPLAB_NODE ]]",
-        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && grep -qx -- \"$CPLAB_CLUSTER\" <<<\"$clusters\""
+        "[[ $CPLAB_READY == true && $CPLAB_CREATED == true && -f $CPLAB_DIR/kubeconfig && -f $CPLAB_DIR/network-id && -d $CPLAB_DIR/answers && $(<\"$CPLAB_DIR/docker-id\") == \"$CPLAB_DOCKER_ID\" && $(<\"$CPLAB_DIR/network-id\") == \"$CPLAB_NET_ID\" && -n $CPLAB_NODE ]]",
+        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && grep -qx -- \"$CPLAB_CLUSTER\" <<<\"$clusters\"",
+        "nets=$(docker inspect --format '{{range $k, $v := .NetworkSettings.Networks}}{{$k}}{{end}}' \"$CPLAB_NODE\") && test \"$nets\" = \"$CPLAB_CLUSTER\"",
+        "test \"$(cplab get --raw=/readyz)\" = ok && test \"$(cplab get nodes -o jsonpath='{.items[0].status.conditions[?(@.type==\"Ready\")].status}')\" = True",
+        "(\n  tmp=$(mktemp -d)\n  trap 'rm -rf \"$tmp\"' EXIT\n  printf 'invalid: [kuberc\\n' > \"$tmp/kuberc\"\n  KUBERC=\"$tmp/kuberc\" cplab version | grep -q 'Server Version: v1.37.0'\n)"
       ]
     },
     {
       "n": 2,
-      "heading": "Task 1: Map the Control Plane from the API and from the Node",
-      "line": 883,
+      "heading": "Setup",
+      "line": 799,
+      "lang": "text",
+      "sha256": "6d814d43da8d8bac31968e27b32c54a3dca878e7e6efb82f02a3fa8f02c1a238",
+      "run": "skip",
+      "reason": "Representative Setup stdout captured from hosted kind run 53241892458; not a command block."
+    },
+    {
+      "n": 3,
+      "heading": "Task 1: Map the Control Plane from the API and the Node",
+      "line": 834,
       "lang": "bash",
-      "sha256": "3149144c302f1fe376321d24baf1426cc4b2b040834dbc9fbd3dbbeca01c5754",
-      "statements": 7,
+      "sha256": "d17340d3b458d0a443dbee7d067a55c01c96916fd69283a2f2cfbd89e0b3ac01",
+      "statements": 1,
       "run": "required",
+      "preconditions": [
+        "test ! -f \"$CPLAB_DIR/answers/task1.env\""
+      ],
       "expect_output": [
         "v1.37.0",
         "etcd.yaml",
@@ -42,65 +63,143 @@
         "\"staticPodPath\": \"/etc/kubernetes/manifests\"",
         "\"fileCheckFrequency\": \"20s\"",
         "Node/",
-        "Running"
-      ],
-      "verify": [
-        "status=$(cplab_node systemctl is-active kubelet containerd) && test \"$status\" = \"$(printf '%s\\n' active active)\"",
-        "manifests=$(cplab_node ls /etc/kubernetes/manifests/) && test \"$manifests\" = \"$(printf '%s\\n' etcd.yaml kube-apiserver.yaml kube-controller-manager.yaml kube-scheduler.yaml)\"",
-        "cplab wait --for=condition=Ready node/$CPLAB_NODE --timeout=180s && ready=$(cplab get nodes -o jsonpath='{.items[0].status.conditions[?(@.type==\"Ready\")].status}') && test \"$ready\" = True"
-      ]
-    },
-    {
-      "n": 3,
-      "heading": "Task 2: Read Health and Leadership",
-      "line": 918,
-      "lang": "bash",
-      "sha256": "d66700ea48ae91afb059759e3d343cb88c887ced0e250aae2acc8946e9ba3edc",
-      "statements": 10,
-      "run": "required",
-      "expect_output": [
-        "readyz check passed",
-        "Warning: v1 ComponentStatus is deprecated in v1.19+",
-        "Healthy"
-      ],
-      "verify": [
-        "test \"$(cplab get --raw=/livez/etcd)\" = ok && test \"$(cplab_node curl -s http://127.0.0.1:2381/readyz)\" = ok",
-        "holder=$(cplab -n kube-system get lease kube-scheduler -o jsonpath='{.spec.holderIdentity}') && [[ $holder == \"${CPLAB_NODE}_\"* ]]"
-      ]
-    },
-    {
-      "n": 4,
-      "heading": "Task 3: Read Versions from the Artifacts",
-      "line": 953,
-      "lang": "bash",
-      "sha256": "6f7ee036311ab70ef191c7bcf0bd67fa4d42d93c452b0efe525b69132deae037",
-      "statements": 5,
-      "run": "required",
-      "expect_output": [
-        "Server Version: v1.37.0",
         "v2.3.4",
         "registry.k8s.io/etcd:3.7.0-0",
         "--authorization-mode=Node,RBAC",
         "--etcd-servers=https://127.0.0.1:2379",
-        "--secure-port=6443"
+        "--secure-port=6443",
+        "mode:",
+        "Chain KUBE-SERVICES"
       ],
       "verify": [
-        "image=$(cplab -n kube-system get pod \"etcd-$CPLAB_NODE\" -o jsonpath='{.spec.containers[0].image}') && test \"$image\" = registry.k8s.io/etcd:3.7.0-0",
-        "ver=$(cplab_node crictl version | tr -s ' ') && printf '%s\\n' \"$ver\" | grep -q 'RuntimeName: containerd' && printf '%s\\n' \"$ver\" | grep -q 'v2.3.4'"
+        "status=$(cplab_node systemctl is-active kubelet containerd) && test \"$status\" = \"$(printf '%s\\n' active active)\"",
+        "manifests=$(cplab_node ls /etc/kubernetes/manifests/) && test \"$manifests\" = \"$(printf '%s\\n' etcd.yaml kube-apiserver.yaml kube-controller-manager.yaml kube-scheduler.yaml)\"",
+        "ver=$(cplab_node crictl version | tr -s ' ') && printf '%s\\n' \"$ver\" | grep -q 'RuntimeName: containerd' && printf '%s\\n' \"$ver\" | grep -q 'RuntimeVersion: v2.3.4'"
       ]
     },
     {
+      "n": 4,
+      "heading": "Task 1: Map the Control Plane from the API and the Node",
+      "line": 864,
+      "lang": "text",
+      "sha256": "0f5ecd0a08bb36d908ecd9ec3e26026c18707f862e3ef2e9ef7121b2b4516f48",
+      "run": "skip",
+      "reason": "Representative Task 1 stdout captured from hosted kind run 53241892458; not a command block."
+    },
+    {
       "n": 5,
-      "heading": "Task 4: Remove the Scheduler and Restore It",
-      "line": 969,
+      "heading": "Task 1: Map the Control Plane from the API and the Node",
+      "line": 882,
       "lang": "bash",
-      "sha256": "18fa4a567f157a187c3da74b85f9fd7003826bd819f75e4e42174410ec559f02",
+      "sha256": "1b3b05b4d293ecb64518aca291f4662010ec469fbbb5ab98b65976b99c879a97",
       "statements": 1,
       "run": "required",
       "expect_output": [
-        "namespace/cplab-work created",
-        "pod/drill-pod created",
+        "PASS: Task 1 verified (manifests=4, staticPodPath=/etc/kubernetes/manifests, runtime=containerd)."
+      ],
+      "verify": [
+        "(\n  tmp=$(mktemp -d)\n  trap 'rm -rf \"$tmp\"' EXIT\n  ln -s \"$CPLAB_DIR/kubeconfig\" \"$tmp/kubeconfig\" &&\n  ln -s \"$CPLAB_DIR/cache\" \"$tmp/cache\" &&\n  ln -s \"$CPLAB_DIR/docker-id\" \"$tmp/docker-id\" &&\n  mkdir -p \"$tmp/answers\" &&\n  printf 'STATIC_MANIFEST_COUNT=3\\nSTATIC_POD_PATH=/etc/kubernetes/manifests\\nRUNTIME_NAME=containerd\\n' > \"$tmp/answers/task1.env\" &&\n  out=$({ CPLAB_DIR=\"$tmp\"; cplab_guard &&\n(\n  set -o pipefail\n  [[ -f \"$CPLAB_DIR/answers/task1.env\" ]] || { echo \"FAIL: $CPLAB_DIR/answers/task1.env not found.\" >&2; exit 1; }\n  unset STATIC_MANIFEST_COUNT STATIC_POD_PATH RUNTIME_NAME\n  # shellcheck disable=SC1091\n  source \"$CPLAB_DIR/answers/task1.env\"\n  actual_count=$(cplab_node ls -1 /etc/kubernetes/manifests/ | wc -l | tr -d ' ') || exit 1\n  actual_path=$(cplab get --raw \"/api/v1/nodes/$CPLAB_NODE/proxy/configz\" | jq -r '.kubeletconfig.staticPodPath') || exit 1\n  actual_rt=$(cplab_node crictl version | awk '/^RuntimeName:/ {print $2}') || exit 1\n  [[ $actual_count =~ ^[1-9][0-9]*$ && -n $actual_path && -n $actual_rt ]] || { echo \"FAIL: could not read live control plane facts.\" >&2; exit 1; }\n  [[ ${STATIC_MANIFEST_COUNT:-} == \"$actual_count\" ]] || { echo \"FAIL: STATIC_MANIFEST_COUNT='${STATIC_MANIFEST_COUNT:-}' expected '$actual_count'.\" >&2; exit 1; }\n  [[ ${STATIC_POD_PATH:-} == \"$actual_path\" ]] || { echo \"FAIL: STATIC_POD_PATH='${STATIC_POD_PATH:-}' expected '$actual_path'.\" >&2; exit 1; }\n  [[ ${RUNTIME_NAME:-} == \"$actual_rt\" ]] || { echo \"FAIL: RUNTIME_NAME='${RUNTIME_NAME:-}' expected '$actual_rt'.\" >&2; exit 1; }\n  echo \"PASS: Task 1 verified (manifests=$actual_count, staticPodPath=$actual_path, runtime=$actual_rt).\"\n); } 2>&1) && { echo 'UNEXPECTED PASS on wrong answer' >&2; exit 1; } || { [[ $out == *\"FAIL: STATIC_MANIFEST_COUNT='3' expected '4'.\"* ]] || { echo \"Wrong failure text: $out\" >&2; exit 1; }; }\n)",
+        "(\n  tmp=$(mktemp -d)\n  trap 'rm -rf \"$tmp\"' EXIT\n  ln -s \"$CPLAB_DIR/kubeconfig\" \"$tmp/kubeconfig\" &&\n  ln -s \"$CPLAB_DIR/cache\" \"$tmp/cache\" &&\n  ln -s \"$CPLAB_DIR/docker-id\" \"$tmp/docker-id\" &&\n  mkdir -p \"$tmp/answers\" &&\n  out=$({ CPLAB_DIR=\"$tmp\"; cplab_guard &&\n(\n  set -o pipefail\n  [[ -f \"$CPLAB_DIR/answers/task1.env\" ]] || { echo \"FAIL: $CPLAB_DIR/answers/task1.env not found.\" >&2; exit 1; }\n  unset STATIC_MANIFEST_COUNT STATIC_POD_PATH RUNTIME_NAME\n  # shellcheck disable=SC1091\n  source \"$CPLAB_DIR/answers/task1.env\"\n  actual_count=$(cplab_node ls -1 /etc/kubernetes/manifests/ | wc -l | tr -d ' ') || exit 1\n  actual_path=$(cplab get --raw \"/api/v1/nodes/$CPLAB_NODE/proxy/configz\" | jq -r '.kubeletconfig.staticPodPath') || exit 1\n  actual_rt=$(cplab_node crictl version | awk '/^RuntimeName:/ {print $2}') || exit 1\n  [[ $actual_count =~ ^[1-9][0-9]*$ && -n $actual_path && -n $actual_rt ]] || { echo \"FAIL: could not read live control plane facts.\" >&2; exit 1; }\n  [[ ${STATIC_MANIFEST_COUNT:-} == \"$actual_count\" ]] || { echo \"FAIL: STATIC_MANIFEST_COUNT='${STATIC_MANIFEST_COUNT:-}' expected '$actual_count'.\" >&2; exit 1; }\n  [[ ${STATIC_POD_PATH:-} == \"$actual_path\" ]] || { echo \"FAIL: STATIC_POD_PATH='${STATIC_POD_PATH:-}' expected '$actual_path'.\" >&2; exit 1; }\n  [[ ${RUNTIME_NAME:-} == \"$actual_rt\" ]] || { echo \"FAIL: RUNTIME_NAME='${RUNTIME_NAME:-}' expected '$actual_rt'.\" >&2; exit 1; }\n  echo \"PASS: Task 1 verified (manifests=$actual_count, staticPodPath=$actual_path, runtime=$actual_rt).\"\n); } 2>&1) && { echo 'UNEXPECTED PASS on missing task1.env' >&2; exit 1; } || { [[ $out == *\"FAIL: $tmp/answers/task1.env not found.\"* ]] || { echo \"Wrong missing-file text: $out\" >&2; exit 1; }; }\n)"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 2: Probe Health Endpoints, etcd, and Leader Election",
+      "line": 921,
+      "lang": "bash",
+      "sha256": "4da0f91374b705caa5ea979d9c5b90663dae857c624b9c14ccc09756be8c3a22",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "test ! -f \"$CPLAB_DIR/answers/task2.env\""
+      ],
+      "expect_output": [
+        "readyz check passed",
+        "livez check passed",
+        "Warning: v1 ComponentStatus is deprecated in v1.19+",
+        "Healthy",
+        "etcd /readyz: ok",
+        "is healthy",
+        "/registry/pods/kube-system/etcd-cka-cplab-",
+        "/registry/services/specs/default/kubernetes",
+        "scheduler lease:"
+      ],
+      "verify": [
+        "test \"$(cplab get --raw=/livez/etcd)\" = ok && test \"$(cplab_node curl -s http://127.0.0.1:2381/readyz)\" = ok",
+        "holder=$(cplab -n kube-system get lease kube-scheduler -o jsonpath='{.spec.holderIdentity}') && [[ $holder == \"${CPLAB_NODE}_\"* ]]",
+        "(\n  set -o pipefail\n  raw_bytes=$(cplab_etcd get \"/registry/pods/kube-system/etcd-$CPLAB_NODE\" -w json | jq -er '.kvs[0].value' | base64 -d | wc -c | tr -d ' ')\n  simple_bytes=$(cplab_etcd get \"/registry/pods/kube-system/etcd-$CPLAB_NODE\" --print-value-only | wc -c | tr -d ' ')\n  [[ $raw_bytes -gt 0 && $((raw_bytes + 1)) -eq $simple_bytes && $cplab_bytes == \"$raw_bytes\" ]]\n)"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 2: Probe Health Endpoints, etcd, and Leader Election",
+      "line": 951,
+      "lang": "text",
+      "sha256": "cd1a63a9d000962a284583664e8ef4ab69c2a941e7ddd541b7b1d1906d864273",
+      "run": "skip",
+      "reason": "Representative Task 2 stdout captured from hosted kind run 53241892458; not a command block."
+    },
+    {
+      "n": 8,
+      "heading": "Task 2: Probe Health Endpoints, etcd, and Leader Election",
+      "line": 971,
+      "lang": "bash",
+      "sha256": "e96a022955411ed270ad3ef52180c97bf7f479e7de70e2472f708be60236b7e4",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS: Task 2 verified (etcd=ok,"
+      ],
+      "verify": [
+        "(\n  tmp=$(mktemp -d)\n  trap 'rm -rf \"$tmp\"' EXIT\n  ln -s \"$CPLAB_DIR/kubeconfig\" \"$tmp/kubeconfig\" &&\n  ln -s \"$CPLAB_DIR/cache\" \"$tmp/cache\" &&\n  ln -s \"$CPLAB_DIR/docker-id\" \"$tmp/docker-id\" &&\n  mkdir -p \"$tmp/answers\" &&\n  printf 'ETCD_READY=bad\\nSCHEDULER_HOLDER=wrong\\nETCD_POD_BYTES=0\\n' > \"$tmp/answers/task2.env\" &&\n  out=$({ CPLAB_DIR=\"$tmp\"; cplab_guard &&\n(\n  set -o pipefail\n  [[ -f \"$CPLAB_DIR/answers/task2.env\" ]] || { echo \"FAIL: $CPLAB_DIR/answers/task2.env not found.\" >&2; exit 1; }\n  unset ETCD_READY SCHEDULER_HOLDER ETCD_POD_BYTES\n  # shellcheck disable=SC1091\n  source \"$CPLAB_DIR/answers/task2.env\"\n  actual_holder=$(cplab -n kube-system get lease kube-scheduler -o jsonpath='{.spec.holderIdentity}') || exit 1\n  actual_bytes=$(cplab_etcd get \"/registry/pods/kube-system/etcd-$CPLAB_NODE\" -w json | jq -er '.kvs[0].value' | base64 -d | wc -c | tr -d ' ') || exit 1\n  [[ ${ETCD_READY:-} == ok ]] || { echo \"FAIL: ETCD_READY='${ETCD_READY:-}' expected 'ok'.\" >&2; exit 1; }\n  [[ -n $actual_holder && ${SCHEDULER_HOLDER:-} == \"$actual_holder\" ]] || { echo \"FAIL: SCHEDULER_HOLDER='${SCHEDULER_HOLDER:-}' expected '$actual_holder'.\" >&2; exit 1; }\n  [[ $actual_bytes =~ ^[1-9][0-9]*$ && ${ETCD_POD_BYTES:-} == \"$actual_bytes\" ]] || { echo \"FAIL: ETCD_POD_BYTES='${ETCD_POD_BYTES:-}' expected '$actual_bytes'.\" >&2; exit 1; }\n  echo \"PASS: Task 2 verified (etcd=$ETCD_READY, holder=$SCHEDULER_HOLDER, bytes=$ETCD_POD_BYTES).\"\n); } 2>&1) && { echo 'UNEXPECTED PASS on wrong ETCD_READY' >&2; exit 1; } || { [[ $out == *\"FAIL: ETCD_READY='bad' expected 'ok'.\"* ]] || { echo \"Wrong failure text: $out\" >&2; exit 1; }; }\n)",
+        "(\n  set -o pipefail\n  tmp=$(mktemp -d)\n  trap 'rm -rf \"$tmp\"' EXIT\n  ln -s \"$CPLAB_DIR/kubeconfig\" \"$tmp/kubeconfig\" &&\n  ln -s \"$CPLAB_DIR/cache\" \"$tmp/cache\" &&\n  ln -s \"$CPLAB_DIR/docker-id\" \"$tmp/docker-id\" &&\n  mkdir -p \"$tmp/answers\" &&\n  live_holder=$(cplab -n kube-system get lease kube-scheduler -o jsonpath='{.spec.holderIdentity}') &&\n  raw_bytes=$(cplab_etcd get \"/registry/pods/kube-system/etcd-$CPLAB_NODE\" -w json | jq -er '.kvs[0].value' | base64 -d | wc -c | tr -d ' ') &&\n  off_by_one=$((raw_bytes + 1)) &&\n  printf 'ETCD_READY=ok\\nSCHEDULER_HOLDER=%s\\nETCD_POD_BYTES=%s\\n' \"$live_holder\" \"$off_by_one\" > \"$tmp/answers/task2.env\" &&\n  out=$({ CPLAB_DIR=\"$tmp\"; cplab_guard &&\n(\n  set -o pipefail\n  [[ -f \"$CPLAB_DIR/answers/task2.env\" ]] || { echo \"FAIL: $CPLAB_DIR/answers/task2.env not found.\" >&2; exit 1; }\n  unset ETCD_READY SCHEDULER_HOLDER ETCD_POD_BYTES\n  # shellcheck disable=SC1091\n  source \"$CPLAB_DIR/answers/task2.env\"\n  actual_holder=$(cplab -n kube-system get lease kube-scheduler -o jsonpath='{.spec.holderIdentity}') || exit 1\n  actual_bytes=$(cplab_etcd get \"/registry/pods/kube-system/etcd-$CPLAB_NODE\" -w json | jq -er '.kvs[0].value' | base64 -d | wc -c | tr -d ' ') || exit 1\n  [[ ${ETCD_READY:-} == ok ]] || { echo \"FAIL: ETCD_READY='${ETCD_READY:-}' expected 'ok'.\" >&2; exit 1; }\n  [[ -n $actual_holder && ${SCHEDULER_HOLDER:-} == \"$actual_holder\" ]] || { echo \"FAIL: SCHEDULER_HOLDER='${SCHEDULER_HOLDER:-}' expected '$actual_holder'.\" >&2; exit 1; }\n  [[ $actual_bytes =~ ^[1-9][0-9]*$ && ${ETCD_POD_BYTES:-} == \"$actual_bytes\" ]] || { echo \"FAIL: ETCD_POD_BYTES='${ETCD_POD_BYTES:-}' expected '$actual_bytes'.\" >&2; exit 1; }\n  echo \"PASS: Task 2 verified (etcd=$ETCD_READY, holder=$SCHEDULER_HOLDER, bytes=$ETCD_POD_BYTES).\"\n); } 2>&1) && { echo 'UNEXPECTED PASS on off-by-one ETCD_POD_BYTES' >&2; exit 1; } || { [[ $out == *\"FAIL: ETCD_POD_BYTES='$off_by_one' expected '$raw_bytes'.\"* ]] || { echo \"Wrong off-by-one text: $out\" >&2; exit 1; }; }\n)"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 3: Preview and Watch a Deployment Rollout",
+      "line": 1004,
+      "lang": "bash",
+      "sha256": "b13573222c822e2fdb1463db2f4d5cc17d9e2d2e9f5b6fc7250e36aee3a715b6",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "! cplab -n cplab-work get deployment watch-me >/dev/null 2>&1",
+        "out=$({ cplab_guard &&\n(\n  set -o pipefail\n  dep=$(cplab -n cplab-work get deployment watch-me -o json 2>/dev/null) || { echo \"FAIL: deployment/watch-me not found in cplab-work.\" >&2; exit 1; }\n  rev=$(jq -r '.metadata.annotations[\"deployment.kubernetes.io/revision\"] // \"\"' <<<\"$dep\") || exit 1\n  jq -e '\n    (.metadata.generation // 0) > 0 and\n    (.status.observedGeneration // 0) == .metadata.generation and\n    (.spec.replicas // 0) == 3 and\n    (.status.replicas // 0) == 3 and\n    (.status.updatedReplicas // 0) == 3 and\n    (.status.readyReplicas // 0) == 3 and\n    (.status.availableReplicas // 0) == 3 and\n    all(.status.conditions[]?; .type != \"Progressing\" or .reason != \"ProgressDeadlineExceeded\")\n  ' <<<\"$dep\" >/dev/null || {\n    echo \"FAIL: deployment/watch-me current revision has not rolled out to 3/3 updated and ready replicas.\" >&2\n    exit 1\n  }\n  rs_ready=$(cplab -n cplab-work get rs -l app=watch-me -o json | jq -r --arg rev \"$rev\" '[.items[] | select((.metadata.annotations[\"deployment.kubernetes.io/revision\"] // \"\") == $rev) | .status.readyReplicas // 0] | max // 0') || exit 1\n  [[ -n $rev && $rs_ready == 3 ]] || {\n    echo \"FAIL: deployment/watch-me revision '$rev' ReplicaSet has ready='$rs_ready', expected '3'.\" >&2\n    exit 1\n  }\n  echo \"PASS: Task 3 verified (deployment/watch-me revision $rev rolled out to 3/3 updated and ready replicas).\"\n); } 2>&1) && { echo 'UNEXPECTED PASS in broken/unsolved state' >&2; exit 1; } || { [[ $out == *\"FAIL: deployment/watch-me not found in cplab-work.\"* ]] || { echo \"Wrong failure text: $out\" >&2; exit 1; }; }"
+      ],
+      "expect_output": [
+        "kind: Deployment",
+        "deployment.apps/watch-me created",
+        "deployment \"watch-me\" successfully rolled out",
+        "deployment.apps/watch-me scaled"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 3: Preview and Watch a Deployment Rollout",
+      "line": 1022,
+      "lang": "bash",
+      "sha256": "069d83e70dd4ff9666b57fd0a1c8c3ba2388ec64f276d6dc8eb40e7d0494556f",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS: Task 3 verified (deployment/watch-me revision"
+      ],
+      "verify": [
+        "(\n  trap 'cplab -n cplab-work rollout undo deployment/watch-me >/dev/null 2>&1 && cplab -n cplab-work rollout status deployment/watch-me --timeout=180s >/dev/null 2>&1 || true' EXIT\n  cplab -n cplab-work set image deployment/watch-me nginx=nginx:does-not-exist-cplab >/dev/null &&\n  seen=0\n  for _i in $(seq 1 30); do\n    if cplab -n cplab-work get deployment watch-me -o json | jq -e '(.status.observedGeneration // 0) == .metadata.generation and (.status.readyReplicas // 0) == 3 and (.status.replicas // 0) > 3' >/dev/null; then\n      seen=1; break\n    fi\n    sleep 1\n  done\n  [[ $seen == 1 ]] || { echo \"Could not observe stalled revision with 3 old ready replicas\" >&2; exit 1; }\n  out=$({ cplab_guard &&\n(\n  set -o pipefail\n  dep=$(cplab -n cplab-work get deployment watch-me -o json 2>/dev/null) || { echo \"FAIL: deployment/watch-me not found in cplab-work.\" >&2; exit 1; }\n  rev=$(jq -r '.metadata.annotations[\"deployment.kubernetes.io/revision\"] // \"\"' <<<\"$dep\") || exit 1\n  jq -e '\n    (.metadata.generation // 0) > 0 and\n    (.status.observedGeneration // 0) == .metadata.generation and\n    (.spec.replicas // 0) == 3 and\n    (.status.replicas // 0) == 3 and\n    (.status.updatedReplicas // 0) == 3 and\n    (.status.readyReplicas // 0) == 3 and\n    (.status.availableReplicas // 0) == 3 and\n    all(.status.conditions[]?; .type != \"Progressing\" or .reason != \"ProgressDeadlineExceeded\")\n  ' <<<\"$dep\" >/dev/null || {\n    echo \"FAIL: deployment/watch-me current revision has not rolled out to 3/3 updated and ready replicas.\" >&2\n    exit 1\n  }\n  rs_ready=$(cplab -n cplab-work get rs -l app=watch-me -o json | jq -r --arg rev \"$rev\" '[.items[] | select((.metadata.annotations[\"deployment.kubernetes.io/revision\"] // \"\") == $rev) | .status.readyReplicas // 0] | max // 0') || exit 1\n  [[ -n $rev && $rs_ready == 3 ]] || {\n    echo \"FAIL: deployment/watch-me revision '$rev' ReplicaSet has ready='$rs_ready', expected '3'.\" >&2\n    exit 1\n  }\n  echo \"PASS: Task 3 verified (deployment/watch-me revision $rev rolled out to 3/3 updated and ready replicas).\"\n); } 2>&1) && { echo 'UNEXPECTED PASS on stalled new revision with 3 old ready replicas' >&2; exit 1; } || { [[ $out == *\"FAIL: deployment/watch-me current revision has not rolled out to 3/3 updated and ready replicas.\"* ]] || { echo \"Wrong stalled-rollout text: $out\" >&2; exit 1; }; }\n)"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 4: Break and Recover the Scheduler",
+      "line": 1056,
+      "lang": "bash",
+      "sha256": "c340357963ba28fcbd6051a8777e1756f08195cc69a034d63335454a75cedf1b",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
         "No resources found in kube-system namespace.",
+        "pod/drill-pod created",
         "Pending",
         "No resources found in cplab-work namespace."
       ],
@@ -109,13 +208,26 @@
       ]
     },
     {
-      "n": 6,
-      "heading": "Task 4: Remove the Scheduler and Restore It",
-      "line": 986,
+      "n": 12,
+      "heading": "Task 4: Break and Recover the Scheduler",
+      "line": 1073,
+      "lang": "text",
+      "sha256": "7d7ddda03c4194b3ea1b48feefe8b469b108440cf3b21ed8ec6f56b7ae291155",
+      "run": "skip",
+      "reason": "Representative Task 4 break stdout captured from hosted kind run 53241892458; not a command block."
+    },
+    {
+      "n": 13,
+      "heading": "Task 4: Break and Recover the Scheduler",
+      "line": 1093,
       "lang": "bash",
-      "sha256": "ec396d4981b74ad41d4d20b0ef87cf222689cd440cfddca523276adcb81b4a4e",
+      "sha256": "07a534556dc970fe570812e0d81e6d4939150c4d9a6499f5613ad142784127bf",
       "statements": 1,
       "run": "required",
+      "preconditions": [
+        "! cplab_node test -f /etc/kubernetes/manifests/kube-scheduler.yaml && test \"$(cplab -n cplab-work get pod drill-pod -o jsonpath='{.status.phase}{.spec.nodeName}')\" = Pending",
+        "out=$({ cplab_guard &&\n(\n  cplab_node test -f /etc/kubernetes/manifests/kube-scheduler.yaml || { echo \"FAIL: kube-scheduler.yaml is missing from /etc/kubernetes/manifests/.\" >&2; exit 1; }\n  sched_id=$(cplab_node crictl ps --name kube-scheduler -q) || exit 1\n  [[ -n $sched_id ]] || { echo \"FAIL: kube-scheduler container is not running.\" >&2; exit 1; }\n  backup=$(cplab_node ls -A /etc/kubernetes/cplab-backup/) || exit 1\n  [[ -z $backup ]] || { echo \"FAIL: /etc/kubernetes/cplab-backup/ is not empty: $backup\" >&2; exit 1; }\n  sched_ready=$(cplab -n kube-system get pod \"kube-scheduler-$CPLAB_NODE\" -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}' 2>/dev/null || true)\n  [[ $sched_ready == True ]] || { echo \"FAIL: kube-scheduler-$CPLAB_NODE Ready='$sched_ready' expected 'True'.\" >&2; exit 1; }\n  new_holder=$(cplab -n kube-system get lease kube-scheduler -o jsonpath='{.spec.holderIdentity}' 2>/dev/null || true)\n  [[ -n $new_holder ]] || { echo \"FAIL: kube-scheduler Lease has no holderIdentity.\" >&2; exit 1; }\n  if [[ -f \"$CPLAB_DIR/answers/task2.env\" ]]; then\n    unset SCHEDULER_HOLDER\n    # shellcheck disable=SC1091\n    source \"$CPLAB_DIR/answers/task2.env\"\n    [[ -z ${SCHEDULER_HOLDER:-} || $new_holder != \"$SCHEDULER_HOLDER\" ]] || {\n      echo \"FAIL: kube-scheduler Lease holderIdentity did not change from Task 2 ('$SCHEDULER_HOLDER').\" >&2\n      exit 1\n    }\n  fi\n  phase=$(cplab -n cplab-work get pod drill-pod -o jsonpath='{.status.phase}' 2>/dev/null || true)\n  node=$(cplab -n cplab-work get pod drill-pod -o jsonpath='{.spec.nodeName}' 2>/dev/null || true)\n  [[ $phase == Running && $node == \"$CPLAB_NODE\" ]] || { echo \"FAIL: drill-pod expected Running on $CPLAB_NODE (got phase='$phase', node='$node').\" >&2; exit 1; }\n  echo \"PASS: Task 4 verified (kube-scheduler restored, drill-pod Running on $node, holder=$new_holder).\"\n); } 2>&1) && { echo 'UNEXPECTED PASS in broken/unsolved state' >&2; exit 1; } || { [[ $out == *\"FAIL: kube-scheduler.yaml is missing from /etc/kubernetes/manifests/.\"* ]] || { echo \"Wrong failure text: $out\" >&2; exit 1; }; }"
+      ],
       "expect_output": [
         "pod/kube-scheduler-",
         "pod/drill-pod condition met",
@@ -126,11 +238,28 @@
       ]
     },
     {
-      "n": 7,
-      "heading": "Task 5: Remove the Controller Manager and Restore It",
-      "line": 1010,
+      "n": 14,
+      "heading": "Task 4: Break and Recover the Scheduler",
+      "line": 1109,
       "lang": "bash",
-      "sha256": "73cf2e4de88dfa0660e304e7c098153495688a6037bfe04eb21eb8000c8bf729",
+      "sha256": "c8c166665fa9872327c5f3dae2781bd970942005cdabdb1c9f50bdd3c7d62ae1",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS: Task 4 verified (kube-scheduler restored, drill-pod Running on"
+      ],
+      "verify": [
+        "(\n  trap 'cplab_node rm -f /etc/kubernetes/cplab-backup/kube-scheduler.yaml >/dev/null 2>&1 || true' EXIT\n  cplab_node cp /etc/kubernetes/manifests/kube-scheduler.yaml /etc/kubernetes/cplab-backup/kube-scheduler.yaml &&\n  out=$({ cplab_guard &&\n(\n  cplab_node test -f /etc/kubernetes/manifests/kube-scheduler.yaml || { echo \"FAIL: kube-scheduler.yaml is missing from /etc/kubernetes/manifests/.\" >&2; exit 1; }\n  sched_id=$(cplab_node crictl ps --name kube-scheduler -q) || exit 1\n  [[ -n $sched_id ]] || { echo \"FAIL: kube-scheduler container is not running.\" >&2; exit 1; }\n  backup=$(cplab_node ls -A /etc/kubernetes/cplab-backup/) || exit 1\n  [[ -z $backup ]] || { echo \"FAIL: /etc/kubernetes/cplab-backup/ is not empty: $backup\" >&2; exit 1; }\n  sched_ready=$(cplab -n kube-system get pod \"kube-scheduler-$CPLAB_NODE\" -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}' 2>/dev/null || true)\n  [[ $sched_ready == True ]] || { echo \"FAIL: kube-scheduler-$CPLAB_NODE Ready='$sched_ready' expected 'True'.\" >&2; exit 1; }\n  new_holder=$(cplab -n kube-system get lease kube-scheduler -o jsonpath='{.spec.holderIdentity}' 2>/dev/null || true)\n  [[ -n $new_holder ]] || { echo \"FAIL: kube-scheduler Lease has no holderIdentity.\" >&2; exit 1; }\n  if [[ -f \"$CPLAB_DIR/answers/task2.env\" ]]; then\n    unset SCHEDULER_HOLDER\n    # shellcheck disable=SC1091\n    source \"$CPLAB_DIR/answers/task2.env\"\n    [[ -z ${SCHEDULER_HOLDER:-} || $new_holder != \"$SCHEDULER_HOLDER\" ]] || {\n      echo \"FAIL: kube-scheduler Lease holderIdentity did not change from Task 2 ('$SCHEDULER_HOLDER').\" >&2\n      exit 1\n    }\n  fi\n  phase=$(cplab -n cplab-work get pod drill-pod -o jsonpath='{.status.phase}' 2>/dev/null || true)\n  node=$(cplab -n cplab-work get pod drill-pod -o jsonpath='{.spec.nodeName}' 2>/dev/null || true)\n  [[ $phase == Running && $node == \"$CPLAB_NODE\" ]] || { echo \"FAIL: drill-pod expected Running on $CPLAB_NODE (got phase='$phase', node='$node').\" >&2; exit 1; }\n  echo \"PASS: Task 4 verified (kube-scheduler restored, drill-pod Running on $node, holder=$new_holder).\"\n); } 2>&1) && { echo 'UNEXPECTED PASS with leftover backup file' >&2; exit 1; } || { [[ $out == *\"FAIL: /etc/kubernetes/cplab-backup/ is not empty: kube-scheduler.yaml\"* ]] || { echo \"Wrong failure text: $out\" >&2; exit 1; }; }\n)",
+        "(\n  tmp=$(mktemp -d)\n  trap 'rm -rf \"$tmp\"' EXIT\n  ln -s \"$CPLAB_DIR/kubeconfig\" \"$tmp/kubeconfig\" &&\n  ln -s \"$CPLAB_DIR/cache\" \"$tmp/cache\" &&\n  ln -s \"$CPLAB_DIR/docker-id\" \"$tmp/docker-id\" &&\n  mkdir -p \"$tmp/answers\" &&\n  live_holder=$(cplab -n kube-system get lease kube-scheduler -o jsonpath='{.spec.holderIdentity}') &&\n  printf 'SCHEDULER_HOLDER=%s\\n' \"$live_holder\" > \"$tmp/answers/task2.env\" &&\n  out=$({ CPLAB_DIR=\"$tmp\"; cplab_guard &&\n(\n  cplab_node test -f /etc/kubernetes/manifests/kube-scheduler.yaml || { echo \"FAIL: kube-scheduler.yaml is missing from /etc/kubernetes/manifests/.\" >&2; exit 1; }\n  sched_id=$(cplab_node crictl ps --name kube-scheduler -q) || exit 1\n  [[ -n $sched_id ]] || { echo \"FAIL: kube-scheduler container is not running.\" >&2; exit 1; }\n  backup=$(cplab_node ls -A /etc/kubernetes/cplab-backup/) || exit 1\n  [[ -z $backup ]] || { echo \"FAIL: /etc/kubernetes/cplab-backup/ is not empty: $backup\" >&2; exit 1; }\n  sched_ready=$(cplab -n kube-system get pod \"kube-scheduler-$CPLAB_NODE\" -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}' 2>/dev/null || true)\n  [[ $sched_ready == True ]] || { echo \"FAIL: kube-scheduler-$CPLAB_NODE Ready='$sched_ready' expected 'True'.\" >&2; exit 1; }\n  new_holder=$(cplab -n kube-system get lease kube-scheduler -o jsonpath='{.spec.holderIdentity}' 2>/dev/null || true)\n  [[ -n $new_holder ]] || { echo \"FAIL: kube-scheduler Lease has no holderIdentity.\" >&2; exit 1; }\n  if [[ -f \"$CPLAB_DIR/answers/task2.env\" ]]; then\n    unset SCHEDULER_HOLDER\n    # shellcheck disable=SC1091\n    source \"$CPLAB_DIR/answers/task2.env\"\n    [[ -z ${SCHEDULER_HOLDER:-} || $new_holder != \"$SCHEDULER_HOLDER\" ]] || {\n      echo \"FAIL: kube-scheduler Lease holderIdentity did not change from Task 2 ('$SCHEDULER_HOLDER').\" >&2\n      exit 1\n    }\n  fi\n  phase=$(cplab -n cplab-work get pod drill-pod -o jsonpath='{.status.phase}' 2>/dev/null || true)\n  node=$(cplab -n cplab-work get pod drill-pod -o jsonpath='{.spec.nodeName}' 2>/dev/null || true)\n  [[ $phase == Running && $node == \"$CPLAB_NODE\" ]] || { echo \"FAIL: drill-pod expected Running on $CPLAB_NODE (got phase='$phase', node='$node').\" >&2; exit 1; }\n  echo \"PASS: Task 4 verified (kube-scheduler restored, drill-pod Running on $node, holder=$new_holder).\"\n); } 2>&1) && { echo 'UNEXPECTED PASS with unchanged scheduler Lease holder' >&2; exit 1; } || { [[ $out == *\"FAIL: kube-scheduler Lease holderIdentity did not change from Task 2\"* ]] || { echo \"Wrong failure text: $out\" >&2; exit 1; }; }\n)",
+        "out=$({ cplab_guard &&\n( ! cplab -n cplab-work get pod drill-pod >/dev/null 2>&1 || { echo \"drill-pod already exists in cplab-work; delete it before re-running Task 4 Break.\" >&2; exit 1; } ) &&\ncplab_node mkdir -p /etc/kubernetes/cplab-backup &&\ncplab_node mv /etc/kubernetes/manifests/kube-scheduler.yaml /etc/kubernetes/cplab-backup/ &&\ncplab_wait_static_pod absent kube-scheduler 60 &&\ncplab_node crictl ps --name kube-scheduler &&\ncplab -n kube-system get pods -l component=kube-scheduler &&\ncplab -n cplab-work run drill-pod --image=nginx:1.30 &&\ncplab -n cplab-work get pod drill-pod -o wide &&\ncplab -n cplab-work get events --field-selector involvedObject.name=drill-pod; } 2>&1) && { echo 'UNEXPECTED PASS re-running Task 4 Break' >&2; exit 1; } || { [[ $out == *'drill-pod already exists'* ]] && cplab_node test -f /etc/kubernetes/manifests/kube-scheduler.yaml || { echo \"Task 4 Break retry failed or moved manifest: $out\" >&2; exit 1; }; }"
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Task 5: Break and Recover the Controller Manager",
+      "line": 1143,
+      "lang": "bash",
+      "sha256": "0efe0354bb09420bfc1aa40c7626542eef8a5b27503ceb7a1f39fa9ce8b265cb",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -144,44 +273,123 @@
       ]
     },
     {
-      "n": 8,
-      "heading": "Task 5: Remove the Controller Manager and Restore It",
-      "line": 1025,
+      "n": 16,
+      "heading": "Task 5: Break and Recover the Controller Manager",
+      "line": 1160,
+      "lang": "text",
+      "sha256": "70b930afed82a096a7ce212e07bf77e72a403c35a42769fc51a627261004ffb9",
+      "run": "skip",
+      "reason": "Representative Task 5 break stdout captured from hosted kind run 53241892458; not a command block."
+    },
+    {
+      "n": 17,
+      "heading": "Task 5: Break and Recover the Controller Manager",
+      "line": 1180,
       "lang": "bash",
-      "sha256": "21e0e4dd34bfe172190bf1f676c6c6bb20e6f9e8e81621dd33cdedd7f1ffc5b5",
+      "sha256": "538856de116da0c8b6cacddc210d704dda6042b77f98fe713825bc4c3d5aee1b",
       "statements": 1,
       "run": "required",
+      "preconditions": [
+        "! cplab_node test -f /etc/kubernetes/manifests/kube-controller-manager.yaml && test -z \"$(cplab -n cplab-work get replicaset -l app=drill-deploy -o name 2>/dev/null)\"",
+        "out=$({ cplab_guard &&\n(\n  set -o pipefail\n  cplab_node test -f /etc/kubernetes/manifests/kube-controller-manager.yaml || { echo \"FAIL: kube-controller-manager.yaml is missing from /etc/kubernetes/manifests/.\" >&2; exit 1; }\n  cm_id=$(cplab_node crictl ps --name kube-controller-manager -q) || exit 1\n  [[ -n $cm_id ]] || { echo \"FAIL: kube-controller-manager container is not running.\" >&2; exit 1; }\n  cm_ready=$(cplab -n kube-system get pod \"kube-controller-manager-$CPLAB_NODE\" -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}' 2>/dev/null || true)\n  [[ $cm_ready == True ]] || { echo \"FAIL: kube-controller-manager-$CPLAB_NODE Ready='$cm_ready' expected 'True'.\" >&2; exit 1; }\n  backup=$(cplab_node ls -A /etc/kubernetes/cplab-backup/) || exit 1\n  [[ -z $backup ]] || { echo \"FAIL: /etc/kubernetes/cplab-backup/ is not empty: $backup\" >&2; exit 1; }\n  dep=$(cplab -n cplab-work get deployment drill-deploy -o json 2>/dev/null) || { echo \"FAIL: deployment/drill-deploy not found in cplab-work.\" >&2; exit 1; }\n  jq -e '\n    (.metadata.generation // 0) > 0 and\n    (.status.observedGeneration // 0) == .metadata.generation and\n    (.spec.replicas // 0) == 2 and\n    (.status.replicas // 0) == 2 and\n    (.status.updatedReplicas // 0) == 2 and\n    (.status.readyReplicas // 0) == 2 and\n    (.status.availableReplicas // 0) == 2 and\n    all(.status.conditions[]?; .type != \"Progressing\" or .reason != \"ProgressDeadlineExceeded\")\n  ' <<<\"$dep\" >/dev/null || { echo \"FAIL: drill-deploy current revision has not rolled out to 2/2 updated and ready replicas.\" >&2; exit 1; }\n  echo \"PASS: Task 5 verified (kube-controller-manager restored, drill-deploy 2/2 updated and ready).\"\n); } 2>&1) && { echo 'UNEXPECTED PASS in broken/unsolved state' >&2; exit 1; } || { [[ $out == *\"FAIL: kube-controller-manager.yaml is missing from /etc/kubernetes/manifests/.\"* ]] || { echo \"Wrong failure text: $out\" >&2; exit 1; }; }"
+      ],
       "expect_output": [
         "condition met",
-        "successfully rolled out"
+        "deployment \"drill-deploy\" successfully rolled out"
       ],
       "verify": [
         "test -n \"$(cplab_node crictl ps --name kube-controller-manager -q)\" && test -z \"$(cplab_node ls -A /etc/kubernetes/cplab-backup/)\" && test \"$(cplab -n cplab-work get deployment drill-deploy -o jsonpath='{.status.readyReplicas}')\" = 2"
       ]
     },
     {
-      "n": 9,
-      "heading": "Task 6: Restart the kubelet and See What Stays",
-      "line": 1047,
+      "n": 18,
+      "heading": "Task 5: Break and Recover the Controller Manager",
+      "line": 1196,
       "lang": "bash",
-      "sha256": "4a5e977bc6cbbdb4b8dfe9013c4846f9d2a9a26c3b036f036554df429e3e894b",
-      "statements": 5,
+      "sha256": "955feae21ac66bff24dc2ae81b32b49fd0668f635a7a31328c214804a2a0b493",
+      "statements": 1,
       "run": "required",
       "expect_output": [
-        "condition met",
-        "before=",
-        "after="
+        "PASS: Task 5 verified (kube-controller-manager restored, drill-deploy 2/2 updated and ready)."
       ],
       "verify": [
-        "test -n \"$cplab_before\" && test \"$cplab_before\" = \"$cplab_after\""
+        "out=$({ cplab_guard &&\n( ! cplab -n cplab-work get deployment drill-deploy >/dev/null 2>&1 || { echo \"drill-deploy already exists in cplab-work; delete it before re-running Task 5 Break.\" >&2; exit 1; } ) &&\ncplab_node mkdir -p /etc/kubernetes/cplab-backup &&\ncplab_node mv /etc/kubernetes/manifests/kube-controller-manager.yaml /etc/kubernetes/cplab-backup/ &&\ncplab_wait_static_pod absent kube-controller-manager 60 &&\ncplab_node crictl ps --name kube-controller-manager &&\ncplab -n kube-system get pods -l component=kube-controller-manager &&\ncplab -n cplab-work create deployment drill-deploy --image=nginx:1.30 --replicas=2 &&\ncplab -n cplab-work get deployment drill-deploy &&\ncplab -n cplab-work get replicasets,pods -l app=drill-deploy; } 2>&1) && { echo 'UNEXPECTED PASS re-running Task 5 Break' >&2; exit 1; } || { [[ $out == *'drill-deploy already exists'* ]] && cplab_node test -f /etc/kubernetes/manifests/kube-controller-manager.yaml || { echo \"Task 5 Break retry failed or moved manifest: $out\" >&2; exit 1; }; }",
+        "(\n  trap 'cplab -n cplab-work rollout undo deployment/drill-deploy >/dev/null 2>&1 && cplab -n cplab-work rollout status deployment/drill-deploy --timeout=180s >/dev/null 2>&1 || true' EXIT\n  cplab -n cplab-work set image deployment/drill-deploy nginx=nginx:does-not-exist-cplab >/dev/null &&\n  seen=0\n  for _i in $(seq 1 30); do\n    if cplab -n cplab-work get deployment drill-deploy -o json | jq -e '(.status.observedGeneration // 0) == .metadata.generation and (.status.readyReplicas // 0) == 2 and (.status.replicas // 0) > 2' >/dev/null; then\n      seen=1; break\n    fi\n    sleep 1\n  done\n  [[ $seen == 1 ]] || { echo \"Could not observe stalled drill-deploy revision with 2 old ready replicas\" >&2; exit 1; }\n  out=$({ cplab_guard &&\n(\n  set -o pipefail\n  cplab_node test -f /etc/kubernetes/manifests/kube-controller-manager.yaml || { echo \"FAIL: kube-controller-manager.yaml is missing from /etc/kubernetes/manifests/.\" >&2; exit 1; }\n  cm_id=$(cplab_node crictl ps --name kube-controller-manager -q) || exit 1\n  [[ -n $cm_id ]] || { echo \"FAIL: kube-controller-manager container is not running.\" >&2; exit 1; }\n  cm_ready=$(cplab -n kube-system get pod \"kube-controller-manager-$CPLAB_NODE\" -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}' 2>/dev/null || true)\n  [[ $cm_ready == True ]] || { echo \"FAIL: kube-controller-manager-$CPLAB_NODE Ready='$cm_ready' expected 'True'.\" >&2; exit 1; }\n  backup=$(cplab_node ls -A /etc/kubernetes/cplab-backup/) || exit 1\n  [[ -z $backup ]] || { echo \"FAIL: /etc/kubernetes/cplab-backup/ is not empty: $backup\" >&2; exit 1; }\n  dep=$(cplab -n cplab-work get deployment drill-deploy -o json 2>/dev/null) || { echo \"FAIL: deployment/drill-deploy not found in cplab-work.\" >&2; exit 1; }\n  jq -e '\n    (.metadata.generation // 0) > 0 and\n    (.status.observedGeneration // 0) == .metadata.generation and\n    (.spec.replicas // 0) == 2 and\n    (.status.replicas // 0) == 2 and\n    (.status.updatedReplicas // 0) == 2 and\n    (.status.readyReplicas // 0) == 2 and\n    (.status.availableReplicas // 0) == 2 and\n    all(.status.conditions[]?; .type != \"Progressing\" or .reason != \"ProgressDeadlineExceeded\")\n  ' <<<\"$dep\" >/dev/null || { echo \"FAIL: drill-deploy current revision has not rolled out to 2/2 updated and ready replicas.\" >&2; exit 1; }\n  echo \"PASS: Task 5 verified (kube-controller-manager restored, drill-deploy 2/2 updated and ready).\"\n); } 2>&1) && { echo 'UNEXPECTED PASS on stalled drill-deploy revision' >&2; exit 1; } || { [[ $out == *\"FAIL: drill-deploy current revision has not rolled out to 2/2 updated and ready replicas.\"* ]] || { echo \"Wrong drill-deploy stalled-rollout text: $out\" >&2; exit 1; }; }\n)"
       ]
     },
     {
-      "n": 10,
-      "heading": "Task 7: Diagnose an Unannounced Break",
-      "line": 1074,
+      "n": 19,
+      "heading": "Task 6: Contrast Restarting kubelet with Restarting a Static Pod",
+      "line": 1228,
       "lang": "bash",
-      "sha256": "9fe91e3c2f783385a3c697f65157db6fbc50285b3812c1bd43e95a472d094827",
+      "sha256": "b3cca8f1bc98242de292aee1c9ed002e7ca55a928a4942b67ab78e58eb8ff678",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "test ! -f \"$CPLAB_DIR/answers/task6-before.env\""
+      ],
+      "expect_output": [
+        "Recorded baseline IDs: apiserver="
+      ],
+      "verify": [
+        "test -s \"$CPLAB_DIR/answers/task6-before.env\""
+      ]
+    },
+    {
+      "n": 20,
+      "heading": "Task 6: Contrast Restarting kubelet with Restarting a Static Pod",
+      "line": 1255,
+      "lang": "bash",
+      "sha256": "ec7054401a7ddca0af008e141777dd08f5011006cc67019f2c9ba7d2f04f6e2a",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "test ! -f \"$CPLAB_DIR/answers/task6.env\"",
+        "out=$({ cplab_guard &&\n(\n  [[ -f \"$CPLAB_DIR/answers/task6-before.env\" ]] || { echo \"FAIL: $CPLAB_DIR/answers/task6-before.env not found; run the Task 6 baseline checkpoint first.\" >&2; exit 1; }\n  [[ -f \"$CPLAB_DIR/answers/task6.env\" ]] || { echo \"FAIL: $CPLAB_DIR/answers/task6.env not found.\" >&2; exit 1; }\n  unset EXPECTED_API_BEFORE EXPECTED_SCHED_BEFORE API_BEFORE API_AFTER SCHED_BEFORE SCHED_AFTER\n  # shellcheck disable=SC1091\n  source \"$CPLAB_DIR/answers/task6-before.env\"\n  # shellcheck disable=SC1091\n  source \"$CPLAB_DIR/answers/task6.env\"\n  live_api=$(cplab_node crictl ps --name kube-apiserver -q) || exit 1\n  live_sched=$(cplab_node crictl ps --name kube-scheduler -q) || exit 1\n  [[ -n ${EXPECTED_API_BEFORE:-} && -n ${EXPECTED_SCHED_BEFORE:-} ]] || { echo \"FAIL: baseline IDs missing from task6-before.env.\" >&2; exit 1; }\n  [[ -n ${API_BEFORE:-} && $API_BEFORE == \"$EXPECTED_API_BEFORE\" && $API_BEFORE == \"${API_AFTER:-}\" && $API_AFTER == \"$live_api\" ]] || {\n    echo \"FAIL: kube-apiserver ID must match the baseline and stay unchanged (before='${API_BEFORE:-}', after='${API_AFTER:-}', baseline='$EXPECTED_API_BEFORE', live='$live_api').\" >&2\n    exit 1\n  }\n  [[ -n ${SCHED_BEFORE:-} && $SCHED_BEFORE == \"$EXPECTED_SCHED_BEFORE\" && -n ${SCHED_AFTER:-} && $SCHED_BEFORE != \"$SCHED_AFTER\" && $SCHED_AFTER == \"$live_sched\" ]] || {\n    echo \"FAIL: kube-scheduler ID must match the pre-restart baseline and change to the live container (before='${SCHED_BEFORE:-}', after='${SCHED_AFTER:-}', baseline='$EXPECTED_SCHED_BEFORE', live='$live_sched').\" >&2\n    exit 1\n  }\n  echo \"PASS: Task 6 verified (apiserver kept $live_api; scheduler changed from $SCHED_BEFORE to $live_sched).\"\n); } 2>&1) && { echo 'UNEXPECTED PASS before Task 6 Solution' >&2; exit 1; } || { [[ $out == *\"FAIL: $CPLAB_DIR/answers/task6.env not found.\"* ]] || { echo \"Wrong pre-Task-6 failure text: $out\" >&2; exit 1; }; }"
+      ],
+      "expect_output": [
+        "condition met",
+        "kube-apiserver before=",
+        "kube-scheduler before=",
+        "pod/recovery-test condition met",
+        "deleted"
+      ],
+      "verify": [
+        "test -n \"$cplab_api_before\" && test \"$cplab_api_before\" = \"$cplab_api_after\" && test -n \"$cplab_sched_before\" && test -n \"$cplab_sched_after\" && test \"$cplab_sched_before\" != \"$cplab_sched_after\""
+      ]
+    },
+    {
+      "n": 21,
+      "heading": "Task 6: Contrast Restarting kubelet with Restarting a Static Pod",
+      "line": 1284,
+      "lang": "text",
+      "sha256": "6b5c496be74279f4cd8ac3040d339a48692de3bb0fc59f4f1214b989f4edde6d",
+      "run": "skip",
+      "reason": "Representative Task 6 container-ID comparison captured from hosted kind run 53241892458; not a command block."
+    },
+    {
+      "n": 22,
+      "heading": "Task 6: Contrast Restarting kubelet with Restarting a Static Pod",
+      "line": 1293,
+      "lang": "bash",
+      "sha256": "85e4c31034384ce0f9e5dd3cd14853796cdfeef5407bde0ecbd5851e09305af1",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS: Task 6 verified (apiserver kept"
+      ],
+      "verify": [
+        "(\n  tmp=$(mktemp -d)\n  trap 'rm -rf \"$tmp\"' EXIT\n  ln -s \"$CPLAB_DIR/kubeconfig\" \"$tmp/kubeconfig\" &&\n  ln -s \"$CPLAB_DIR/cache\" \"$tmp/cache\" &&\n  ln -s \"$CPLAB_DIR/docker-id\" \"$tmp/docker-id\" &&\n  mkdir -p \"$tmp/answers\" &&\n  cp \"$CPLAB_DIR/answers/task6-before.env\" \"$tmp/answers/task6-before.env\" &&\n  printf 'API_BEFORE=wrong\\nAPI_AFTER=wrong\\nSCHED_BEFORE=same\\nSCHED_AFTER=same\\n' > \"$tmp/answers/task6.env\" &&\n  out=$({ CPLAB_DIR=\"$tmp\"; cplab_guard &&\n(\n  [[ -f \"$CPLAB_DIR/answers/task6-before.env\" ]] || { echo \"FAIL: $CPLAB_DIR/answers/task6-before.env not found; run the Task 6 baseline checkpoint first.\" >&2; exit 1; }\n  [[ -f \"$CPLAB_DIR/answers/task6.env\" ]] || { echo \"FAIL: $CPLAB_DIR/answers/task6.env not found.\" >&2; exit 1; }\n  unset EXPECTED_API_BEFORE EXPECTED_SCHED_BEFORE API_BEFORE API_AFTER SCHED_BEFORE SCHED_AFTER\n  # shellcheck disable=SC1091\n  source \"$CPLAB_DIR/answers/task6-before.env\"\n  # shellcheck disable=SC1091\n  source \"$CPLAB_DIR/answers/task6.env\"\n  live_api=$(cplab_node crictl ps --name kube-apiserver -q) || exit 1\n  live_sched=$(cplab_node crictl ps --name kube-scheduler -q) || exit 1\n  [[ -n ${EXPECTED_API_BEFORE:-} && -n ${EXPECTED_SCHED_BEFORE:-} ]] || { echo \"FAIL: baseline IDs missing from task6-before.env.\" >&2; exit 1; }\n  [[ -n ${API_BEFORE:-} && $API_BEFORE == \"$EXPECTED_API_BEFORE\" && $API_BEFORE == \"${API_AFTER:-}\" && $API_AFTER == \"$live_api\" ]] || {\n    echo \"FAIL: kube-apiserver ID must match the baseline and stay unchanged (before='${API_BEFORE:-}', after='${API_AFTER:-}', baseline='$EXPECTED_API_BEFORE', live='$live_api').\" >&2\n    exit 1\n  }\n  [[ -n ${SCHED_BEFORE:-} && $SCHED_BEFORE == \"$EXPECTED_SCHED_BEFORE\" && -n ${SCHED_AFTER:-} && $SCHED_BEFORE != \"$SCHED_AFTER\" && $SCHED_AFTER == \"$live_sched\" ]] || {\n    echo \"FAIL: kube-scheduler ID must match the pre-restart baseline and change to the live container (before='${SCHED_BEFORE:-}', after='${SCHED_AFTER:-}', baseline='$EXPECTED_SCHED_BEFORE', live='$live_sched').\" >&2\n    exit 1\n  }\n  echo \"PASS: Task 6 verified (apiserver kept $live_api; scheduler changed from $SCHED_BEFORE to $live_sched).\"\n); } 2>&1) && { echo 'UNEXPECTED PASS on wrong API_BEFORE' >&2; exit 1; } || { [[ $out == *\"FAIL: kube-apiserver ID must match the baseline and stay unchanged\"* ]] || { echo \"Wrong API failure text: $out\" >&2; exit 1; }; }\n)",
+        "(\n  tmp=$(mktemp -d)\n  trap 'rm -rf \"$tmp\"' EXIT\n  ln -s \"$CPLAB_DIR/kubeconfig\" \"$tmp/kubeconfig\" &&\n  ln -s \"$CPLAB_DIR/cache\" \"$tmp/cache\" &&\n  ln -s \"$CPLAB_DIR/docker-id\" \"$tmp/docker-id\" &&\n  mkdir -p \"$tmp/answers\" &&\n  cp \"$CPLAB_DIR/answers/task6-before.env\" \"$tmp/answers/task6-before.env\" &&\n  live_api=$(cplab_node crictl ps --name kube-apiserver -q) &&\n  live_sched=$(cplab_node crictl ps --name kube-scheduler -q) &&\n  printf 'API_BEFORE=%s\\nAPI_AFTER=%s\\nSCHED_BEFORE=%s\\nSCHED_AFTER=%s\\n' \"$live_api\" \"$live_api\" \"$live_api\" \"$live_sched\" > \"$tmp/answers/task6.env\" &&\n  out=$({ CPLAB_DIR=\"$tmp\"; cplab_guard &&\n(\n  [[ -f \"$CPLAB_DIR/answers/task6-before.env\" ]] || { echo \"FAIL: $CPLAB_DIR/answers/task6-before.env not found; run the Task 6 baseline checkpoint first.\" >&2; exit 1; }\n  [[ -f \"$CPLAB_DIR/answers/task6.env\" ]] || { echo \"FAIL: $CPLAB_DIR/answers/task6.env not found.\" >&2; exit 1; }\n  unset EXPECTED_API_BEFORE EXPECTED_SCHED_BEFORE API_BEFORE API_AFTER SCHED_BEFORE SCHED_AFTER\n  # shellcheck disable=SC1091\n  source \"$CPLAB_DIR/answers/task6-before.env\"\n  # shellcheck disable=SC1091\n  source \"$CPLAB_DIR/answers/task6.env\"\n  live_api=$(cplab_node crictl ps --name kube-apiserver -q) || exit 1\n  live_sched=$(cplab_node crictl ps --name kube-scheduler -q) || exit 1\n  [[ -n ${EXPECTED_API_BEFORE:-} && -n ${EXPECTED_SCHED_BEFORE:-} ]] || { echo \"FAIL: baseline IDs missing from task6-before.env.\" >&2; exit 1; }\n  [[ -n ${API_BEFORE:-} && $API_BEFORE == \"$EXPECTED_API_BEFORE\" && $API_BEFORE == \"${API_AFTER:-}\" && $API_AFTER == \"$live_api\" ]] || {\n    echo \"FAIL: kube-apiserver ID must match the baseline and stay unchanged (before='${API_BEFORE:-}', after='${API_AFTER:-}', baseline='$EXPECTED_API_BEFORE', live='$live_api').\" >&2\n    exit 1\n  }\n  [[ -n ${SCHED_BEFORE:-} && $SCHED_BEFORE == \"$EXPECTED_SCHED_BEFORE\" && -n ${SCHED_AFTER:-} && $SCHED_BEFORE != \"$SCHED_AFTER\" && $SCHED_AFTER == \"$live_sched\" ]] || {\n    echo \"FAIL: kube-scheduler ID must match the pre-restart baseline and change to the live container (before='${SCHED_BEFORE:-}', after='${SCHED_AFTER:-}', baseline='$EXPECTED_SCHED_BEFORE', live='$live_sched').\" >&2\n    exit 1\n  }\n  echo \"PASS: Task 6 verified (apiserver kept $live_api; scheduler changed from $SCHED_BEFORE to $live_sched).\"\n); } 2>&1) && { echo 'UNEXPECTED PASS with pasted API ID as SCHED_BEFORE' >&2; exit 1; } || { [[ $out == *\"FAIL: kube-scheduler ID must match the pre-restart baseline and change to the live container\"* ]] || { echo \"Wrong SCHED_BEFORE failure text: $out\" >&2; exit 1; }; }\n)",
+        "(\n  tmp=$(mktemp -d)\n  trap 'rm -rf \"$tmp\"' EXIT\n  ln -s \"$CPLAB_DIR/kubeconfig\" \"$tmp/kubeconfig\" &&\n  ln -s \"$CPLAB_DIR/cache\" \"$tmp/cache\" &&\n  ln -s \"$CPLAB_DIR/docker-id\" \"$tmp/docker-id\" &&\n  mkdir -p \"$tmp/answers\" &&\n  cp \"$CPLAB_DIR/answers/task6.env\" \"$tmp/answers/task6.env\" &&\n  out=$({ CPLAB_DIR=\"$tmp\"; cplab_guard &&\n(\n  [[ -f \"$CPLAB_DIR/answers/task6-before.env\" ]] || { echo \"FAIL: $CPLAB_DIR/answers/task6-before.env not found; run the Task 6 baseline checkpoint first.\" >&2; exit 1; }\n  [[ -f \"$CPLAB_DIR/answers/task6.env\" ]] || { echo \"FAIL: $CPLAB_DIR/answers/task6.env not found.\" >&2; exit 1; }\n  unset EXPECTED_API_BEFORE EXPECTED_SCHED_BEFORE API_BEFORE API_AFTER SCHED_BEFORE SCHED_AFTER\n  # shellcheck disable=SC1091\n  source \"$CPLAB_DIR/answers/task6-before.env\"\n  # shellcheck disable=SC1091\n  source \"$CPLAB_DIR/answers/task6.env\"\n  live_api=$(cplab_node crictl ps --name kube-apiserver -q) || exit 1\n  live_sched=$(cplab_node crictl ps --name kube-scheduler -q) || exit 1\n  [[ -n ${EXPECTED_API_BEFORE:-} && -n ${EXPECTED_SCHED_BEFORE:-} ]] || { echo \"FAIL: baseline IDs missing from task6-before.env.\" >&2; exit 1; }\n  [[ -n ${API_BEFORE:-} && $API_BEFORE == \"$EXPECTED_API_BEFORE\" && $API_BEFORE == \"${API_AFTER:-}\" && $API_AFTER == \"$live_api\" ]] || {\n    echo \"FAIL: kube-apiserver ID must match the baseline and stay unchanged (before='${API_BEFORE:-}', after='${API_AFTER:-}', baseline='$EXPECTED_API_BEFORE', live='$live_api').\" >&2\n    exit 1\n  }\n  [[ -n ${SCHED_BEFORE:-} && $SCHED_BEFORE == \"$EXPECTED_SCHED_BEFORE\" && -n ${SCHED_AFTER:-} && $SCHED_BEFORE != \"$SCHED_AFTER\" && $SCHED_AFTER == \"$live_sched\" ]] || {\n    echo \"FAIL: kube-scheduler ID must match the pre-restart baseline and change to the live container (before='${SCHED_BEFORE:-}', after='${SCHED_AFTER:-}', baseline='$EXPECTED_SCHED_BEFORE', live='$live_sched').\" >&2\n    exit 1\n  }\n  echo \"PASS: Task 6 verified (apiserver kept $live_api; scheduler changed from $SCHED_BEFORE to $live_sched).\"\n); } 2>&1) && { echo 'UNEXPECTED PASS without task6-before.env' >&2; exit 1; } || { [[ $out == *\"FAIL: $tmp/answers/task6-before.env not found\"* ]] || { echo \"Wrong missing-baseline text: $out\" >&2; exit 1; }; }\n)"
+      ]
+    },
+    {
+      "n": 23,
+      "heading": "Task 7: Diagnose and Repair an Unannounced Break",
+      "line": 1324,
+      "lang": "bash",
+      "sha256": "189796e4a67c985a0f31bf2c0c50b9970df394facb897ccdea8b41c5f5f49e4a",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -189,140 +397,51 @@
       ],
       "verify": [
         "ok=0; for _try in $(seq 1 30); do files=$(cplab_node ls -A /etc/kubernetes/cplab-backup/) && { test \"$files\" = kube-scheduler.yaml || test \"$files\" = kube-controller-manager.yaml; } && sched=$(cplab_node crictl ps --name kube-scheduler -q) && ctrl=$(cplab_node crictl ps --name kube-controller-manager -q) && s_api=$(cplab -n kube-system get pods -l component=kube-scheduler 2>&1 || true) && c_api=$(cplab -n kube-system get pods -l component=kube-controller-manager 2>&1 || true) && { if test \"$files\" = kube-scheduler.yaml; then test -z \"$sched\" && test -n \"$ctrl\" && [[ $s_api == *\"No resources found in kube-system namespace.\"* ]] && [[ $c_api != *\"No resources found in kube-system namespace.\"* ]]; else test -n \"$sched\" && test -z \"$ctrl\" && [[ $c_api == *\"No resources found in kube-system namespace.\"* ]] && [[ $s_api != *\"No resources found in kube-system namespace.\"* ]]; fi; } && ok=1 && break; sleep 2; done; test \"$ok\" = 1 || { echo \"verify 1: moved component container or mirror Pod still present after 30 tries\" >&2; exit 1; }",
-        "files=$(cplab_node ls -A /etc/kubernetes/cplab-backup/) && if test \"$files\" = kube-scheduler.yaml; then test -n \"$(cplab -n cplab-work get replicaset -l app=drill-mystery -o name)\" && cplab -n cplab-work get pods -l app=drill-mystery -o json | jq -e '(.items | length) >= 1 and all(.items[]; .status.phase == \"Pending\" and ((.spec.nodeName // \"\") == \"\"))'; else test -z \"$(cplab -n cplab-work get replicaset -l app=drill-mystery -o name 2>/dev/null)\"; fi"
+        "files=$(cplab_node ls -A /etc/kubernetes/cplab-backup/) && if test \"$files\" = kube-scheduler.yaml; then test -n \"$(cplab -n cplab-work get replicaset -l app=drill-mystery -o name)\" && cplab -n cplab-work get pods -l app=drill-mystery -o json | jq -e '(.items | length) >= 1 and all(.items[]; .status.phase == \"Pending\" and ((.spec.nodeName // \"\") == \"\"))'; else test -z \"$(cplab -n cplab-work get replicaset -l app=drill-mystery -o name 2>/dev/null)\"; fi",
+        "(\n  before=$(cplab_node ls -A /etc/kubernetes/cplab-backup/) &&\n  cplab_guard &&\n(\n  backup_state=$(cplab_node sh -c 'mkdir -p /etc/kubernetes/cplab-backup && find /etc/kubernetes/cplab-backup -mindepth 1 -maxdepth 1 -printf .') &&\n  if [[ -z $backup_state ]] && cplab -n cplab-work get deployment drill-mystery >/dev/null 2>&1; then\n    echo \"drill-mystery already exists in cplab-work; delete it before starting a new Task 7 Break.\" >&2\n    exit 1\n  fi\n  component=$(cplab_node sh -c '\n    manifests=/etc/kubernetes/manifests\n    backup=/etc/kubernetes/cplab-backup\n    mkdir -p \"$backup\" || exit 1\n    invalid_backup() {\n      printf \"Cannot confirm one Task 7 fault. Check the manifest and backup directories before retrying.\\n\" >&2\n      exit 1\n    }\n    scheduler=kube-scheduler.yaml controller=kube-controller-manager.yaml\n    entries=$(find \"$backup\" -mindepth 1 -maxdepth 1 -printf .) || exit 1\n    if test -z \"$entries\"; then\n      test -f \"$manifests/$scheduler\" && test -f \"$manifests/$controller\" || invalid_backup\n      f=$(shuf -n1 -e \"$scheduler\" \"$controller\") && mv \"${manifests:?run inside cplab_node}/${f:?}\" \"${backup:?}/\" || exit 1\n    else\n      test \"$entries\" = . || invalid_backup\n      if test -f \"$backup/$scheduler\"; then\n        f=$scheduler other=$controller\n      elif test -f \"$backup/$controller\"; then\n        f=$controller other=$scheduler\n      else\n        invalid_backup\n      fi\n      test ! -L \"$backup/$f\" && test ! -e \"$manifests/$f\" &&\n        test ! -L \"$manifests/$f\" && test -f \"$manifests/$other\" || invalid_backup\n    fi\n    printf \"%s\\n\" \"${f%.yaml}\"') &&\n  cplab_wait_static_pod absent \"$component\" 75 &&\n  (cplab -n cplab-work get deployment drill-mystery >/dev/null 2>&1 || cplab -n cplab-work create deployment drill-mystery --image=nginx:1.30 --replicas=2) &&\n  if [[ $component == kube-scheduler ]]; then\n    seen=0\n    for _i in $(seq 1 30); do\n      if [[ -n $(cplab -n cplab-work get rs -l app=drill-mystery -o name 2>/dev/null) ]] &&\n         cplab -n cplab-work get pods -l app=drill-mystery -o json 2>/dev/null | jq -e '(.items | length) >= 1 and any(.items[]; .status.phase == \"Pending\" and ((.spec.nodeName // \"\") == \"\"))' >/dev/null; then\n        seen=1; break\n      fi\n      sleep 1\n    done\n    [[ $seen == 1 ]] || { echo \"ReplicaSet or Pending Pods did not appear in time.\" >&2; exit 1; }\n  fi\n) &&\ncplab -n cplab-work get deployment drill-mystery &&\ncplab -n cplab-work get replicasets,pods -l app=drill-mystery -o wide &&\ncplab_node sh -c 'ls -A /etc/kubernetes/cplab-backup/ | wc -l' &&\n  after=$(cplab_node ls -A /etc/kubernetes/cplab-backup/) &&\n  [[ $before == \"$after\" ]]\n)"
       ]
     },
     {
-      "n": 11,
-      "heading": "Task 7: Diagnose an Unannounced Break",
-      "line": 1143,
+      "n": 24,
+      "heading": "Task 7: Diagnose and Repair an Unannounced Break",
+      "line": 1398,
       "lang": "bash",
-      "sha256": "2537b7289449dd3db32fe22ee36cd2de333239ccfec0fd3f3047ebae2c5de013",
+      "sha256": "79072753c9d280df47823a088c26c2203ae67515e42767ca18dbb67b203cf603",
       "statements": 1,
       "run": "required",
+      "preconditions": [
+        "test -n \"$(cplab_node ls -A /etc/kubernetes/cplab-backup/)\" && test \"$(cplab -n cplab-work get deployment drill-mystery -o jsonpath='{.status.readyReplicas}')\" != 2",
+        "out=$({ cplab_guard &&\n(\n  set -o pipefail\n  cplab_node test -f /etc/kubernetes/manifests/kube-scheduler.yaml || { echo \"FAIL: kube-scheduler.yaml is missing.\" >&2; exit 1; }\n  cplab_node test -f /etc/kubernetes/manifests/kube-controller-manager.yaml || { echo \"FAIL: kube-controller-manager.yaml is missing.\" >&2; exit 1; }\n  sched_id=$(cplab_node crictl ps --name kube-scheduler -q) || exit 1\n  [[ -n $sched_id ]] || { echo \"FAIL: kube-scheduler container is not running.\" >&2; exit 1; }\n  cm_id=$(cplab_node crictl ps --name kube-controller-manager -q) || exit 1\n  [[ -n $cm_id ]] || { echo \"FAIL: kube-controller-manager container is not running.\" >&2; exit 1; }\n  sched_ready=$(cplab -n kube-system get pod \"kube-scheduler-$CPLAB_NODE\" -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}' 2>/dev/null || true)\n  [[ $sched_ready == True ]] || { echo \"FAIL: kube-scheduler-$CPLAB_NODE Ready='$sched_ready' expected 'True'.\" >&2; exit 1; }\n  cm_ready=$(cplab -n kube-system get pod \"kube-controller-manager-$CPLAB_NODE\" -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}' 2>/dev/null || true)\n  [[ $cm_ready == True ]] || { echo \"FAIL: kube-controller-manager-$CPLAB_NODE Ready='$cm_ready' expected 'True'.\" >&2; exit 1; }\n  backup=$(cplab_node ls -A /etc/kubernetes/cplab-backup/) || exit 1\n  [[ -z $backup ]] || { echo \"FAIL: /etc/kubernetes/cplab-backup/ still holds: $backup\" >&2; exit 1; }\n  dep=$(cplab -n cplab-work get deployment drill-mystery -o json 2>/dev/null) || { echo \"FAIL: deployment/drill-mystery not found in cplab-work.\" >&2; exit 1; }\n  jq -e '\n    (.metadata.generation // 0) > 0 and\n    (.status.observedGeneration // 0) == .metadata.generation and\n    (.spec.replicas // 0) == 2 and\n    (.status.replicas // 0) == 2 and\n    (.status.updatedReplicas // 0) == 2 and\n    (.status.readyReplicas // 0) == 2 and\n    (.status.availableReplicas // 0) == 2 and\n    all(.status.conditions[]?; .type != \"Progressing\" or .reason != \"ProgressDeadlineExceeded\")\n  ' <<<\"$dep\" >/dev/null || { echo \"FAIL: drill-mystery current revision has not rolled out to 2/2 updated and ready replicas.\" >&2; exit 1; }\n  echo \"PASS: Task 7 verified (both control plane manifests restored, drill-mystery 2/2 updated and ready).\"\n); } 2>&1) && { echo 'UNEXPECTED PASS in broken/unsolved state' >&2; exit 1; } || { [[ $out == *\"FAIL:\"* ]] || { echo \"Wrong failure text: $out\" >&2; exit 1; }; }"
+      ],
       "expect_output": [
         "condition met",
         "deployment \"drill-mystery\" successfully rolled out"
       ],
       "verify": [
-        "test -n \"$(cplab_node crictl ps --name kube-scheduler -q)\" && test -n \"$(cplab_node crictl ps --name kube-controller-manager -q)\" && backup=$(cplab_node ls -A /etc/kubernetes/cplab-backup/) && test -z \"$backup\" && test \"$(cplab -n cplab-work get deployment drill-mystery -o jsonpath='{.status.readyReplicas}')\" = 2",
-        "cplab_node test -f /etc/kubernetes/manifests/kube-scheduler.yaml && cplab_node test -f /etc/kubernetes/manifests/kube-controller-manager.yaml"
+        "test -n \"$(cplab_node crictl ps --name kube-scheduler -q)\" && test -n \"$(cplab_node crictl ps --name kube-controller-manager -q)\" && test -z \"$(cplab_node ls -A /etc/kubernetes/cplab-backup/)\" && test \"$(cplab -n cplab-work get deployment drill-mystery -o jsonpath='{.status.readyReplicas}')\" = 2"
       ]
     },
     {
-      "n": 12,
-      "heading": "Practice Drills",
-      "line": 1211,
+      "n": 25,
+      "heading": "Task 7: Diagnose and Repair an Unannounced Break",
+      "line": 1430,
       "lang": "bash",
-      "sha256": "2741a2c24a1e27d6a5f64fee3f6eecb44fd5c6dbbafa13c4e90834664113f13c",
+      "sha256": "482590ead05e95d41a092e8d390552961db3b740c61437ef265f93dc0f71da44",
       "statements": 1,
       "run": "required",
       "expect_output": [
-        "pod/drill-pod created",
-        "Pending"
-      ]
-    },
-    {
-      "n": 13,
-      "heading": "Practice Drills",
-      "line": 1246,
-      "lang": "bash",
-      "sha256": "4d8dbfa01c136ec1bd2c8dd5f95115a89cab909a87a3d79874fe6ff5991fd1f5",
-      "statements": 1,
-      "run": "required",
-      "expect_output": [
-        "pod/drill-pod condition met",
-        "Running",
-        "deleted"
-      ]
-    },
-    {
-      "n": 14,
-      "heading": "Practice Drills",
-      "line": 1270,
-      "lang": "bash",
-      "sha256": "4160e9dd4f75db63074b1360f000c744d6577c8d43c7c85d960ded199f822eb1",
-      "statements": 1,
-      "run": "required",
-      "expect_output": [
-        "deployment.apps/drill-deploy created",
-        "0/3"
-      ]
-    },
-    {
-      "n": 15,
-      "heading": "Practice Drills",
-      "line": 1303,
-      "lang": "bash",
-      "sha256": "ecb70fb3414a2c0cb73b3112ac40b7027c6c7422c07445ed3107ea8215e115eb",
-      "statements": 1,
-      "run": "required",
-      "expect_output": [
-        "successfully rolled out",
-        "deleted"
-      ]
-    },
-    {
-      "n": 16,
-      "heading": "Practice Drills",
-      "line": 1323,
-      "lang": "bash",
-      "sha256": "bdfc702edfafe8406e83836d088893d72bcc8f10b1a975bf8240af7a5231a30f",
-      "statements": 7,
-      "run": "required",
-      "expect_output": [
-        "readyz check passed"
-      ]
-    },
-    {
-      "n": 17,
-      "heading": "Practice Drills",
-      "line": 1346,
-      "lang": "bash",
-      "sha256": "a67dec12c2195d94e1b61e0d73a1f906d500cff0347edec7b65385dca4f00a75",
-      "statements": 1,
-      "run": "required",
-      "expect_output": [
-        "deployment.apps/watch-me created",
-        "scaled",
-        "deleted"
-      ]
-    },
-    {
-      "n": 18,
-      "heading": "Practice Drills",
-      "line": 1364,
-      "lang": "bash",
-      "sha256": "d37f99e14f3ee47a1edd52b2ca718b6b6c038f4a628ae0cc66431fdd55471991",
-      "statements": 5,
-      "run": "required",
-      "expect_output": [
-        "/registry/pods/kube-system/etcd-cka-cplab-",
-        "/registry/services/specs/default/kubernetes"
+        "PASS: Task 7 verified (both control plane manifests restored, drill-mystery 2/2 updated and ready)."
       ],
       "verify": [
-        "test \"$cplab_bytes\" -gt 0"
+        "out=$({ cplab_guard &&\n(\n  backup_state=$(cplab_node sh -c 'mkdir -p /etc/kubernetes/cplab-backup && find /etc/kubernetes/cplab-backup -mindepth 1 -maxdepth 1 -printf .') &&\n  if [[ -z $backup_state ]] && cplab -n cplab-work get deployment drill-mystery >/dev/null 2>&1; then\n    echo \"drill-mystery already exists in cplab-work; delete it before starting a new Task 7 Break.\" >&2\n    exit 1\n  fi\n  component=$(cplab_node sh -c '\n    manifests=/etc/kubernetes/manifests\n    backup=/etc/kubernetes/cplab-backup\n    mkdir -p \"$backup\" || exit 1\n    invalid_backup() {\n      printf \"Cannot confirm one Task 7 fault. Check the manifest and backup directories before retrying.\\n\" >&2\n      exit 1\n    }\n    scheduler=kube-scheduler.yaml controller=kube-controller-manager.yaml\n    entries=$(find \"$backup\" -mindepth 1 -maxdepth 1 -printf .) || exit 1\n    if test -z \"$entries\"; then\n      test -f \"$manifests/$scheduler\" && test -f \"$manifests/$controller\" || invalid_backup\n      f=$(shuf -n1 -e \"$scheduler\" \"$controller\") && mv \"${manifests:?run inside cplab_node}/${f:?}\" \"${backup:?}/\" || exit 1\n    else\n      test \"$entries\" = . || invalid_backup\n      if test -f \"$backup/$scheduler\"; then\n        f=$scheduler other=$controller\n      elif test -f \"$backup/$controller\"; then\n        f=$controller other=$scheduler\n      else\n        invalid_backup\n      fi\n      test ! -L \"$backup/$f\" && test ! -e \"$manifests/$f\" &&\n        test ! -L \"$manifests/$f\" && test -f \"$manifests/$other\" || invalid_backup\n    fi\n    printf \"%s\\n\" \"${f%.yaml}\"') &&\n  cplab_wait_static_pod absent \"$component\" 75 &&\n  (cplab -n cplab-work get deployment drill-mystery >/dev/null 2>&1 || cplab -n cplab-work create deployment drill-mystery --image=nginx:1.30 --replicas=2) &&\n  if [[ $component == kube-scheduler ]]; then\n    seen=0\n    for _i in $(seq 1 30); do\n      if [[ -n $(cplab -n cplab-work get rs -l app=drill-mystery -o name 2>/dev/null) ]] &&\n         cplab -n cplab-work get pods -l app=drill-mystery -o json 2>/dev/null | jq -e '(.items | length) >= 1 and any(.items[]; .status.phase == \"Pending\" and ((.spec.nodeName // \"\") == \"\"))' >/dev/null; then\n        seen=1; break\n      fi\n      sleep 1\n    done\n    [[ $seen == 1 ]] || { echo \"ReplicaSet or Pending Pods did not appear in time.\" >&2; exit 1; }\n  fi\n) &&\ncplab -n cplab-work get deployment drill-mystery &&\ncplab -n cplab-work get replicasets,pods -l app=drill-mystery -o wide &&\ncplab_node sh -c 'ls -A /etc/kubernetes/cplab-backup/ | wc -l'; } 2>&1) && { echo 'UNEXPECTED PASS re-running Task 7 Break after recovery' >&2; exit 1; } || { [[ $out == *'drill-mystery already exists in cplab-work'* ]] && cplab_node test -f /etc/kubernetes/manifests/kube-scheduler.yaml && cplab_node test -f /etc/kubernetes/manifests/kube-controller-manager.yaml && test -z \"$(cplab_node ls -A /etc/kubernetes/cplab-backup/)\" || { echo \"Task 7 Break replay failed or moved manifest: $out\" >&2; exit 1; }; }"
       ]
     },
     {
-      "n": 19,
-      "heading": "Practice Drills",
-      "line": 1396,
-      "lang": "bash",
-      "sha256": "82d560526751aa1a31e060d09f616496f2057380cac9e016fb6a7b4901ecf45e",
-      "statements": 1,
-      "run": "required",
-      "expect_output": [
-        "pod/recovery-test condition met",
-        "deleted"
-      ]
-    },
-    {
-      "n": 20,
+      "n": 26,
       "heading": "Cleanup",
-      "line": 1482,
+      "line": 1555,
       "lang": "bash",
-      "sha256": "53b6927070a3588fb3b821a3e49e82116cf7a11b9198a9ebf2f336261bb0f730",
+      "sha256": "5948cf7ee4495f00d42ad9ed0b75964196dc383fc516d90adc84521797c11f65",
       "statements": 2,
       "run": "required",
       "expect_output": [
@@ -330,7 +449,9 @@
         "Removed kind cluster"
       ],
       "verify": [
-        "test -z \"${CPLAB_CREATED:-}${CPLAB_DIR:-}${CPLAB_CLUSTER:-}${CPLAB_DOCKER_ID:-}${CPLAB_NODE:-}${cplab_minor:-}${cplab_before:-}${cplab_after:-}${cplab_bytes:-}\" && ! declare -F cplab && ! declare -F cplab_node && ! declare -F cplab_wait_static_pod && ! declare -F cplab_etcd"
+        "test -z \"${CPLAB_READY:-}${CPLAB_CREATED:-}${CPLAB_DIR:-}${CPLAB_CLUSTER:-}${CPLAB_DOCKER_ID:-}${CPLAB_NODE:-}${CPLAB_NET_ID:-}${cplab_minor:-}${cplab_nets:-}${cplab_etcd_ready:-}${cplab_bytes:-}${cplab_holder:-}${cplab_renew:-}${cplab_api_before:-}${cplab_api_after:-}${cplab_sched_before:-}${cplab_sched_after:-}\" && ! declare -F cplab && ! declare -F cplab_node && ! declare -F cplab_guard && ! declare -F cplab_wait_static_pod && ! declare -F cplab_etcd",
+        "! (cplab_guard && echo UNREACHABLE) >/dev/null 2>&1",
+        "! docker network ls --format '{{.Name}}' | grep -q '^cka-cplab-'"
       ]
     }
   ]
