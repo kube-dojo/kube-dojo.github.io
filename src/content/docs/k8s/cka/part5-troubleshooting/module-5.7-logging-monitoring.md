@@ -385,7 +385,7 @@ Even though the feature gate is locked on, **service log queries remain opt-in p
 > **Security boundary and HTTP status codes:**
 > - **Two separate HTTP `403` authorization checks:** First, the API server checks whether *your caller* has RBAC permission on `nodes/proxy` (`get`) ([`proxy.go`, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/registry/core/node/rest/proxy.go#L60-L78)). Second, the kubelet checks whether the *API server's kubelet client identity* is authorized for `get` on `nodes/log` ([`auth.go`, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/server/auth.go#L119-L126), [`server.go`, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/server/server.go#L418-L427)). Always read the `403` response body to see which check denied the request. Granting even `get` on `nodes/proxy` allows invoking powerful kubelet APIs (including executing commands in any container on that node), and starting in Kubernetes 1.37 the kubelet logs its effective configuration at startup—so restrict both `nodes/proxy` and `nodes/log` strictly to trusted administrators ([System Logs](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/system-logs/#log-query), [Kubernetes v1.37 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.37.md)). <!-- exam-version-literal: historical 1.37 --> <!-- exam-version-literal: example 1.37 -->
 > - **HTTP `405` distinctions:** In Kubernetes 1.37, read-only kubelet server routes—including `/logs/` in `InstallSystemLogHandler`—enforce `GET` only (`GETOnlyRestfulFilter`), while the inner `NodeLogQuery` `journalServer` handler allows `GET` and `POST` and rejects other HTTP methods with `405 Method Not Allowed` ([`server.go`, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/server/server.go#L708-L766), [lines 1060–1081](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/server/server.go#L1060-L1081), [`kubelet_server_journal.go`, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet_server_journal.go#L65-L71), [Kubernetes v1.37 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.37.md)). A `405` with body `logs endpoint is disabled.` means `enableSystemLogHandler: false`; a `405` with body `Debug endpoints are disabled.` means `enableDebuggingHandlers: false`. <!-- exam-version-literal: historical 1.37 --> <!-- exam-version-literal: example 1.37 -->
-> - **HTTP `406` (`Not Acceptable`):** Returned when a request mixes a URL path with `?query=` or supplies filter options (`tailLines`, `pattern`, `sinceTime`, `untilTime`, `boot`) on an explicit file query (`?query=/...`) ([`kubelet_server_journal.go`, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet_server_journal.go#L224-L270)). <!-- exam-version-literal: example 1.37 -->
+> - **HTTP `406` (`Not Acceptable`):** Returned when a request mixes a URL path with `?query=` or supplies filter options (`tailLines`, `pattern`, `sinceTime`, `untilTime`, `boot`) on an explicit file query (`?query=./...` or any path containing `/`) ([`kubelet_server_journal.go`, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet_server_journal.go#L224-L270)). <!-- exam-version-literal: example 1.37 -->
 
 On Linux nodes, kubelet checks `journald` first (`journalctl --field _SYSTEMD_UNIT`) and falls back to heuristic files under `/var/log/` (`/var/log/SERVICE_NAME`, `/var/log/SERVICE_NAME.log`, or `/var/log/SERVICE_NAME/SERVICE_NAME.log`) when the unit is absent from `journald` or the probe fails ([`kubelet_server_journal_linux.go`, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet_server_journal_linux.go#L34-L78), [`kubelet_server_journal.go`, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet_server_journal.go#L360-L392)). Filter options work only on native service loggers (`journald` on Linux); if a service falls back to file-backed logs while filter options are present, kubelet prints `try without specifying options`. Also note kubelet's 30-second query deadline ([`kubelet_server_journal.go`, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet_server_journal.go#L275-L284)): when a `pattern=` scan finishes with zero matches, `journalctl` prints `-- No entries --`, whereas completely empty output can mean the deadline cut off the scan rather than proving zero matches. <!-- exam-version-literal: example 1.37 -->
 
@@ -946,12 +946,12 @@ A wrong answer exits non-zero (count `0` or failed `loglab` call), includes `INF
 
 ### Task 3: Diagnose a Crashing Container with `--previous` and `Last State`
 
-**Goal:** Create a Pod named `crashy-pod` (container `crasher`, label `app=log-demo`, image `busybox:1.36`) in `logging-lab` backed by an `emptyDir` counter at `/state`. On attempts 1 and 2, it logs `Attempt N: starting up...`, pauses briefly, prints `FATAL: missing configuration (attempt N)` to `stderr`, and exits `1` (entering the 10-second restart backoff and recording a `Warning BackOff` Event after attempt 2 exits); on attempt 3 (after the 10-second backoff), it logs `Attempt 3: configuration loaded, running normally` and stays `Running` and `Ready` (used in Drill 3). Wait until kubelet records the UID-scoped `Warning BackOff` Event for `crashy-pod`, then compare `get pod` `STATUS` (`Error` or `CrashLoopBackOff`) against `.status.phase` (`Running`), inspect `Last State` (`Reason: Error`, `Exit Code: 1`), and read `--previous` logs.
+**Goal:** Create a Pod named `crashy-pod` (container `crasher`, label `app=log-demo`, image `busybox:1.36`) in `logging-lab` backed by an `emptyDir` counter at `/state`. On attempts 1 and 2, it logs `Attempt N: starting up...`, pauses briefly, prints `FATAL: missing configuration (attempt N)` to `stderr`, and exits `1` (entering the 10-second restart backoff and recording a `Warning BackOff` Event after attempt 2 exits); on attempt 3 (after the 10-second backoff), it logs `Attempt 3: configuration loaded, running normally` and stays `Running` and `Ready` (used in Drill 3). Wait until kubelet records the UID-scoped `Warning BackOff` Event for `crashy-pod` so you can compare `get pod` `STATUS` (`Error` or `CrashLoopBackOff`) against `.status.phase` (`Running`), then wait for attempt 3 to become `Ready`, inspect `Last State` (`Reason: Error`, `Exit Code: 1`), and read `--previous` logs (attempt 2).
 
 <details>
 <summary>Hint</summary>
 
-Attempt 2 restarts immediately with zero backoff after attempt 1 exits, so waiting only for `restartCount >= 1` still sees `STATUS: Running`. Waiting for `crashy-pod`'s UID-scoped `Warning BackOff` Event catches the 10-second backoff window right after attempt 2 exits—when `get pod` shows `0/1` `Error` (or `CrashLoopBackOff` after a status resync) while `.status.phase` stays `Running`. The `/state/count` script in the manifest runs strictly inside the container's `emptyDir` volume (never run that fragment on your host). Attempt 3 recovers after the 10-second backoff so Drill 3 can compare live vs. `--previous` streams; if `crashy-pod` already recovered and you want to replay the backoff window, delete and recreate `crashy-pod` to reset its `emptyDir` counter.
+Attempt 2 restarts immediately with zero backoff after attempt 1 exits, so waiting only for `restartCount >= 1` still sees `STATUS: Running`. Waiting for `crashy-pod`'s UID-scoped `Warning BackOff` Event catches the 10-second backoff window right after attempt 2 exits—when `get pod` shows `0/1` `Error` (or `CrashLoopBackOff` after a status resync) while `.status.phase` stays `Running`. Waiting for attempt 3 (`Ready`) before running `--previous` avoids kubelet's `--maximum-dead-containers-per-container=1` window (where attempt 1's log may already be garbage-collected before `lastState` rotates to attempt 2) and guarantees `--previous` shows attempt 2. The `/state/count` script in the manifest runs strictly inside the container's `emptyDir` volume (never run that fragment on your host). If you want to replay the backoff window later, delete and recreate `crashy-pod` to reset its `emptyDir` counter.
 
 </details>
 
@@ -1005,6 +1005,7 @@ EOF
   loglab_wait_match 90 "BackOff" -n logging-lab get events --field-selector "involvedObject.uid=${crashy_uid:?missing crashy-pod UID},type=Warning,reason=BackOff" &&
   loglab -n logging-lab get pod crashy-pod &&
   loglab -n logging-lab get pod crashy-pod -o jsonpath='phase={.status.phase} restarts={.status.containerStatuses[0].restartCount} terminated={.status.containerStatuses[0].state.terminated.reason} waiting={.status.containerStatuses[0].state.waiting.reason} lastReason={.status.containerStatuses[0].lastState.terminated.reason} exitCode={.status.containerStatuses[0].lastState.terminated.exitCode}{"\n"}' &&
+  loglab -n logging-lab wait --for=condition=Ready pod/crashy-pod --timeout=45s &&
   loglab -n logging-lab logs crashy-pod --previous
 ```
 
@@ -1017,13 +1018,13 @@ loglab -n logging-lab get pod crashy-pod -o custom-columns='NAME:.metadata.name,
   loglab -n logging-lab logs crashy-pod --previous
 ```
 
-Expected output (`RESTARTS` is `1` and `--previous` shows `attempt 1` while attempt 2 sits in `state.terminated`, or `RESTARTS` is `2` with `attempt 2` once attempt 3 starts):
+Expected output:
 
 ```text
 NAME         APP        CONTAINER   PHASE     RESTARTS   LAST_REASON   EXIT
-crashy-pod   log-demo   crasher     Running   1          Error         1
-Attempt 1: starting up...
-FATAL: missing configuration (attempt 1)
+crashy-pod   log-demo   crasher     Running   2          Error         1
+Attempt 2: starting up...
+FATAL: missing configuration (attempt 2)
 ```
 
 A wrong answer shows `APP` not `log-demo`, `CONTAINER` not `crasher`, `RESTARTS` `0`, `LAST_REASON` or `EXIT` missing/other than `Error`/`1`, or `--previous` failing or omitting `FATAL: missing configuration`.
@@ -1069,7 +1070,7 @@ Warning   BackOff   crashy-pod   Back-off restarting failed container crasher in
 {"lastProbeTime":null,"lastTransitionTime":"2027-01-02T04:40:15Z","observedGeneration":1,"status":"True","type":"PodReadyToStartContainers"}
 ```
 
-A wrong answer prints `No resources found in logging-lab namespace.` (no UID-matched `Warning` `BackOff` Event for container `crasher`) or shows `PodReadyToStartContainers` with `"status":"False"` or missing.
+A wrong answer prints only the `TYPE REASON OBJECT MESSAGE` header with no `Warning` `BackOff` row for container `crasher`, or shows `PodReadyToStartContainers` with `"status":"False"` or missing.
 
 ### Task 5: Verify the Metrics API and Compare Per-Container Usage with Requests
 
@@ -1188,7 +1189,7 @@ loglab -n logging-lab logs file-logger -c nonexistent
 **Check:** Show `file-logger`'s native sidecar fields, confirm `main-app` has `0` stdout lines, and read the bridged `file log` stream from `-c log-tailer`:
 
 ```bash
-loglab -n logging-lab get pod file-logger -o custom-columns='NAME:.metadata.name,APP:.metadata.labels.app,READY:.status.conditions[?(@.type=="Ready")].status,MAIN:.spec.containers[*].name,SIDECAR:.spec.initContainers[*].name,POLICY:.spec.initContainers[0].restartPolicy' &&
+loglab -n logging-lab get pod file-logger -o custom-columns='NAME:.metadata.name,APP:.metadata.labels.app,READY:.status.conditions[?(@.type=="Ready")].status,MAIN:.spec.containers[*].name,SIDECAR:.spec.initContainers[*].name,POLICY:.spec.initContainers[*].restartPolicy' &&
   printf 'main-app lines=%s\n' "$(loglab -n logging-lab logs file-logger -c main-app | wc -l)" &&
   loglab -n logging-lab logs file-logger -c log-tailer --tail=2
 ```
