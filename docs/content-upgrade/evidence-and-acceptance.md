@@ -88,13 +88,14 @@ Each entry under `pages` records three fields: the page's docs-relative `path`,
 the 64-character lowercase hex SHA-256 of its accepted base bytes (`page_sha256`),
 and the GitHub `order` link authorizing the reopening.
 
-The guard reads this file from the base tree only, never from the merge
-candidate, so a pull request cannot open a page for itself. A listed page whose
+The guard reads this file from the base tree to decide which pages may reopen,
+and checks the candidate's list for its form only, so a pull request can neither
+open a page for itself nor land a malformed list. A listed page whose
 accepted base text matches `page_sha256` may become not accepted in the
 candidate and is reported as **REOPENED** with its order link. Unlisted pages,
 listed pages whose base hash differs, re-stamps without a base rebind record,
 and builder changes that drop acceptances still fail; a missing file preserves
-normal behavior, and any malformed file or missing field in the base list is a
+normal behavior, and any malformed file or missing field in either list is a
 refusal (exit 2).
 
 ### Rebind a page acceptance

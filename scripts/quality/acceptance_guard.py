@@ -1064,6 +1064,7 @@ def check(
                 "baseline_unavailable", f"{path} is absent at base {pair['base'][:12]}"
             )
     reopened = load_reopened(repo, pair["base"])
+    load_reopened(repo, pair["head"])
     unchanged_coverage = all(
         ids["base"][path] == ids["head"][path] for path in ids["base"] if path != REBINDS
     )

@@ -1789,3 +1789,50 @@ def test_builder_change_gets_no_help_from_reopened_list(tmp_path):
     code, report = run_guard(site, tmp_path, *pair(base, site.commit("builder + page")))
     assert code == 1 and report["builder_changed"] is True
     assert report["result"]["builder_reclassified"] == ["a/index.md"]
+
+
+def test_candidate_that_breaks_valid_base_reopened_list_is_refused(tmp_path):
+    """Defect class: a PR breaks docs/content-upgrade/reopened.json and passes via fast path."""
+    site = Site(tmp_path / "repo")
+    site.add("a/index.md")
+    site.write_ledger()
+    entry = reopened_entry(site, "a/index.md")
+    write_reopened(
+        site,
+        {"schema": acceptance_guard.REOPENED_SCHEMA, "pages": [entry]},
+    )
+    base = site.commit("base with valid reopened list")
+
+    write_reopened(
+        site,
+        {"schema": acceptance_guard.REOPENED_SCHEMA, "pages": [entry, dict(entry)]},
+    )
+    code, report = run_guard(site, tmp_path, *pair(base, site.commit("duplicate entry in candidate")))
+    assert code == 2 and report["outcome"] == "refused"
+    assert report["refusal"]["code"] == "reopened_invalid"
+
+
+def test_listed_page_set_to_pending_without_base_record_stays_a_loss(tmp_path):
+    """Defect class: a reopened entry waives a broken pending-deployment transition."""
+    site = Site(tmp_path / "repo")
+    site.add("a/index.md")
+    site.write_ledger()
+    write_reopened(
+        site,
+        {
+            "schema": acceptance_guard.REOPENED_SCHEMA,
+            "pages": [reopened_entry(site, "a/index.md")],
+        },
+    )
+    base = site.commit("base with reopened list")
+
+    site.page("a/index.md", page_text("a/index.md", "Edited with pending smoke.\n"))
+    row = site.receipt("a/index.md")
+    row["independent_statuses"]["deployed_smoke"] = "pending"
+    site.write_ledger()
+    code, report = run_guard(site, tmp_path, *pair(base, site.commit("pending without base record")))
+    assert code == 1 and report["outcome"] == "fail"
+    assert report["result"]["reopened"] == []
+    assert report["result"]["pending_deployment"] == []
+    assert [loss["path"] for loss in report["result"]["losses"]] == ["a/index.md"]
+    assert "pending_deployment_record_changed_in_candidate" in report["result"]["losses"][0]["reasons"]
