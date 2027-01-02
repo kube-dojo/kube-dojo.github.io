@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part5-troubleshooting/module-5.5-networking.md",
-  "page_sha256": "97b50fe609cb2e14d1f9d21bff0953fff06f86e2fb77e6b5f7ded6a4cb3829f8",
+  "page_sha256": "ec9eaad5cf1f59459f96c17220ed7882d078b28bd75c111c050ae136f342a250",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -68,7 +68,7 @@
       "heading": "Task 2: Diagnose and Repair a Selector Mismatch and Wrong `targetPort`",
       "line": 840,
       "lang": "bash",
-      "sha256": "25c5a9dfc31c30fc8ddc1890266c544bc5da4b08875ac0a85c751cf2738f2088",
+      "sha256": "5f996f385cda066025cc1a7c99bf633b8bd09ed026981b4cd3b8debd411f8917",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -223,7 +223,7 @@
       "heading": "Task 5: Trace Node Plumbing and Capture Live Packets with an Ephemeral Container",
       "line": 1120,
       "lang": "bash",
-      "sha256": "f8b0c2e1ac132ee44e3135d010b5f0cad67523645b81df5409a455465cb48853",
+      "sha256": "f85bc0f46916ff648285bc72e692749863688b83da858cd8112db26b1053ffa4",
       "statements": 1,
       "run": "required",
       "expect_output": [

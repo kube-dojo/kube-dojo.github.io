@@ -842,8 +842,8 @@ netlab patch svc web --type=json -p '[
   {"op":"replace","path":"/spec/ports/0/targetPort","value":8080}
 ]' &&
   netlab_wait_until 60 'empty EndpointSlice' bash -c '
-    kubectl --kubeconfig "${1:?}/kubeconfig" --cache-dir "${1:?}/cache" --context "kind-${2:?}" --namespace network-lab \
-      get endpointslice -l kubernetes.io/service-name=web -o jsonpath="{.items[*].endpoints[*].addresses[*]}" | grep -qv .
+    addrs=$(command kubectl --kubeconfig "${1:?}/kubeconfig" --cache-dir "${1:?}/cache" --context "kind-${2:?}" --namespace network-lab \
+      get endpointslice -l kubernetes.io/service-name=web -o jsonpath="{.items[*].endpoints[*].addresses[*]}") && [[ -z $addrs ]]
   ' _ "${NETLAB_DIR:?run Setup first}" "${NETLAB_CLUSTER:?run Setup first}" &&
   netlab exec client -- nslookup web.network-lab.svc.cluster.local &&
   netlab_wait_fail 60 'Connection refused' exec client -- wget -qO- --timeout=2 http://web &&
@@ -1126,7 +1126,7 @@ docker exec "${NETLAB_NODE:?run Setup first}" ls /etc/cni/net.d/ /opt/cni/bin/ &
   printf 'clusterDNS=%s\nkubeDnsIP=%s\nproxyMode=%s\n' "$cluster_dns" "$kube_dns_ip" "$proxy_mode" > "${NETLAB_DIR:?run Setup first}/plumbing.txt" &&
   cat "${NETLAB_DIR:?run Setup first}/plumbing.txt" &&
   netlab debug client --attach --image=nicolaka/netshoot:v0.17 --target=client --profile=netadmin -- \
-    sh -c '(for i in 1 2 3 4 5; do sleep 1; curl -s -m 2 -o /dev/null http://web; done) & timeout 20 tcpdump -nni eth0 -c 6 port 80' \
+    sh -c '(for i in 1 2 3 4 5; do sleep 1; curl -s -m 2 -o /dev/null http://web; done) & timeout 20 tcpdump -lnni eth0 -c 6 port 80' \
     > "${NETLAB_DIR:?run Setup first}/capture.txt" 2>&1 &&
   cat "${NETLAB_DIR:?run Setup first}/capture.txt"
 ```
