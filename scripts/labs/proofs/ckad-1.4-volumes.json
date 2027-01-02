@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckad/part1-design-build/module-1.4-volumes.md",
-  "page_sha256": "ab8eb92c1a248280084863a1cd895907d2b260630f1fe454426c27bec12bee11",
+  "page_sha256": "baae4ab859ff209c8e1334ddc7c35e9097ed04a6808921cc3c35b338fed3489f",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -10,7 +10,7 @@
       "heading": "Setup",
       "line": 859,
       "lang": "bash",
-      "sha256": "e0507987d8083b1d9b35f84466950ed7ab6e75a0d7a090155e7a32a8596ffa9a",
+      "sha256": "a7bc45b437fd8627b15d2e405697357861468364f583698cdb4e925632bf62b2",
       "statements": 5,
       "run": "required",
       "expect_output": [
@@ -18,14 +18,14 @@
         "Lab ready: vol-"
       ],
       "verify": [
-        "[[ -f $KUBECONFIG && -n $vol_node && $(vk config current-context) == \"kind-$vol_cluster\" ]]",
+        "[[ ${vol_ready_ok:-} == 1 && -f $KUBECONFIG && -n $vol_node && $(vk config current-context) == \"kind-$vol_cluster\" ]]",
         "! start_volumes && node=$(docker inspect --format \"{{.Id}}\" \"$vol_cluster-control-plane\") && [[ $node == \"$vol_node\" ]]"
       ]
     },
     {
       "n": 2,
       "heading": "Step 1: Prepare the namespace, inputs, and claim",
-      "line": 938,
+      "line": 944,
       "lang": "bash",
       "sha256": "1d33afb444fdfc3ad78c354b3d637745a2fa8900aa37e01db53fec28717d145d",
       "statements": 10,
@@ -46,27 +46,32 @@
     {
       "n": 3,
       "heading": "Step 1: Prepare the namespace, inputs, and claim",
-      "line": 969,
+      "line": 975,
       "lang": "bash",
-      "sha256": "6574834e2436f0e0d2f476fa17eeafbe3b15e77f078162c8052cf9796d30cc2d",
+      "sha256": "751285f3c6ee4e11418f95607b437b8e386e66e146a8caf65f74cab75c5936db",
       "statements": 3,
       "run": "required",
       "expect_failures": [
         {
           "statement": 2,
           "output": [
-            "FAIL: expected training,60 + token + WaitForFirstConsumer + Pending,ReadWriteOnce for missing-pvc"
+            "FAIL: expected ns=volumes-lab + training,60 + token + WaitForFirstConsumer + Pending,ReadWriteOnce,1Gi for missing-pvc"
           ]
         }
       ],
       "expect_output": [
-        "PASS: namespace inputs and Pending PVC report-audit-pvc verified"
+        "PASS: volumes-lab inputs and Pending 1Gi PVC report-audit-pvc verified"
+      ],
+      "verify": [
+        "printf '%s\\n' 'apiVersion: v1' 'kind: PersistentVolumeClaim' 'metadata:' '  name: wrong-size-pvc' 'spec:' '  accessModes: [ReadWriteOnce]' '  resources:' '    requests:' '      storage: 100Mi' | vk apply -f - && rc=0 && { check_step1 wrong-size-pvc || rc=$?; } && vk delete pvc wrong-size-pvc && [[ $rc == 1 ]]",
+        "vk create configmap report-config -n default --from-literal=mode=training --from-literal=refresh_seconds=60 && vk create secret generic report-token -n default --from-literal=token=lab-token-123 && vk apply -n default -f \"$vol_dir/report-audit-pvc.yaml\" && vk config set-context --current --namespace=default && rc=0 && { check_step1 report-audit-pvc || rc=$?; } && vk config set-context --current --namespace=volumes-lab && vk delete -n default configmap/report-config secret/report-token pvc/report-audit-pvc && [[ $rc == 1 ]]",
+        "unset vol_ready_ok && rc=0 && { out=$(check_step1 missing-pvc 2>&1) || rc=$?; } && [[ $rc == 2 && $out == *'Run Setup first in this shell.'* ]]"
       ]
     },
     {
       "n": 4,
       "heading": "Step 2: Deploy the four-source Pod and verify mount isolation and permissions",
-      "line": 1001,
+      "line": 1009,
       "lang": "bash",
       "sha256": "7f9d76fffaa8a73653a2f492d06fa4120fa8fc2843e8b303bdf5a7af940b9f6e",
       "statements": 9,
@@ -92,16 +97,16 @@
     {
       "n": 5,
       "heading": "Step 2: Deploy the four-source Pod and verify mount isolation and permissions",
-      "line": 1079,
+      "line": 1087,
       "lang": "bash",
-      "sha256": "6964a3faaa359399301b059fef75a5b5629cc9d33caa9b722568900fb48bb93c",
+      "sha256": "20fd7fb4b3d0f748ff0d1818bd645e8ab84a34ee8b9a00ba774bd62450bd2f97",
       "statements": 6,
       "run": "required",
       "expect_failures": [
         {
           "statement": 4,
           "output": [
-            "FAIL: report-stack-leak web mounts are 'generated-site report-token audit'"
+            "FAIL: report-stack-leak web mounts are 'audit generated-site report-token', expected only 'audit generated-site'"
           ]
         }
       ],
@@ -112,13 +117,14 @@
         "PASS: report-stack serves generated HTTP report with isolated mounts and 0440 target permissions"
       ],
       "verify": [
-        "absent=$(vk get pod report-stack-leak --ignore-not-found -o name) && [[ -z $absent ]]"
+        "absent=$(vk get pod report-stack-leak --ignore-not-found -o name) && [[ -z $absent ]]",
+        "vk patch --local --dry-run=client -f \"$vol_dir/report-stack.yaml\" --type=strategic -p '{\"metadata\":{\"name\":\"report-stack-reordered\"},\"spec\":{\"containers\":[{\"name\":\"web\",\"volumeMounts\":[{\"$patch\":\"replace\"},{\"name\":\"audit\",\"mountPath\":\"/audit\"},{\"name\":\"generated-site\",\"mountPath\":\"/usr/share/nginx/html\"}]}],\"volumes\":[{\"name\":\"audit\",\"persistentVolumeClaim\":null,\"emptyDir\":{}}]}}' -o yaml > \"$vol_dir/report-stack-reordered.yaml\" && vk apply -f \"$vol_dir/report-stack-reordered.yaml\" && vk wait --for=condition=Ready pod/report-stack-reordered --timeout=180s && check_step2 report-stack-reordered && vk delete pod report-stack-reordered && rm -f \"$vol_dir/report-stack-reordered.yaml\""
       ]
     },
     {
       "n": 6,
       "heading": "Step 3: Compare `subPath`, directory overlay, `projected`, and read-only `hostPath`",
-      "line": 1131,
+      "line": 1142,
       "lang": "bash",
       "sha256": "b225fbb784370fc5c7d05f346ab30864b5434be6241baa986785d6c65eea8d92",
       "statements": 6,
@@ -136,10 +142,10 @@
     {
       "n": 7,
       "heading": "Step 3: Compare `subPath`, directory overlay, `projected`, and read-only `hostPath`",
-      "line": 1241,
+      "line": 1252,
       "lang": "bash",
-      "sha256": "46c76ff450ecf9c0d5236b9cfa27474126e8e115f8db59ea9e03e7b5780c54be",
-      "statements": 7,
+      "sha256": "986fd96703743b8e4e537e2719359bd272212cca4b8deb575166de5baa4817d3",
+      "statements": 8,
       "run": "required",
       "expect_failures": [
         {
@@ -147,23 +153,34 @@
           "output": [
             "FAIL: overlay-demo hid default.conf or missed custom.conf"
           ]
+        },
+        {
+          "statement": 6,
+          "output": [
+            "FAIL: hostpath-rw-demo /node-hostname is not mounted read-only"
+          ]
         }
       ],
       "expect_output": [
+        "pod/hostpath-rw-demo created",
+        "pod/hostpath-rw-demo condition met",
+        "pod \"hostpath-rw-demo\" deleted",
         "PASS: subpath-demo keeps both default.conf and custom.conf",
-        "PASS: projected sources present and hostPath matches node",
+        "PASS: projected sources present on projected-demo and hostPath on hostpath-demo matches node",
         "configmap \"nginx-custom\" deleted"
       ],
       "verify": [
-        "left=$(vk get pod overlay-demo subpath-demo projected-demo hostpath-demo --ignore-not-found -o name) && [[ -z $left ]]"
+        "left=$(vk get pod overlay-demo subpath-demo projected-demo hostpath-demo hostpath-rw-demo --ignore-not-found -o name) && [[ -z $left ]]",
+        "rc=0 && { check_subpath nonexistent-pod 2>/dev/null || rc=$?; } && [[ $rc == 2 ]]",
+        "rc=0 && { out=$(check_projected_and_hostpath report-stack report-stack 2>&1) || rc=$?; } && [[ $rc == 1 && $out == *'FAIL: report-stack is missing required projected files or label'* ]]"
       ]
     },
     {
       "n": 8,
       "heading": "Step 4: Test persistence across Pod replacement",
-      "line": 1287,
+      "line": 1340,
       "lang": "bash",
-      "sha256": "3c630e88f7816fb8b492fa5dd1061df5a6285a54a6e349ff18daee43d1cb8fba",
+      "sha256": "bd2b4293c02e8f163c9bf26a290b15b2c46e080f4c68461064bf137286f7e704",
       "statements": 4,
       "run": "required",
       "expect_output": [
@@ -177,9 +194,9 @@
     {
       "n": 9,
       "heading": "Step 4: Test persistence across Pod replacement",
-      "line": 1333,
+      "line": 1387,
       "lang": "bash",
-      "sha256": "8cff4e3004a33119b4484d5bd2495809baf5b2bc04d94b392486c20c1e8dba27",
+      "sha256": "5a27a4294f3575054d5f678d9288ecb9186870122fcbdb8257c6bd5956815848",
       "statements": 1,
       "run": "required",
       "expect_failures": [
@@ -202,9 +219,9 @@
     {
       "n": 10,
       "heading": "Step 5: Diagnose a missing ConfigMap (`FailedMount`) and a missing PVC (`FailedScheduling`), then recover",
-      "line": 1371,
+      "line": 1427,
       "lang": "bash",
-      "sha256": "178aecfa2fc452e9b2da4783be42804df3d463cd6c5cb6d090ea7318c1dbfe46",
+      "sha256": "2b9f245f2afc1fcd60c96b17d901e19a99cc8ed4b1e4764700333ff7e1ff2a91",
       "statements": 5,
       "run": "required",
       "expect_failures": [
@@ -223,13 +240,14 @@
         "PASS: report-stack is Running and Ready"
       ],
       "verify": [
-        "phase=$(vk get pod report-stack -o jsonpath='{.status.phase}') && [[ $phase == Running ]]"
+        "phase=$(vk get pod report-stack -o jsonpath='{.status.phase}') && [[ $phase == Running ]]",
+        "unset vol_ready_ok && rc=0 && { out=$(check_ready report-stack 2>&1) || rc=$?; } && [[ $rc == 2 && $out == *'Run Setup first in this shell.'* ]]"
       ]
     },
     {
       "n": 11,
       "heading": "Step 5: Diagnose a missing ConfigMap (`FailedMount`) and a missing PVC (`FailedScheduling`), then recover",
-      "line": 1410,
+      "line": 1469,
       "lang": "bash",
       "sha256": "61bb66790e2157123231a477a089ecc6be1737c9b4a68bf7317ea519ddd287e4",
       "statements": 7,
@@ -258,7 +276,7 @@
     {
       "n": 12,
       "heading": "Cleanup",
-      "line": 1480,
+      "line": 1539,
       "lang": "bash",
       "sha256": "9717b14ebbd6a9643ca99f69cfa1a0dfb79a5ccfbf4f67f164ac0c62057f60de",
       "statements": 1,
@@ -268,8 +286,11 @@
         "and its directory are gone."
       ],
       "verify": [
-        "[[ ! -v KUBECONFIG && ! -v vol_dir && ! -v vol_node ]]",
-        "[[ -n $lab_name && -n $lab_path && -n $lab_daemon ]] && names=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && [[ $names != *\"$lab_name\"* && ! -e $lab_path && ! -L $lab_path ]]"
+        "[[ -z ${KUBECONFIG+x} && -z ${vol_dir+x} && -z ${vol_node+x} && -z ${vol_ready_ok+x} ]]",
+        "[[ -n $lab_name && -n $lab_path && -n $lab_daemon ]] && names=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && [[ $'\\n'$names$'\\n' != *$'\\n'\"$lab_name\"$'\\n'* && ! -e $lab_path && ! -L $lab_path ]]",
+        "tmpbin=$(mktemp -d) && trap 'rm -rf \"$tmpbin\"' EXIT && orig_path=$PATH && printf '#!/bin/sh\\nexit 1\\n' > \"$tmpbin/docker\" && chmod +x \"$tmpbin/docker\" && PATH=\"$tmpbin:$orig_path\" && hash -r && ! start_volumes 2>/dev/null && PATH=$orig_path && hash -r && [[ -z ${vol_dir+x} && -z ${vol_daemon+x} && -z ${KUBECONFIG+x} ]] && ! vol_ready 2>/dev/null && rm \"$tmpbin/docker\" && printf '#!/bin/sh\\nexit 1\\n' > \"$tmpbin/mktemp\" && chmod +x \"$tmpbin/mktemp\" && PATH=\"$tmpbin:$orig_path\" && hash -r && ! start_volumes 2>/dev/null && PATH=$orig_path && hash -r && [[ -z ${vol_dir+x} && -z ${vol_daemon+x} && -z ${KUBECONFIG+x} ]] && ! vol_ready 2>/dev/null && rm \"$tmpbin/mktemp\" && real_kind=$(command -v kind) && printf '#!/bin/sh\\n[ \"$1\" = create ] && exit 1\\nexec \"%s\" \"$@\"\\n' \"$real_kind\" > \"$tmpbin/kind\" && chmod +x \"$tmpbin/kind\" && PATH=\"$tmpbin:$orig_path\" && hash -r && ! start_volumes 2>/dev/null && PATH=$orig_path && hash -r && ! vol_ready 2>/dev/null && [[ -d $vol_dir ]] && cleanup_volumes && [[ -z ${vol_dir+x} && -z ${KUBECONFIG+x} && -z ${vol_ready_ok+x} && ! -e $lab_path ]]",
+        "tmpbin=$(mktemp -d) && trap 'rm -rf \"$tmpbin\"' EXIT && orig_path=$PATH && real_kind=$(command -v kind) && printf '#!/bin/sh\\nif [ \"$1\" = create ]; then \"%s\" \"$@\"; exit 1; fi\\nexec \"%s\" \"$@\"\\n' \"$real_kind\" \"$real_kind\" > \"$tmpbin/kind\" && chmod +x \"$tmpbin/kind\" && PATH=\"$tmpbin:$orig_path\" && hash -r && ! start_volumes 2>/dev/null && PATH=$orig_path && hash -r && ! vol_ready 2>/dev/null && [[ -n $vol_node && -d $vol_dir ]] && cleanup_volumes && cleanup_volumes && [[ -z ${vol_dir+x} && -z ${vol_node+x} && -z ${KUBECONFIG+x} && -z ${vol_ready_ok+x} ]]",
+        "tmpbin=$(mktemp -d) && trap 'rm -rf \"$tmpbin\"' EXIT && orig_path=$PATH && real_kubectl=$(command -v kubectl) && printf '#!/bin/sh\\nfor a in \"$@\"; do [ \"$a\" = version ] && exit 1; done\\nexec \"%s\" \"$@\"\\n' \"$real_kubectl\" > \"$tmpbin/kubectl\" && chmod +x \"$tmpbin/kubectl\" && PATH=\"$tmpbin:$orig_path\" && hash -r && ! start_volumes 2>/dev/null && PATH=$orig_path && hash -r && ! vol_ready 2>/dev/null && [[ -n $vol_node && -d $vol_dir ]] && cleanup_volumes && [[ -z ${vol_dir+x} && -z ${vol_node+x} && -z ${KUBECONFIG+x} && -z ${vol_ready_ok+x} ]] && start_volumes && vol_ready && [[ -f $KUBECONFIG && -n $vol_node ]] && cleanup_volumes && cleanup_volumes"
       ]
     }
   ]
