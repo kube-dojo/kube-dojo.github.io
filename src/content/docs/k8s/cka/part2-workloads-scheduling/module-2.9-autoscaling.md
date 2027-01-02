@@ -145,7 +145,7 @@ The formula computes `ceil(4 * 25 / 50) = 2`, which is outside the 10% tolerance
 
 ## Part 3: Creating, Inspecting, and Migrating an HPA
 
-### The Resource Metrics Pipeline on Kubernetes {{exam-version cka}}
+### The Resource Metrics Pipeline
 
 The [resource metrics pipeline](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/) moves CPU and memory readings from Linux cgroups through `cAdvisor` inside each `kubelet` (`/metrics/resource`), into [Metrics Server](https://github.com/kubernetes-sigs/metrics-server/blob/v0.8.1/README.md), and out through the API aggregation layer as the `metrics.k8s.io` API.
 
@@ -296,7 +296,7 @@ spec:
       controlledValues: RequestsAndLimits
 ```
 
-### In-Place Pod Resize on Kubernetes {{exam-version cka}}
+### In-Place Pod Resize
 
 [In-place Pod resize](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/) (`InPlacePodVerticalScaling`) is **stable since Kubernetes 1.35** (locked enabled on Kubernetes {{exam-version cka}}). <!-- exam-version-literal: historical 1.35 --> You can mutate CPU and memory requests and limits on a running Pod by targeting its `/resize` subresource:
 
@@ -506,7 +506,7 @@ This exercise runs every workflow in a private, disposable single-node [kind](ht
 
 You need Docker, [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0), a `kubectl` client within one minor version of `1.37` (1.36 to 1.38), and GNU `timeout`. <!-- exam-version-literal: example 1.36 1.38 --> Open one fresh Bash shell and keep it open until Cleanup finishes.
 
-Setup creates an isolated directory under `/tmp` with `mktemp -d`, records the Docker daemon ID in `docker-id` before creating the cluster, writes a private kubeconfig inside that directory, and defines the `hpalab` helper function. Every exercise command uses `hpalab`, which refuses to run outside a verified Setup session and pins `--kubeconfig`, `--cache-dir`, and `--context` to this practice cluster—so a command copied alone into another terminal can never touch your own cluster. Setup installs [Metrics Server v0.8.1](https://github.com/kubernetes-sigs/metrics-server/releases/tag/v0.8.1) inside this private cluster with `--kubelet-insecure-tls` (strictly for this disposable test cluster, never for a shared or production cluster) and waits until both `/apis/metrics.k8s.io/v1beta1/nodes` and `top nodes` return real samples. Save the `HPALAB_DIR=` and `HPALAB_CLUSTER=` lines printed by Setup in case your shell closes before Cleanup.
+Setup creates an isolated directory under `/tmp` with `mktemp -d`, records the Docker daemon ID in `docker-id` before creating the cluster, writes a private kubeconfig inside that directory, and defines the `hpalab` and `hpalab_watch` helper functions. Every exercise command uses `hpalab` (or `hpalab_watch` for timed `-w` watches), which refuses to run outside a verified Setup session and pins `--kubeconfig`, `--cache-dir`, and `--context` to this practice cluster—so a command copied alone into another terminal can never touch your own cluster. Setup installs [Metrics Server v0.8.1](https://github.com/kubernetes-sigs/metrics-server/releases/tag/v0.8.1) inside this private cluster with `--kubelet-insecure-tls` (strictly for this disposable test cluster, never for a shared or production cluster) and waits until both `/apis/metrics.k8s.io/v1beta1/nodes` and `top nodes` return real samples. Save the `HPALAB_DIR=` and `HPALAB_CLUSTER=` lines printed by Setup in case your shell closes before Cleanup.
 
 ```bash
 hpalab() {
@@ -514,6 +514,12 @@ hpalab() {
   command kubectl --kubeconfig "${HPALAB_DIR:?run the Setup block first}/kubeconfig" \
     --cache-dir "$HPALAB_DIR/cache" \
     --context "kind-${HPALAB_CLUSTER:?run the Setup block first}" "$@"
+}
+hpalab_watch() {
+  [[ ${HPALAB_CREATED:-} == true ]] || { echo "Run Setup successfully first." >&2; return 1; }
+  timeout --verbose "$1" kubectl --kubeconfig "${HPALAB_DIR:?run the Setup block first}/kubeconfig" \
+    --cache-dir "$HPALAB_DIR/cache" \
+    --context "kind-${HPALAB_CLUSTER:?run the Setup block first}" "${@:2}"
 }
 hpalab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
 if [[ -n ${HPALAB_CREATED:-} || -n ${HPALAB_DIR:-} || -n ${HPALAB_CLUSTER:-} ]]; then
@@ -645,7 +651,7 @@ Before opening the commands, predict what `kubectl describe hpa web-hpa` will re
 <details>
 <summary>Hint</summary>
 
-Deleting `hpa/web` first avoids `AmbiguousSelector`. Without a custom metrics adapter, HPA still computes numeric CPU and memory values while emitting a `FailedGetPodsMetric` warning for `packets-per-second`. Wait on `jsonpath={.status.currentMetrics[?(@.resource.name=="cpu")].resource.current.averageUtilization}`.
+Deleting `hpa/web` first avoids `AmbiguousSelector`. Without a custom metrics adapter, HPA still computes numeric CPU and memory values while emitting a `FailedGetPodsMetric` warning for `packets-per-second`. Wait on `jsonpath={.status.currentMetrics[?(@.resource.name=="cpu")].resource.current.averageUtilization}`. Kubernetes stores `tolerance: 0.05` as a `Quantity`, so JSONPath returns `50m`.
 
 </details>
 
@@ -717,7 +723,7 @@ hpa_names=$(hpalab -n hpa-lab get hpa -o name) &&
 <details>
 <summary>Hint</summary>
 
-Using a fresh HPA name (`web-load`) keeps earlier recommendations out of this test. A newly created Service can take a few seconds before CoreDNS and kube-proxy propagate endpoints, so retry the `probe` Pod's `wget -T 5 http://web` call. Each `timeout --verbose 45s ... -w` exits 124 after 45 seconds—that timeout is expected.
+Using a fresh HPA name (`web-load`) keeps earlier recommendations out of this test. A newly created Service can take a few seconds before CoreDNS and kube-proxy propagate endpoints, so retry the `probe` Pod's `wget -T 5 http://web` call. Each `hpalab_watch 45s ... -w` runs `timeout --verbose 45s` and exits 124 after 45 seconds—that timeout is expected.
 
 </details>
 
@@ -745,10 +751,10 @@ hpalab -n hpa-lab wait --for=condition=Ready pod/load-generator --timeout=120s
 Next watch `web-load` under load for 45 seconds (expect timeout exit 124), inspect `SuccessfulRescale` events, delete `load-generator`, watch 45 seconds after load stops, and clean up the `web` workload:
 
 ```bash
-timeout --verbose 45s hpalab -n hpa-lab get hpa web-load -w
+hpalab_watch 45s -n hpa-lab get hpa web-load -w
 hpalab -n hpa-lab get events --field-selector "involvedObject.uid=$(hpalab -n hpa-lab get hpa web-load -o jsonpath='{.metadata.uid}'),reason=SuccessfulRescale"
 hpalab -n hpa-lab delete pod load-generator --wait=true --timeout=60s
-timeout --verbose 45s hpalab -n hpa-lab get hpa web-load -w
+hpalab_watch 45s -n hpa-lab get hpa web-load -w
 hpalab -n hpa-lab delete hpa web-load
 hpalab -n hpa-lab delete svc web
 hpalab -n hpa-lab delete pod probe
@@ -858,10 +864,10 @@ hpalab -n hpa-lab run load --image=busybox:1.36.1 --restart=Never --command -- \
   sh -c 'while true; do wget -qO /dev/null -T 5 http://challenge-web; done'
 hpalab -n hpa-lab wait --for=condition=Ready pod/load --timeout=120s
 hpalab -n hpa-lab exec load -- wget -qO- http://challenge-web
-timeout --verbose 45s hpalab -n hpa-lab get hpa challenge-web -w
+hpalab_watch 45s -n hpa-lab get hpa challenge-web -w
 hpalab -n hpa-lab describe hpa challenge-web
 hpalab -n hpa-lab delete pod load --wait=true --timeout=60s
-timeout --verbose 45s hpalab -n hpa-lab get hpa challenge-web -w
+hpalab_watch 45s -n hpa-lab get hpa challenge-web -w
 ```
 
 </details>
@@ -977,7 +983,7 @@ hpalab_cleanup() {
     { (set -C; : "${cleanup_dir:?run hpalab_cleanup}"; printf '%s\n' "$recorded" > "${cleanup_dir:?run hpalab_cleanup}/docker-id"; printf '%s\n' "$hpalab_target" > "${cleanup_dir:?run hpalab_cleanup}/created"); return 1; }
   printf 'Removed kind cluster %s and %s.\n' "$HPALAB_CLUSTER" "$HPALAB_DIR"
   unset HPALAB_CREATED HPALAB_CLUSTER HPALAB_DIR HPALAB_DOCKER_ID hpalab_minor
-  unset -f hpalab
+  unset -f hpalab hpalab_watch
 }
 hpalab_cleanup
 ```

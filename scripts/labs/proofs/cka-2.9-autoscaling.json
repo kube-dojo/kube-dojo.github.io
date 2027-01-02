@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.9-autoscaling.md",
-  "page_sha256": "56398c8f88f392a28e4cc2e5f1be37221e67e0122c0b7ddd301f4912c91a0d64",
+  "page_sha256": "7c627b59828dae8dcb962655c8acb47c19e1086ceccb350e4199e2b5adb1b6fc",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -10,8 +10,8 @@
       "heading": "Setup",
       "line": 512,
       "lang": "bash",
-      "sha256": "73f3303ae9ba6577b70dd5cbd58f83285ddd25c62ee375c46a4eecbd1eaa80d5",
-      "statements": 3,
+      "sha256": "2fb2cc34b33625d06e31ce6b8d89922222e046bc00d14f71bef1ce5caed5aa39",
+      "statements": 4,
       "run": "required",
       "preconditions": [
         "[[ -z ${HPALAB_DIR:-} && -z ${HPALAB_CREATED:-} ]]"
@@ -33,7 +33,7 @@
     {
       "n": 2,
       "heading": "Task 1: Verify the Metrics API and Preview an HPA Manifest",
-      "line": 581,
+      "line": 587,
       "lang": "bash",
       "sha256": "61c5ac8cf3ea9c69a02c2802c2fdcb68b42246baa62e6bf6eb541f886c2aff3d",
       "statements": 1,
@@ -51,7 +51,7 @@
     {
       "n": 3,
       "heading": "Task 1: Verify the Metrics API and Preview an HPA Manifest",
-      "line": 595,
+      "line": 601,
       "lang": "bash",
       "sha256": "d7e899cc4c6abc8cb5375ea9f64abb92ff5495a193d444711cd4baaa7fd55d30",
       "statements": 1,
@@ -63,7 +63,7 @@
     {
       "n": 4,
       "heading": "Task 2: Create a Live CPU HPA and Verify Numeric Metrics",
-      "line": 620,
+      "line": 626,
       "lang": "bash",
       "sha256": "45023f81b1b5730113c25664b997cb9204199fb8cb0d5ed17e8914f70eeb122f",
       "statements": 1,
@@ -77,7 +77,7 @@
     {
       "n": 5,
       "heading": "Task 2: Create a Live CPU HPA and Verify Numeric Metrics",
-      "line": 631,
+      "line": 637,
       "lang": "bash",
       "sha256": "c832ba0ad96c5ad5feb0f4bea5dd8f91730aad935469d4dd2b0cc3de3e56d184",
       "statements": 1,
@@ -89,7 +89,7 @@
     {
       "n": 6,
       "heading": "Task 3: Replace with a Multi-Metric `autoscaling/v2` HPA and Per-HPA Tolerance",
-      "line": 656,
+      "line": 662,
       "lang": "bash",
       "sha256": "ee5fb0b103cfc9cf6acd20c3358f029f7e7143cd05536932c825b311796c136c",
       "statements": 1,
@@ -102,7 +102,7 @@
     {
       "n": 7,
       "heading": "Task 3: Replace with a Multi-Metric `autoscaling/v2` HPA and Per-HPA Tolerance",
-      "line": 704,
+      "line": 710,
       "lang": "bash",
       "sha256": "1d679320758425c6a3fc2c0edfcfbaede99833cf3e8cde0eaacfe06d2939df0c",
       "statements": 1,
@@ -114,7 +114,7 @@
     {
       "n": 8,
       "heading": "Task 4: Load Test `web`, Observe Stabilization, and Clean Up `web`",
-      "line": 730,
+      "line": 736,
       "lang": "bash",
       "sha256": "687b0d996492035f289b307148d9997fd05e596f47728461219e32f92d585155",
       "statements": 11,
@@ -131,9 +131,9 @@
     {
       "n": 9,
       "heading": "Task 4: Load Test `web`, Observe Stabilization, and Clean Up `web`",
-      "line": 748,
+      "line": 754,
       "lang": "bash",
-      "sha256": "5680360e9cdbd597f42fd1b4c0186b80f0a94e39f49c80ca70e8f4e918224e62",
+      "sha256": "bcd79309078fea305a6894b36c6ae6a8be20ee45dddf4784ebd8103a8a62d2d0",
       "statements": 8,
       "run": "required",
       "expect_failures": [
@@ -158,7 +158,7 @@
     {
       "n": 10,
       "heading": "Task 4: Load Test `web`, Observe Stabilization, and Clean Up `web`",
-      "line": 763,
+      "line": 769,
       "lang": "bash",
       "sha256": "ecc61d8bcf85048c8ee99def03c7c00a3fe7e8488e27877cbdbe6115ecd529e8",
       "statements": 1,
@@ -170,7 +170,7 @@
     {
       "n": 11,
       "heading": "Task 5: Resize a Running Pod In-Place Without Restart",
-      "line": 783,
+      "line": 789,
       "lang": "bash",
       "sha256": "5d9ad81d9cad13c08c38ca148d7c7255c3672035d5eb3bb0e7dca0043113ef24",
       "statements": 1,
@@ -182,7 +182,7 @@
     {
       "n": 12,
       "heading": "Task 5: Resize a Running Pod In-Place Without Restart",
-      "line": 817,
+      "line": 823,
       "lang": "bash",
       "sha256": "115467e6f779947d63f30e7cd9d1f4c7d0d0db240e29f1f2310e589ae83c5f73",
       "statements": 1,
@@ -197,7 +197,7 @@
     {
       "n": 13,
       "heading": "Task 6: Challenge \u2014 Auto-Scale `challenge-web` End to End",
-      "line": 840,
+      "line": 846,
       "lang": "bash",
       "sha256": "5c78907e0a2b47c702403a66d35830c8bf9d7d7c1983d63e60354b8cb0c66ac8",
       "statements": 11,
@@ -215,9 +215,9 @@
     {
       "n": 14,
       "heading": "Task 6: Challenge \u2014 Auto-Scale `challenge-web` End to End",
-      "line": 857,
+      "line": 863,
       "lang": "bash",
-      "sha256": "ab2496b15010871c1442e629ba5c78a823ee8fb3ac54dbdf49e6b7fe65d63546",
+      "sha256": "066bd57c92e380fb312918a34c00e0b8377a9cf64e679eb1d098b6aecb98297a",
       "statements": 7,
       "run": "required",
       "expect_failures": [
@@ -246,7 +246,7 @@
     {
       "n": 15,
       "heading": "Task 6: Challenge \u2014 Auto-Scale `challenge-web` End to End",
-      "line": 872,
+      "line": 878,
       "lang": "bash",
       "sha256": "cc37ab1bf529df9b7f978927afb3ada336f9343be1f487ac72a22ae3af7f2486",
       "statements": 1,
@@ -258,9 +258,9 @@
     {
       "n": 16,
       "heading": "Cleanup",
-      "line": 936,
+      "line": 942,
       "lang": "bash",
-      "sha256": "a3846ad81900d3bcfff344db806ea4c67b0d8ae0a08d970080b8435877ed267e",
+      "sha256": "23a146c527917fd2921a782bd725d58d540ab40cef8d898de889d4598cd4a150",
       "statements": 2,
       "run": "required",
       "expect_output": [
@@ -268,7 +268,7 @@
       ],
       "verify": [
         "[[ -z ${HPALAB_DIR:-} && -z ${HPALAB_CREATED:-} && -z ${HPALAB_CLUSTER:-} ]]",
-        "! declare -F hpalab >/dev/null",
+        "! declare -F hpalab hpalab_watch >/dev/null",
         "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -q \"^cka-hpalab-\" <<<\"$clusters\""
       ]
     }
