@@ -1,527 +1,353 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckad/part2-deployment/module-2.1-deployments.md",
-  "page_sha256": "767383d3e592609c68c9ecc2a5f9cb581826be9f74de77023f0f3b229abf9562",
+  "page_sha256": "a1b56ce306365cd990a4783ec3d9d495e20d4664ab1d3cf6d488aab2394c6c70",
   "section": "## Hands-On Exercise",
-  "timeout_seconds": 1500,
+  "timeout_seconds": 1200,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 515,
+      "line": 437,
       "lang": "bash",
-      "sha256": "5f6faeb5e77567d90db69f67089dcf39a314f98998ec80f68ebe3b55dacd10b3",
-      "statements": 18,
+      "sha256": "7a8c7b81de63a828663862fe5f0c00522e942d0f0daf082f80ddb0096e586c52",
+      "statements": 4,
       "run": "required",
+      "preconditions": [
+        "! kind get clusters 2>/dev/null | grep -Fxq kubedojo-ckad21",
+        "[[ ! -e \"$HOME/kubedojo-ckad21.yaml\" ]]"
+      ],
       "expect_output": [
-        "Server Version: v1.37.0",
-        "namespace/ckad-deployments created"
+        "kubedojo-ckad21-control-plane",
+        "Ready"
       ],
       "verify": [
-        "[[ -f $dep_dir/config && -n $dep_node && ${dep_ready:-0} == 1 && $(docker inspect --format \"{{.Id}}\" \"$dep_name-control-plane\") == \"$dep_node\" ]]",
-        "[[ $(lab get namespace ckad-deployments -o jsonpath=\"{.status.phase}\") == Active ]]",
-        "lab get serviceaccount default -o name | grep -qx serviceaccount/default",
-        "out=$(start_lab 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"Lab recorded in this shell\"* ]]",
-        "out=$(unset dep_ready; lab version 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"Run Setup first.\"* ]]",
-        "out=$(dep_daemon=other; cleanup_lab 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"Reconnect to the original Docker daemon\"* ]] && lab get namespace ckad-deployments >/dev/null"
-      ],
-      "preconditions": [
-        "[[ ! -v dep_dir && ! -v dep_ready ]]"
+        "[[ $KUBECONFIG == \"$HOME/kubedojo-ckad21.yaml\" && -f $KUBECONFIG && $(kubectl config current-context) == kind-kubedojo-ckad21 ]]",
+        "kubectl version | grep -Fq \"Server Version: v1.37.0\"",
+        "for i in $(seq 1 30); do [[ $(kubectl get serviceaccount default -o name 2>/dev/null || true) == serviceaccount/default ]] && break; sleep 2; done; kubectl get serviceaccount default -o name | grep -qx serviceaccount/default",
+        "[[ ! -f \"$HOME/.kube/config\" ]] || [[ $(KUBECONFIG=\"$HOME/.kube/config\" kubectl config current-context 2>/dev/null || true) != kind-kubedojo-ckad21 ]]"
       ]
     },
     {
       "n": 2,
-      "heading": "Task 1: Create, Preview YAML, and Scale",
-      "line": 647,
+      "heading": "Task 1: Preview YAML, Create, and Scale",
+      "line": 458,
       "lang": "bash",
-      "sha256": "030860be3607cde34da9b6066b317e1137b4d68046966b7eb1cf7f5192fc7bba",
-      "statements": 1,
+      "sha256": "cb89bd7cc786680f29d56d8c6239b70618074ea5b3b8716444387b1e473bba44",
+      "statements": 5,
       "run": "required",
-      "expect_output": [
-        "deployment.apps/api created",
-        "deployment \"api\" successfully rolled out",
-        "CHECKPOINT OK: task1-api",
-        "deployment.apps \"api\" deleted",
-        "deployment.apps/webapp created",
-        "CHECKPOINT OK: task1-webapp2",
-        "2/2",
-        "5/5",
-        "deployment \"webapp\" successfully rolled out",
-        "History unchanged."
-      ],
       "preconditions": [
-        "left=$(lab get deployment webapp api --ignore-not-found -o name) && [[ -z $left ]]"
+        "left=$(kubectl get deployment api webapp --ignore-not-found -o name) && [[ -z $left ]]"
+      ],
+      "expect_output": [
+        "kind: Deployment",
+        "name: api",
+        "deployment.apps/webapp created",
+        "deployment \"webapp\" successfully rolled out",
+        "deployment.apps/webapp scaled"
       ],
       "verify": [
-        "out=$( (unset dep_dir dep_ready; eval 'lab_ready && lab create deployment api --image=nginx:1.30.9-alpine --replicas=1 --dry-run=client -o yaml > \"${dep_dir:?Run Setup first.}/api.yaml\"') 2>&1 ); rc=$?; [[ $rc -ne 0 && $out == *\"Run Setup first.\"* && $out != *\"/api.yaml\"* ]]",
-        "tmp=$(mktemp -d); printf 'keep-me\\n' > \"$tmp/api.yaml\"; out=$( (dep_dir=$tmp; unset dep_ready; start_lab >/dev/null 2>&1; eval 'lab_ready && lab create deployment api --image=nginx:1.30.9-alpine --replicas=1 --dry-run=client -o yaml > \"${dep_dir:?Run Setup first.}/api.yaml\"') 2>&1 ); rc=$?; body=$(cat \"$tmp/api.yaml\"); rm -rf -- \"$tmp\"; [[ $rc -ne 0 && $out == *\"Run Setup first.\"* && $body == \"keep-me\" ]]",
-        "err=$(lab() { if [[ $* == *metadata.uid* ]]; then echo uid-1; else echo 2/2/2/nginx:1.30.9-alpine/1; fi; }; checkpoint task1-api 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"checkpoint task1-api expected 1/1/1/nginx:1.30.9-alpine/1\"* ]]",
-        "err=$(lab() { if [[ $* == *metadata.uid* ]]; then echo uid-2; else echo 5/5/5/nginx:1.30.9-alpine/1; fi; }; checkpoint task1-webapp2 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"checkpoint task1-webapp2 expected 2/2/2/nginx:1.30.9-alpine/1\"* ]]"
+        "[[ -z $(kubectl get deployment api --ignore-not-found -o name) ]]",
+        "[[ $(kubectl get deployment -o name) == deployment.apps/webapp && $(kubectl get deploy webapp -o jsonpath='{.status.updatedReplicas}/{.status.readyReplicas}/{.status.availableReplicas}/{.spec.template.spec.containers[0].image}/{.metadata.annotations.deployment\\.kubernetes\\.io/revision}') == 5/5/5/nginx:1.30.9-alpine/1 ]]"
       ]
     },
     {
       "n": 3,
-      "heading": "Task 1: Create, Preview YAML, and Scale",
-      "line": 670,
+      "heading": "Task 1: Preview YAML, Create, and Scale",
+      "line": 470,
       "lang": "bash",
-      "sha256": "c4c89be3b3b06b59fe4eb4a452b7dd4801e2c89e518d18f3413224734410d389",
-      "statements": 2,
+      "sha256": "4ef753449edea9885728443ae323c7aae8f4902193d673e8fe2acb0d9a8a66e1",
+      "statements": 3,
       "run": "required",
       "expect_output": [
-        "PASS: Task 1 (5/5/5/nginx:1.30.9-alpine/1; history 1)"
+        "webapp",
+        "5/5",
+        "REVISION"
       ],
       "verify": [
-        "err=$(unset dep_ready; check_task1 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"Run Setup first.\"* ]]",
-        "tmp=$(mktemp -d /tmp/ckad-dep.XXXXXXXX) && ln -s \"$dep_dir/config\" \"$tmp/config\"; err=$(dep_dir=$tmp; check_task1 2>&1); rc=$?; rm -rf -- \"$tmp\"; [[ $rc -ne 0 && $err == *\"FAIL: missing $tmp/api.yaml\"* ]]",
-        "tmp=$(mktemp -d /tmp/ckad-dep.XXXXXXXX) && ln -s \"$dep_dir/config\" \"$tmp/config\" && printf 'not-a-deployment\\n' > \"$tmp/api.yaml\"; err=$(dep_dir=$tmp; check_task1 2>&1); rc=$?; rm -rf -- \"$tmp\"; [[ $rc -ne 0 && $err == *\"FAIL: cannot parse $tmp/api.yaml\"* ]]",
-        "tmp=$(mktemp -d /tmp/ckad-dep.XXXXXXXX) && ln -s \"$dep_dir/config\" \"$tmp/config\" && printf 'apiVersion: apps/v1\\nkind: Deployment\\nmetadata:\\n  name: web-app\\nspec:\\n  replicas: 3\\n  selector:\\n    matchLabels:\\n      app: web\\n  template:\\n    metadata:\\n      labels:\\n        app: web\\n    spec:\\n      containers:\\n      - name: nginx\\n        image: nginx:1.30.9-alpine\\n' > \"$tmp/api.yaml\"; err=$(dep_dir=$tmp; check_task1 2>&1); rc=$?; rm -rf -- \"$tmp\"; [[ $rc -ne 0 && $err == *\"expected api.yaml Deployment/api/1/nginx:1.30.9-alpine, got Deployment/web-app/3/nginx:1.30.9-alpine\"* ]]",
-        "tmp=$(mktemp -d /tmp/ckad-dep.XXXXXXXX) && ln -s \"$dep_dir/config\" \"$tmp/config\" && sed 's/replicas: 1/replicas: 2/' \"$dep_dir/api.yaml\" > \"$tmp/api.yaml\"; err=$(dep_dir=$tmp; check_task1 2>&1); rc=$?; rm -rf -- \"$tmp\"; [[ $rc -ne 0 && $err == *\"expected api.yaml Deployment/api/1/nginx:1.30.9-alpine, got Deployment/api/2/nginx:1.30.9-alpine\"* ]]",
-        "err=$(unset 'dep_marks[task1-api]'; check_task1 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"checkpoint task1-api\"* ]]",
-        "err=$(eval \"$(declare -f lab | sed '1s/^lab/real_lab/')\"; lab() { if [[ $1 == get && $2 == deployment && $3 == -o ]]; then printf 'deployment.apps/webapp\\ndeployment.apps/web-app\\n'; else real_lab \"$@\"; fi; }; check_task1 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"expected only deployment.apps/webapp\"* ]]",
-        "err=$(dep_marks[task1-webapp2]=other-uid; check_task1 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"checkpoint task1-webapp2\"* ]]",
-        "err=$(eval \"$(declare -f lab | sed '1s/^lab/real_lab/')\"; lab() { if [[ $1 == get && $2 == deploy && $* == *updatedReplicas* ]]; then echo 2/2/2/nginx:1.30.9-alpine/1; else real_lab \"$@\"; fi; }; check_task1 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"expected 5/5/5/nginx:1.30.9-alpine/1\"* ]]",
-        "if missing=$(read_history absent-webapp); then exit 1; fi; [[ -z $missing ]] && ! compare_history \"$missing\" \"$missing\"",
-        "lab() { printf \"1  <none>\\n\"; return 1; }; ! partial=$(read_history webapp) && [[ -z $partial ]]",
-        "lab() { echo REVISION; }; ! empty=$(read_history webapp) && [[ -z $empty ]]"
+        "revs=$(awk '/^[0-9]+[[:space:]]/ {print $1}' \"$__lp_out/b3s3.stdout\" | paste -sd,) && [[ $revs == 1 ]]",
+        "grep -Eq '^webapp[[:space:]]+5/5[[:space:]]+5[[:space:]]+5' \"$__lp_out/b3s1.stdout\" && ! grep -Eq '^api[[:space:]]' \"$__lp_out/b3s1.stdout\"",
+        "trap 'kubectl delete deployment api --ignore-not-found --wait=false >/dev/null 2>&1 || true' EXIT; kubectl create deployment api --image=nginx:1.30.9-alpine --replicas=1 >/dev/null && out=$(kubectl get deployments) && grep -Eq '^api[[:space:]]' <<<\"$out\" && kubectl delete deployment api --cascade=foreground >/dev/null && [[ -z $(kubectl get deployment api --ignore-not-found -o name) ]]"
       ]
     },
     {
       "n": 4,
-      "heading": "Task 2: Rolling Update and Change-Cause Annotations",
-      "line": 701,
+      "heading": "Task 2: Rolling Updates, Change-Cause, and Rollback",
+      "line": 494,
       "lang": "bash",
-      "sha256": "954f126562cf1e11107455cffb4caafecbf518fd1ce5ca5291edc04871ef8fb0",
-      "statements": 1,
+      "sha256": "2b0e3bcafe275ddd9c07c2b19d34d08486e8f43be48043f34e44eab8dcdd12e9",
+      "statements": 5,
       "run": "required",
       "expect_output": [
+        "deployment.apps/webapp image updated",
+        "deployment.apps/webapp annotated",
         "deployment \"webapp\" successfully rolled out",
         "Update nginx to 1.31.11-alpine",
-        "Update nginx to 1.31.11",
-        "revision #1",
-        "revision #2",
-        "revision #3",
-        "nginx:1.30.9-alpine",
-        "nginx:1.31.11-alpine",
-        "nginx:1.31.11"
+        "Update nginx to 1.31.11"
       ],
       "verify": [
-        "annotated=0; lab() { if [[ $1 == set && $2 == image ]]; then return 1; elif [[ $1 == annotate ]]; then annotated=1; return 0; fi; return 0; }; if lab set image deployment/webapp wrong=nginx:1.31.11-alpine && lab annotate deployment webapp kubernetes.io/change-cause=\"bad\" --overwrite; then exit 1; fi; [[ $annotated == 0 ]]"
+        "revs=$(awk '/^[0-9]+[[:space:]]/ {print $1}' \"$__lp_out/b4s5.stdout\" | paste -sd,) && [[ $revs == 1,2,3 ]] && [[ $(kubectl rollout history deployment/webapp --revision=1 -o jsonpath='{.spec.template.spec.containers[0].image}') == nginx:1.30.9-alpine ]] && [[ $(kubectl rollout history deployment/webapp --revision=2 -o jsonpath='{.spec.template.spec.containers[0].image}') == nginx:1.31.11-alpine ]] && [[ $(kubectl rollout history deployment/webapp --revision=3 -o jsonpath='{.spec.template.spec.containers[0].image}') == nginx:1.31.11 ]] && [[ $(kubectl rollout history deployment/webapp --revision=2 -o jsonpath='{.metadata.annotations.kubernetes\\.io/change-cause}') == \"Update nginx to 1.31.11-alpine\" ]] && [[ $(kubectl rollout history deployment/webapp --revision=3 -o jsonpath='{.metadata.annotations.kubernetes\\.io/change-cause}') == \"Update nginx to 1.31.11\" ]]",
+        "annotated=0; if kubectl set image deployment/webapp wrong=nginx:1.31.11 2>/dev/null && annotated=1; then exit 1; fi; [[ $annotated == 0 && $(kubectl rollout history deployment/webapp --revision=3 -o jsonpath='{.metadata.annotations.kubernetes\\.io/change-cause}') == \"Update nginx to 1.31.11\" ]]"
       ]
     },
     {
       "n": 5,
-      "heading": "Task 2: Rolling Update and Change-Cause Annotations",
-      "line": 719,
+      "heading": "Task 2: Rolling Updates, Change-Cause, and Rollback",
+      "line": 506,
       "lang": "bash",
-      "sha256": "d15920101c32e5f42750d6e984a2be6ce41f87b85e4567da8c072bcfe2d5e67a",
-      "statements": 2,
+      "sha256": "726e7912010917b73d3920aec66a1b4953fafb5db9272c862e9d7a551af98876",
+      "statements": 4,
       "run": "required",
       "expect_output": [
-        "PASS: Task 2 (5/5/5/nginx:1.31.11/3; cause: Update nginx to 1.31.11)"
-      ],
-      "verify": [
-        "err=$(lab() { if [[ $1 == get ]]; then echo 5/5/5/nginx:1.31.11-alpine/3; else printf \"1  a\\n2  b\\n3  c\\n\"; fi; }; check_task2 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"expected 5/5/5/nginx:1.31.11/3\"* ]]",
-        "err=$(lab() { if [[ $1 == get ]]; then echo 5/5/5/nginx:1.31.11/3; elif [[ $* == *--revision=1* ]]; then echo nginx:1.31.11; elif [[ $* == *--revision=2* && $* == *change-cause* ]]; then echo \"Update nginx to 1.31.11-alpine\"; elif [[ $* == *--revision=2* ]]; then echo nginx:1.31.11-alpine; elif [[ $* == *--revision=3* && $* == *change-cause* ]]; then echo \"Update nginx to 1.31.11\"; elif [[ $* == *--revision=3* ]]; then echo nginx:1.31.11; else printf \"1  a\\n2  b\\n3  c\\n\"; fi; }; check_task2 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"unexpected revision images\"* ]]",
-        "err=$(lab() { if [[ $1 == get ]]; then echo 5/5/5/nginx:1.31.11/3; elif [[ $* == *--revision=1* ]]; then echo nginx:1.30.9-alpine; elif [[ $* == *--revision=2* && $* == *change-cause* ]]; then echo \"Update nginx to 1.31.11\"; elif [[ $* == *--revision=2* ]]; then echo nginx:1.31.11-alpine; elif [[ $* == *--revision=3* && $* == *change-cause* ]]; then echo \"Update nginx to 1.31.11\"; elif [[ $* == *--revision=3* ]]; then echo nginx:1.31.11; else printf \"1  a\\n2  b\\n3  c\\n\"; fi; }; check_task2 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"expected revision 2 change-cause\"* ]]",
-        "err=$(lab() { if [[ $1 == get ]]; then echo 5/5/5/nginx:1.31.11/3; elif [[ $* == *--revision=1* ]]; then echo nginx:1.30.9-alpine; elif [[ $* == *--revision=2* && $* == *change-cause* ]]; then echo \"Update nginx to 1.31.11-alpine\"; elif [[ $* == *--revision=2* ]]; then echo nginx:1.31.11-alpine; elif [[ $* == *--revision=3* && $* == *change-cause* ]]; then echo \"Update nginx to 1.31.11-alpine\"; elif [[ $* == *--revision=3* ]]; then echo nginx:1.31.11; else printf \"1  a\\n2  b\\n3  c\\n\"; fi; }; check_task2 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"expected revision 3 change-cause\"* ]]"
+        "deployment.apps/webapp rolled back",
+        "deployment \"webapp\" successfully rolled out"
       ]
     },
     {
       "n": 6,
-      "heading": "Task 3: Rollback",
-      "line": 749,
+      "heading": "Task 2: Rolling Updates, Change-Cause, and Rollback",
+      "line": 517,
       "lang": "bash",
-      "sha256": "e0fef8d7fddd56fdb35e6ca0feff490241fa8b26719b3fc09ee328298b99b447",
-      "statements": 1,
+      "sha256": "f75a4d726276ef5a54ee8f89614e301621d809392d5be90d2d52f66e2d7186b9",
+      "statements": 3,
       "run": "required",
       "expect_output": [
-        "rolled back",
-        "deployment \"webapp\" successfully rolled out",
+        "5/5",
         "nginx:1.30.9-alpine",
-        "nginx:1.31.11-alpine",
-        "revision #1"
+        "revision #5"
+      ],
+      "verify": [
+        "[[ $(kubectl get deploy webapp -o jsonpath='{.status.updatedReplicas}/{.status.readyReplicas}/{.status.availableReplicas}/{.spec.template.spec.containers[0].image}/{.metadata.annotations.deployment\\.kubernetes\\.io/revision}') == 5/5/5/nginx:1.30.9-alpine/5 ]] && revs=$(awk '/^[0-9]+[[:space:]]/ {print $1}' \"$__lp_out/b6s2.stdout\" | paste -sd,) && [[ $revs == 3,4,5 ]] && [[ $(kubectl rollout history deployment/webapp --revision=3 -o jsonpath='{.spec.template.spec.containers[0].image}') == nginx:1.31.11 ]] && [[ $(kubectl rollout history deployment/webapp --revision=4 -o jsonpath='{.spec.template.spec.containers[0].image}') == nginx:1.31.11-alpine ]] && [[ $(kubectl rollout history deployment/webapp --revision=5 -o jsonpath='{.spec.template.spec.containers[0].image}') == nginx:1.30.9-alpine ]]",
+        "! kubectl rollout history deployment/webapp --revision=1 >/dev/null 2>&1 && ! kubectl rollout history deployment/webapp --revision=2 >/dev/null 2>&1"
       ]
     },
     {
       "n": 7,
-      "heading": "Task 3: Rollback",
-      "line": 765,
+      "heading": "Task 3: Pause, Batch Edits, and Resume",
+      "line": 539,
       "lang": "bash",
-      "sha256": "a6dd93687095ca5cc89677d8a8aee5bc0e9af5f454848613103acc90eb8fb659",
-      "statements": 2,
+      "sha256": "a6a6c815c9ab750834229d7b1460a517134f5efdb2fa2160b5d1b51fff760311",
+      "statements": 7,
       "run": "required",
       "expect_output": [
-        "PASS: Task 3 (5/5/5/nginx:1.30.9-alpine/5; history 3,4,5)"
+        "deployment.apps/webapp paused",
+        "deployment.apps/webapp resource requirements updated",
+        "deployment.apps/webapp image updated",
+        "deployment.apps/webapp annotated",
+        "deployment.apps/webapp resumed",
+        "deployment \"webapp\" successfully rolled out"
       ],
       "verify": [
-        "err=$(lab() { if [[ $1 == get ]]; then echo 5/5/5/nginx:1.31.11/5; else printf \"3  a\\n4  b\\n5  c\\n\"; fi; }; check_task3 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"expected 5/5/5/nginx:1.30.9-alpine/5\"* ]]",
-        "err=$(lab() { if [[ $1 == get ]]; then echo 5/5/5/nginx:1.30.9-alpine/5; elif [[ $* == *--revision=4* ]]; then echo nginx:1.31.11; elif [[ $* == *--revision=5* ]]; then echo nginx:1.30.9-alpine; else printf \"3  a\\n4  b\\n5  c\\n\"; fi; }; check_task3 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"unexpected images r4=nginx:1.31.11\"* ]]"
+        "revs=$(awk '/^[0-9]+[[:space:]]/ {print $1}' \"$__lp_out/b7s5.stdout\" | paste -sd,) && [[ $revs == 3,4,5 ]]"
       ]
     },
     {
       "n": 8,
-      "heading": "Task 4: Pause, Batch Changes, and Update Change-Cause",
-      "line": 791,
+      "heading": "Task 3: Pause, Batch Edits, and Resume",
+      "line": 553,
       "lang": "bash",
-      "sha256": "b67e76167116d448f53f544443d6f35ee9a644f8f261a81941c1a7c926c589f7",
-      "statements": 1,
+      "sha256": "fcd7aa7e14e3b0eabe8dcd9f976d624de23bd7ef3ada73ff40500d59ac1062ba",
+      "statements": 2,
       "run": "required",
       "expect_output": [
-        "paused",
-        "History unchanged.",
-        "CHECKPOINT OK: task4-paused",
-        "resumed",
-        "deployment \"webapp\" successfully rolled out",
+        "Batch 1.31.11-alpine and 128Mi limit",
         "revision #6",
         "nginx:1.31.11-alpine",
-        "128Mi",
-        "Batch 1.31.11-alpine and 128Mi limit"
+        "128Mi"
       ],
       "verify": [
-        "[[ $before == \"$paused\" && $(awk '/^[0-9]+[[:space:]]/ {print $1}' <<<\"$paused\" | paste -sd,) == 3,4,5 ]]",
-        "err=$(lab() { if [[ $* == *metadata.uid* ]]; then echo uid-4; elif [[ $* == *.spec.paused* ]]; then echo \"false/nginx:1.31.11-alpine/128Mi/Batch 1.31.11-alpine and 128Mi limit\"; else printf \"3  a\\n4  b\\n5  c\\n\"; fi; }; checkpoint task4-paused 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"checkpoint task4-paused\"* ]]"
+        "paused=$(kubectl get deploy webapp -o jsonpath='{.spec.paused}') && [[ -z $paused || $paused == false ]] && [[ $(kubectl get deploy webapp -o jsonpath='{.status.updatedReplicas}/{.status.readyReplicas}/{.status.availableReplicas}/{.spec.template.spec.containers[0].image}/{.metadata.annotations.deployment\\.kubernetes\\.io/revision}') == 5/5/5/nginx:1.31.11-alpine/6 ]] && revs=$(awk '/^[0-9]+[[:space:]]/ {print $1}' \"$__lp_out/b8s1.stdout\" | paste -sd,) && [[ $revs == 3,4,5,6 ]] && [[ $(kubectl rollout history deployment/webapp --revision=6 -o jsonpath='{.spec.template.spec.containers[0].resources.limits.memory}') == 128Mi ]] && [[ $(kubectl rollout history deployment/webapp --revision=6 -o jsonpath='{.metadata.annotations.kubernetes\\.io/change-cause}') == \"Batch 1.31.11-alpine and 128Mi limit\" ]]",
+        "out=$(kubectl rollout resume deployment/webapp 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"is not paused\"* ]]"
       ]
     },
     {
       "n": 9,
-      "heading": "Task 4: Pause, Batch Changes, and Update Change-Cause",
-      "line": 810,
+      "heading": "Task 4: Metadata Labels, Template Labels, and Rolling Restart",
+      "line": 574,
       "lang": "bash",
-      "sha256": "0fd977d5548265c8a78c737b34384fa4468e4046ff869eb233d252d925227047",
-      "statements": 2,
+      "sha256": "62c75c81aa447c705f2ec684207ffd2089ce94db9d25141c8c5f1a08794779c5",
+      "statements": 6,
       "run": "required",
       "expect_output": [
-        "PASS: Task 4 (5/5/5/nginx:1.31.11-alpine/6; mem=128Mi; cause: Batch 1.31.11-alpine and 128Mi limit)"
-      ],
-      "verify": [
-        "err=$(unset 'dep_marks[task4-paused]'; check_task4 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"checkpoint task4-paused\"* ]]",
-        "err=$(eval \"$(declare -f lab | sed '1s/^lab/real_lab/')\"; lab() { if [[ $* == *.spec.paused* ]]; then echo true; else real_lab \"$@\"; fi; }; check_task4 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"webapp is still paused\"* ]]",
-        "err=$(eval \"$(declare -f lab | sed '1s/^lab/real_lab/')\"; lab() { if [[ $* == *limits.memory* ]]; then echo \"\"; else real_lab \"$@\"; fi; }; check_task4 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"expected memory limit 128Mi\"* ]]"
+        "deployment.apps/webapp labeled",
+        "No resources found",
+        "deployment.apps/webapp patched",
+        "deployment.apps/webapp restarted",
+        "deployment \"webapp\" successfully rolled out"
       ]
     },
     {
       "n": 10,
-      "heading": "Task 5: Template Labels vs Metadata Labels, and Rolling Restart",
-      "line": 839,
+      "heading": "Task 4: Metadata Labels, Template Labels, and Rolling Restart",
+      "line": 587,
       "lang": "bash",
-      "sha256": "cfd7502c8db479739250ca935e383824c6c4211179a135af696d778e371ee253",
-      "statements": 1,
+      "sha256": "5aa37356d5047f404c8e217540baf99dc5665f5c0b9c3abadb3a24fc6db8307e",
+      "statements": 3,
       "run": "required",
       "expect_output": [
-        "deployment.apps/webapp labeled",
-        "History unchanged.",
-        "deployment.apps/webapp patched",
-        "restarted",
-        "deployment \"webapp\" successfully rolled out",
+        "No resources found",
+        "webapp-",
         "revision #8",
         "kubectl.kubernetes.io/restartedAt",
         "nginx:1.31.11-alpine"
+      ],
+      "verify": [
+        "[[ $(kubectl get deploy webapp -o jsonpath='{.metadata.labels.environment}') == practice && -z $(kubectl get pods -l environment=practice -o name) ]] && [[ $(kubectl get rs -l app=webapp -o jsonpath='{.items[?(@.spec.replicas==5)].spec.template.metadata.labels.release}/{.items[?(@.spec.replicas==5)].status.readyReplicas}') == r7/5 ]] && [[ $(kubectl get deploy webapp -o jsonpath='{.status.updatedReplicas}/{.status.readyReplicas}/{.status.availableReplicas}/{.spec.template.spec.containers[0].image}/{.metadata.annotations.deployment\\.kubernetes\\.io/revision}') == 5/5/5/nginx:1.31.11-alpine/8 ]] && revs=$(kubectl rollout history deployment/webapp | awk '/^[0-9]+[[:space:]]/ {print $1}' | paste -sd,) && [[ $revs == 3,4,5,6,7,8 ]] && [[ -n $(kubectl get deploy webapp -o jsonpath='{.spec.template.metadata.annotations.kubectl\\.kubernetes\\.io/restartedAt}') ]]"
       ]
     },
     {
       "n": 11,
-      "heading": "Task 5: Template Labels vs Metadata Labels, and Rolling Restart",
-      "line": 861,
+      "heading": "Task 5: Rolling Update Budget, History Limit, and `Recreate`",
+      "line": 611,
       "lang": "bash",
-      "sha256": "915670f59f5ead534338c0ef3bdd0e6f0c9a46abf2738f94776bce7f9bef4aa7",
-      "statements": 2,
+      "sha256": "99beeb9d5de2d63068c84772fe6de60665cd17a8cb615bef14abcb3f3ec4a370",
+      "statements": 5,
       "run": "required",
+      "preconditions": [
+        "left=$(kubectl get deployment/web-budget configmap/web-cfg --ignore-not-found -o name) && [[ -z $left ]]"
+      ],
       "expect_output": [
-        "PASS: Task 5 (5/5/5/nginx:1.31.11-alpine/8; history 3,4,5,6,7,8; release=r7;"
+        "deployment.apps/web-budget created",
+        "deployment \"web-budget\" successfully rolled out",
+        "deployment.apps/web-budget patched",
+        "condition met",
+        "DESIRED"
       ],
       "verify": [
-        "err=$(lab() { if [[ $* == *labels.environment* ]]; then echo practice; elif [[ $* == *environment=practice* ]]; then echo \"\"; elif [[ $* == *labels.release* ]]; then echo r7; elif [[ $* == *status.readyReplicas}* && $* != *updatedReplicas* ]]; then echo 5; elif [[ $* == *restartedAt* ]]; then echo \"\"; elif [[ $1 == rollout && $2 == history ]]; then printf \"3 a\\n4 b\\n5 c\\n6 d\\n7 e\\n8 f\\n\"; else echo 5/5/5/nginx:1.31.11-alpine/8; fi; }; check_task5 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"missing kubectl.kubernetes.io/restartedAt\"* ]]",
-        "err=$(lab() { if [[ $* == *labels.environment* ]]; then echo practice; elif [[ $* == *environment=practice* ]]; then echo \"\"; elif [[ $* == *labels.release* ]]; then echo r7; elif [[ $* == *status.readyReplicas}* && $* != *updatedReplicas* ]]; then echo 5; elif [[ $* == *restartedAt* ]]; then echo 2027-01-01T00:00:00Z; elif [[ $1 == rollout && $2 == history ]]; then printf \"3 a\\n4 b\\n5 c\\n6 d\\n7 e\\n\"; else echo 5/5/5/nginx:1.31.11-alpine/8; fi; }; check_task5 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"expected history 3,4,5,6,7,8\"* ]]",
-        "err=$(lab() { if [[ $* == *labels.environment* ]]; then echo practice; elif [[ $* == *environment=practice* ]]; then echo pod/webapp-1; else echo \"\"; fi; }; check_task5 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"metadata-only label should not appear on Pods\"* ]]",
-        "err=$(lab() { if [[ $* == *labels.environment* ]]; then echo practice; elif [[ $* == *environment=practice* ]]; then echo \"\"; elif [[ $* == *labels.release* ]]; then echo r6; elif [[ $* == *status.readyReplicas}* && $* != *updatedReplicas* ]]; then echo 5; fi; }; check_task5 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"release=r6\"* ]]"
+        "[[ -z $(kubectl get configmap web-cfg --ignore-not-found -o name) ]] && [[ $(kubectl get deploy web-budget -o jsonpath='{.spec.strategy.rollingUpdate.maxSurge}/{.spec.strategy.rollingUpdate.maxUnavailable}/{.spec.minReadySeconds}/{.spec.revisionHistoryLimit}/{.spec.template.spec.containers[0].image}/{.spec.template.spec.containers[0].envFrom[*].configMapRef.name}/{.metadata.annotations.deployment\\.kubernetes\\.io/revision}') == 1/0/5/3/nginx:1.31.11-alpine/web-cfg/2 ]]",
+        "ok=0; for i in $(seq 1 15); do rs=$(kubectl get rs -l app=web-budget -o 'custom-columns=SET:.metadata.name,DESIRED:.spec.replicas,AVAILABLE:.status.availableReplicas,IMAGE:.spec.template.spec.containers[0].image'); if awk '$4 == \"nginx:1.30.9-alpine\" && $2 == 4 && $3 == 4 {old++} $4 == \"nginx:1.31.11-alpine\" && $2 == 1 && ($3 == \"<none>\" || $3 == 0) {new++} END {exit !(NR == 3 && old == 1 && new == 1)}' <<<\"$rs\"; then ok=1; break; fi; sleep 1; done; [[ $ok == 1 ]]",
+        "out=$(kubectl patch deployment web-budget --type=merge -p '{\"spec\":{\"strategy\":{\"type\":\"Recreate\"}}}' 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"may not be specified when strategy \\`type\\` is 'Recreate'\"* ]]"
       ]
     },
     {
       "n": 12,
-      "heading": "Task 6: Cleanup `webapp`",
-      "line": 890,
+      "heading": "Task 5: Rolling Update Budget, History Limit, and `Recreate`",
+      "line": 640,
       "lang": "bash",
-      "sha256": "19f91752bc309f59e7d7a28cb5b0055a3eaeb8a6cb6ee779a312df1f84120711",
-      "statements": 1,
+      "sha256": "09128afffda666cc1ff80cd169a95ec411d7416b9d1615a05d72f8536272a55d",
+      "statements": 5,
       "run": "required",
       "expect_output": [
-        "deployment.apps \"webapp\" deleted"
+        "configmap/web-cfg created",
+        "deployment \"web-budget\" successfully rolled out",
+        "deployment.apps/web-budget patched",
+        "deployment.apps/web-budget image updated"
       ]
     },
     {
       "n": 13,
-      "heading": "Task 6: Cleanup `webapp`",
-      "line": 899,
+      "heading": "Task 5: Rolling Update Budget, History Limit, and `Recreate`",
+      "line": 652,
       "lang": "bash",
-      "sha256": "e5db862fb12d059093b1cd9b06ba70258a79fb58a9ce0e10194bb421a4e4ce10",
-      "statements": 2,
+      "sha256": "d09483cf4893a925fe1cf719e9479ae5f999359cb96dab4eca6ca35a0725ee77",
+      "statements": 3,
       "run": "required",
       "expect_output": [
-        "PASS: Task 6 (webapp removed, namespace Active)"
+        "Recreate 3 nginx:1.31.11",
+        "4/4",
+        "REVISION"
       ],
       "verify": [
-        "err=$(lab() { if [[ $* == *deployments,rs,pods* ]]; then echo deployment.apps/webapp; else echo Active; fi; }; check_task6 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"resources still exist\"* ]]",
-        "err=$(lab() { if [[ $* == *deployments,rs,pods* ]]; then echo \"\"; else echo Terminating; fi; }; check_task6 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"namespace phase is Terminating\"* ]]"
+        "[[ -z $(kubectl get deploy web-budget -o jsonpath='{.spec.strategy.rollingUpdate}') ]] && [[ $(kubectl get deploy web-budget -o jsonpath='{.spec.strategy.type}/{.spec.revisionHistoryLimit}/{.status.updatedReplicas}/{.status.readyReplicas}/{.status.availableReplicas}/{.spec.template.spec.containers[0].image}/{.metadata.annotations.deployment\\.kubernetes\\.io/revision}') == Recreate/3/4/4/4/nginx:1.31.11/3 ]] && revs=$(awk '/^[0-9]+[[:space:]]/ {print $1}' \"$__lp_out/b13s3.stdout\" | paste -sd,) && [[ $revs == 1,2,3 ]] && [[ $(kubectl rollout history deployment/web-budget --revision=1 -o jsonpath='{.spec.template.spec.containers[0].image}') == nginx:1.30.9-alpine ]] && [[ $(kubectl rollout history deployment/web-budget --revision=2 -o jsonpath='{.spec.template.spec.containers[0].image}') == nginx:1.31.11-alpine ]] && [[ $(kubectl rollout history deployment/web-budget --revision=3 -o jsonpath='{.spec.template.spec.containers[0].image}') == nginx:1.31.11 ]]"
       ]
     },
     {
       "n": 14,
-      "heading": "Drill 1: Basic Deployment and Scaling (Target: 2 minutes)",
-      "line": 927,
+      "heading": "Challenge: Expose, Diagnose a Stalled Release, and Recover",
+      "line": 676,
       "lang": "bash",
-      "sha256": "88ce85f0da431da25e315c53324a5ad1d8686b676eb8ec8a3493f84d76492c12",
-      "statements": 1,
+      "sha256": "f2a4c91c05900c8aeacd0e48afd3d67d4b7c2ed8b4846d8d72acc472caaaedfb",
+      "statements": 5,
       "run": "required",
+      "preconditions": [
+        "left=$(kubectl get deployment/shop service/shop pod/client --ignore-not-found -o name) && [[ -z $left ]]"
+      ],
       "expect_output": [
-        "CHECKPOINT OK: drill1-3",
-        "3/3",
-        "5/5",
-        "deployment \"drill1\" successfully rolled out"
+        "deployment.apps/shop created",
+        "deployment \"shop\" successfully rolled out",
+        "service/shop exposed",
+        "pod/client created",
+        "pod/client condition met"
+      ],
+      "verify": [
+        "ok=0; for i in $(seq 1 20); do ep=$(kubectl get endpointslices -l kubernetes.io/service-name=shop -o jsonpath='{.items[*].endpoints[*].addresses[*]}' 2>/dev/null || true); if [[ $(wc -w <<<\"$ep\") -eq 3 ]] && kubectl exec client -- wget -T 5 -qO- http://shop/ 2>/dev/null | grep -Fq \"Welcome to nginx!\"; then ok=1; break; fi; sleep 2; done; [[ $ok == 1 ]]"
       ]
     },
     {
       "n": 15,
-      "heading": "Drill 1: Basic Deployment and Scaling (Target: 2 minutes)",
-      "line": 941,
+      "heading": "Challenge: Expose, Diagnose a Stalled Release, and Recover",
+      "line": 686,
       "lang": "bash",
-      "sha256": "f46a3241b2d7b2d65ef21ce054d9786e234541ad206f8161c5658bf6c08e2514",
-      "statements": 2,
+      "sha256": "1f315e426fc387ddf4f5861d991d56d03a8b2a0310240dd56f82af0b7cf81580",
+      "statements": 7,
       "run": "required",
+      "expect_failures": [
+        {
+          "statement": 4,
+          "output": [
+            "exceeded its progress deadline"
+          ]
+        }
+      ],
       "expect_output": [
-        "PASS: Drill 1 (5/5/5/nginx:1.30.9-alpine/1)",
-        "deployment.apps \"drill1\" deleted"
+        "Welcome to nginx!",
+        "deployment.apps/shop patched",
+        "Progressing False ProgressDeadlineExceeded",
+        "Failed to pull image \"registry.invalid/nginx:broken\""
       ],
       "verify": [
-        "left=$(lab get deployment drill1 --ignore-not-found -o name) && [[ -z $left && -z ${dep_marks[drill1-3]:-} ]]",
-        "err=$(lab() { if [[ $* == *metadata.uid* ]]; then echo uid-d1; else echo 5/5/5/nginx:1.30.9-alpine/1; fi; }; check_drill1 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"checkpoint drill1-3\"* ]]",
-        "err=$(dep_marks[drill1-3]=uid-d1; lab() { if [[ $* == *metadata.uid* ]]; then echo uid-d1; else echo 3/3/3/nginx:1.30.9-alpine/1; fi; }; check_drill1 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"expected 5/5/5/nginx:1.30.9-alpine/1\"* ]]"
+        "[[ $(kubectl get deploy shop -o jsonpath='{.spec.progressDeadlineSeconds}/{.spec.template.spec.containers[0].image}/{.metadata.annotations.deployment\\.kubernetes\\.io/revision}/{.status.conditions[?(@.type==\"Progressing\")].status}/{.status.conditions[?(@.type==\"Progressing\")].reason}') == 25/registry.invalid/nginx:broken/2/False/ProgressDeadlineExceeded ]]",
+        "avail=$(kubectl get deploy shop -o jsonpath='{.status.availableReplicas}') && (( avail >= 2 ))",
+        "! kubectl describe pods -l app=shop | grep -Fq 'Failed to pull image'"
       ]
     },
     {
       "n": 16,
-      "heading": "Drill 2: Switch to `Recreate` and Update the Image (Target: 3 minutes)",
-      "line": 965,
+      "heading": "Challenge: Expose, Diagnose a Stalled Release, and Recover",
+      "line": 698,
       "lang": "bash",
-      "sha256": "9b682a35a0799e246e6ec429bec026b108ad9735bab624faea4542e9944caa03",
-      "statements": 1,
+      "sha256": "4726b19f403cbc3c652cfdff85ae44eab3ec345766ed12fd8550d933198da34a",
+      "statements": 2,
       "run": "required",
       "expect_output": [
-        "CHECKPOINT OK: drill2-recreate",
-        "deployment \"drill2\" successfully rolled out",
-        "Recreate nginx:1.31.11-alpine"
+        "deployment.apps/shop rolled back",
+        "deployment \"shop\" successfully rolled out"
       ],
       "verify": [
-        "err=$(lab() { if [[ $* == *metadata.uid* ]]; then echo uid-d2; elif [[ $* == *rollingUpdate* ]]; then echo \"map[maxSurge:25%]\"; else echo RollingUpdate/1/1/1/nginx:1.30.9-alpine/1; fi; }; checkpoint drill2-recreate 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"checkpoint drill2-recreate\"* ]]"
+        "ok=0; for i in $(seq 1 20); do ep=$(kubectl get endpointslices -l kubernetes.io/service-name=shop -o jsonpath='{.items[*].endpoints[*].addresses[*]}' 2>/dev/null || true); if [[ $(wc -w <<<\"$ep\") -eq 3 ]] && kubectl exec client -- wget -T 5 -qO- http://shop/ 2>/dev/null | grep -Fq \"Welcome to nginx!\"; then ok=1; break; fi; sleep 2; done; [[ $ok == 1 ]]"
       ]
     },
     {
       "n": 17,
-      "heading": "Drill 2: Switch to `Recreate` and Update the Image (Target: 3 minutes)",
-      "line": 979,
+      "heading": "Challenge: Expose, Diagnose a Stalled Release, and Recover",
+      "line": 707,
       "lang": "bash",
-      "sha256": "6d990acc6255a485286981c70ee2ba0de7451ba2a79503d82b9ff2e576d94aac",
-      "statements": 2,
+      "sha256": "b55a0805fae44c9c35c6b8c920ca29864f93e13d50a20789b6f4103043352683",
+      "statements": 3,
       "run": "required",
       "expect_output": [
-        "PASS: Drill 2 (Recreate/1/1/1/nginx:1.31.11-alpine/2)",
-        "deployment.apps \"drill2\" deleted"
+        "3/3",
+        "nginx:1.30.9-alpine",
+        "Welcome to nginx!"
       ],
       "verify": [
-        "left=$(lab get deployment drill2 --ignore-not-found -o name) && [[ -z $left && -z ${dep_marks[drill2-recreate]:-} ]]",
-        "err=$(lab() { if [[ $* == *metadata.uid* ]]; then echo uid-d2; elif [[ $* == *--revision=1* ]]; then echo nginx:1.30.9-alpine; elif [[ $* == *rollingUpdate* ]]; then echo \"\"; else echo Recreate/1/1/1/nginx:1.31.11-alpine/2; fi; }; check_drill2 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"checkpoint drill2-recreate\"* ]]",
-        "err=$(dep_marks[drill2-recreate]=uid-d2; lab() { if [[ $* == *metadata.uid* ]]; then echo uid-d2; elif [[ $* == *--revision=1* ]]; then echo nginx:1.31.11; elif [[ $* == *rollingUpdate* ]]; then echo \"\"; else echo Recreate/1/1/1/nginx:1.31.11-alpine/2; fi; }; check_drill2 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"expected revision 1 image nginx:1.30.9-alpine\"* ]]",
-        "err=$(dep_marks[drill2-recreate]=uid-d2; lab() { if [[ $* == *metadata.uid* ]]; then echo uid-d2; elif [[ $* == *--revision=1* ]]; then echo nginx:1.30.9-alpine; elif [[ $* == *rollingUpdate* ]]; then echo \"map[maxSurge:25%]\"; else echo Recreate/1/1/1/nginx:1.31.11-alpine/2; fi; }; check_drill2 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"rollingUpdate=map[maxSurge:25%]\"* ]]",
-        "err=$(dep_marks[drill2-recreate]=uid-d2; lab() { if [[ $* == *metadata.uid* ]]; then echo uid-d2; elif [[ $* == *--revision=1* ]]; then echo nginx:1.30.9-alpine; elif [[ $* == *rollingUpdate* ]]; then echo \"\"; else echo Recreate/1/1/1/nginx:1.31.11-alpine/1; fi; }; check_drill2 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"expected Recreate/1/1/1/nginx:1.31.11-alpine/2\"* ]]",
-        "err=$(dep_marks[drill2-recreate]=uid-d2; lab() { if [[ $* == *metadata.uid* ]]; then echo uid-d2; elif [[ $* == *--revision=1* ]]; then echo nginx:1.30.9-alpine; elif [[ $* == *rollingUpdate* ]]; then echo \"\"; else echo Recreate/0/1/1/nginx:1.31.11-alpine/2; fi; }; check_drill2 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"expected Recreate/1/1/1/nginx:1.31.11-alpine/2\"* ]]"
+        "[[ $(kubectl get deploy shop -o jsonpath='{.status.updatedReplicas}/{.status.readyReplicas}/{.status.availableReplicas}/{.spec.template.spec.containers[0].image}/{.spec.progressDeadlineSeconds}/{.metadata.annotations.deployment\\.kubernetes\\.io/revision}/{.status.conditions[?(@.type==\"Progressing\")].reason}') == 3/3/3/nginx:1.30.9-alpine/25/3/NewReplicaSetAvailable ]] && [[ $(kubectl rollout history deployment/shop --revision=2 -o jsonpath='{.spec.template.spec.containers[0].image}') == registry.invalid/nginx:broken ]]"
       ]
     },
     {
       "n": 18,
-      "heading": "Drill 3: Rollback to a Specific Revision (Target: 3 minutes)",
-      "line": 1005,
-      "lang": "bash",
-      "sha256": "985e8e3dfacd6d772f73ced1a80f38972671391209035f2ad5aa9d60a14361c7",
-      "statements": 1,
-      "run": "required",
-      "expect_output": [
-        "revision #1",
-        "rolled back",
-        "deployment \"drill3\" successfully rolled out",
-        "nginx:1.30.9-alpine"
-      ]
-    },
-    {
-      "n": 19,
-      "heading": "Drill 3: Rollback to a Specific Revision (Target: 3 minutes)",
-      "line": 1023,
-      "lang": "bash",
-      "sha256": "d1637122857398af456a4a4076b2c3d6a328f2a6538ead2c7da5ff266c1f6080",
-      "statements": 2,
-      "run": "required",
-      "expect_output": [
-        "PASS: Drill 3 (1/1/1/nginx:1.30.9-alpine/4)",
-        "deployment.apps \"drill3\" deleted"
-      ],
-      "verify": [
-        "left=$(lab get deployment drill3 --ignore-not-found -o name) && [[ -z $left ]]",
-        "err=$(lab() { if [[ $1 == get ]]; then echo 1/1/1/nginx:1.30.9-alpine/4; elif [[ $* == *--revision=2* ]]; then echo nginx:1.31.11; elif [[ $* == *--revision=3* ]]; then echo nginx:1.31.11-alpine; elif [[ $* == *--revision=4* ]]; then echo nginx:1.30.9-alpine; else printf \"2  a\\n3  b\\n4  c\\n\"; fi; }; check_drill3 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"unexpected revision images\"* ]]",
-        "err=$(lab() { echo 1/1/1/nginx:1.31.11/4; }; check_drill3 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"expected 1/1/1/nginx:1.30.9-alpine/4\"* ]]"
-      ]
-    },
-    {
-      "n": 20,
-      "heading": "Drill 4: Rolling Update Strategy Math (Target: 4 minutes)",
-      "line": 1049,
-      "lang": "bash",
-      "sha256": "540cb0a7e5f6181e1392f40d7eaf1a19c996fce00088b58510c3a9601a65659e",
-      "statements": 1,
-      "run": "required",
-      "expect_output": [
-        "deployment.apps/drill4 created",
-        "DESIRED",
-        "AVAILABLE",
-        "CHECKPOINT OK: drill4-surge",
-        "4/4",
-        "deployment \"drill4\" successfully rolled out"
-      ],
-      "verify": [
-        "awk '$1 == \"drill4\" && $2 == \"4/4\" && $3 == 4 && $4 == 4 {done=1} END {exit !done}' \"$__lp_out/b20s1.stdout\"",
-        "err=$(lab() { if [[ $* == *metadata.uid* ]]; then echo uid-d4; elif [[ $2 == configmap ]]; then echo configmap/drill4; fi; }; checkpoint drill4-surge 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"requires configmap drill4 to be absent first\"* ]]",
-        "err=$(lab() { if [[ $* == *metadata.uid* ]]; then echo uid-d4; elif [[ $2 == configmap ]]; then echo \"\"; elif [[ $2 == deploy ]]; then echo 1/0/5/nginx:1.31.11-alpine/2; else printf 'SET DESIRED AVAILABLE IMAGE\\ndrill4-old 4 4 nginx:1.30.9-alpine\\ndrill4-new 1 1 nginx:1.31.11-alpine\\n'; fi; }; checkpoint drill4-surge 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"expected 4 old available and 1 new unavailable\"* ]]"
-      ]
-    },
-    {
-      "n": 21,
-      "heading": "Drill 4: Rolling Update Strategy Math (Target: 4 minutes)",
-      "line": 1084,
-      "lang": "bash",
-      "sha256": "fea98e37add05197dad936d83d37c09f2441747dd70a92a589c5e2466abb3ad5",
-      "statements": 2,
-      "run": "required",
-      "expect_output": [
-        "PASS: Drill 4 (4/4/4/1/0/5/nginx:1.31.11-alpine/2; cm=drill4)",
-        "deployment.apps \"drill4\" deleted"
-      ],
-      "verify": [
-        "left=$(lab get deployment/drill4 configmap/drill4 --ignore-not-found -o name) && [[ -z $left && -z ${dep_marks[drill4-surge]:-} ]]",
-        "err=$(lab() { if [[ $* == *metadata.uid* ]]; then echo uid-d4; fi; }; check_drill4 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"checkpoint drill4-surge\"* ]]",
-        "err=$(dep_marks[drill4-surge]=uid-d4; lab() { if [[ $* == *metadata.uid* ]]; then echo uid-d4; elif [[ $* == *--revision=1* ]]; then echo nginx:1.31.11; fi; }; check_drill4 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"expected revision 1 image nginx:1.30.9-alpine\"* ]]",
-        "err=$(dep_marks[drill4-surge]=uid-d4; lab() { if [[ $* == *metadata.uid* ]]; then echo uid-d4; elif [[ $* == *--revision=1* ]]; then echo nginx:1.30.9-alpine; elif [[ $* == *envFrom* ]]; then echo drill4; elif [[ $2 == configmap ]]; then echo configmap/drill4; else echo 4/4/4/25%/25%/0/nginx:1.31.11-alpine/2; fi; }; check_drill4 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"expected 4/4/4/1/0/5/nginx:1.31.11-alpine/2\"* ]]",
-        "err=$(dep_marks[drill4-surge]=uid-d4; lab() { if [[ $* == *metadata.uid* ]]; then echo uid-d4; elif [[ $* == *--revision=1* ]]; then echo nginx:1.30.9-alpine; elif [[ $* == *envFrom* ]]; then echo drill4; elif [[ $2 == configmap ]]; then echo configmap/drill4; else echo 4/4/4/1/0/5/nginx:1.31.11-alpine/1; fi; }; check_drill4 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"expected 4/4/4/1/0/5/nginx:1.31.11-alpine/2\"* ]]",
-        "err=$(dep_marks[drill4-surge]=uid-d4; lab() { if [[ $* == *metadata.uid* ]]; then echo uid-d4; elif [[ $* == *--revision=1* ]]; then echo nginx:1.30.9-alpine; elif [[ $* == *envFrom* ]]; then echo \"\"; elif [[ $2 == configmap ]]; then echo configmap/drill4; else echo 4/4/4/1/0/5/nginx:1.31.11-alpine/2; fi; }; check_drill4 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"does not reference configmap drill4\"* ]]"
-      ]
-    },
-    {
-      "n": 22,
-      "heading": "Drill 5: Pause and Resume (Target: 3 minutes)",
-      "line": 1113,
-      "lang": "bash",
-      "sha256": "14c4d38c493ea7822bf232d1f83143697bd049200f3ff190367421a615733095",
-      "statements": 1,
-      "run": "required",
-      "expect_output": [
-        "paused",
-        "true",
-        "History unchanged.",
-        "CHECKPOINT OK: drill5-paused",
-        "resumed",
-        "deployment \"drill5\" successfully rolled out",
-        "revision #2",
-        "nginx:1.31.11-alpine",
-        "100m"
-      ],
-      "verify": [
-        "[[ $paused == \"$before\" ]] && grep -Eq \"^1 +<none>\" <<<\"$paused\" && ! grep -Eq \"^2 \" <<<\"$paused\"",
-        "err=$(lab() { if [[ $* == *metadata.uid* ]]; then echo uid-d5; elif [[ $* == *.spec.paused* ]]; then echo false/nginx:1.31.11-alpine/100m; else printf \"1  <none>\\n\"; fi; }; checkpoint drill5-paused 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"checkpoint drill5-paused\"* ]]"
-      ]
-    },
-    {
-      "n": 23,
-      "heading": "Drill 5: Pause and Resume (Target: 3 minutes)",
-      "line": 1134,
-      "lang": "bash",
-      "sha256": "8b84587143e62f46ad9cc1c82e44b3697d805b4dbbe69b48448dbb35cd976b09",
-      "statements": 2,
-      "run": "required",
-      "expect_output": [
-        "PASS: Drill 5 (1/1/1/nginx:1.31.11-alpine/2; cpu=100m)",
-        "deployment.apps \"drill5\" deleted"
-      ],
-      "verify": [
-        "left=$(lab get deployment drill5 --ignore-not-found -o name) && [[ -z $left && -z ${dep_marks[drill5-paused]:-} ]]",
-        "err=$(lab() { if [[ $* == *metadata.uid* ]]; then echo uid-d5; fi; }; check_drill5 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"checkpoint drill5-paused\"* ]]",
-        "err=$(dep_marks[drill5-paused]=uid-d5; lab() { if [[ $* == *metadata.uid* ]]; then echo uid-d5; elif [[ $* == *.spec.paused* ]]; then echo true; fi; }; check_drill5 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"drill5 is still paused\"* ]]",
-        "err=$(dep_marks[drill5-paused]=uid-d5; lab() { if [[ $* == *metadata.uid* ]]; then echo uid-d5; elif [[ $* == *.spec.paused* ]]; then echo false; elif [[ $* == *--revision=1* ]]; then echo nginx:1.30.9-alpine; elif [[ $* == *requests.cpu* ]]; then echo 200m; elif [[ $1 == rollout && $2 == history ]]; then printf \"1  a\\n2  b\\n\"; else echo 1/1/1/nginx:1.31.11-alpine/2; fi; }; check_drill5 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"cpu=200m\"* ]]"
-      ]
-    },
-    {
-      "n": 24,
-      "heading": "Drill 6: Complete Production Scenario (Target: 6 minutes)",
-      "line": 1162,
-      "lang": "bash",
-      "sha256": "37f7702fecb93a32737474c8c83a76363ac081ef9230a1ec91b189985f85456e",
-      "statements": 1,
-      "run": "required",
-      "expect_output": [
-        "service/production exposed",
-        "pod/client condition met",
-        "Welcome to nginx!",
-        "deployment \"production\" exceeded its progress deadline",
-        "Progressing False ProgressDeadlineExceeded",
-        "Failed to pull image \"registry.invalid/nginx:broken\"",
-        "CHECKPOINT OK: drill6-deadline",
-        "rolled back",
-        "nginx:1.30.9-alpine",
-        "3/3",
-        "deployment \"production\" successfully rolled out"
-      ],
-      "verify": [
-        "err=$(lab() { if [[ $* == *metadata.uid* ]]; then echo uid-d6; elif [[ $* == *progressDeadlineSeconds* ]]; then echo 25/registry.invalid/nginx:broken/2; else echo True/ReplicaSetUpdated; fi; }; checkpoint drill6-deadline 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"checkpoint drill6-deadline\"* ]]"
-      ]
-    },
-    {
-      "n": 25,
-      "heading": "Drill 6: Complete Production Scenario (Target: 6 minutes)",
-      "line": 1195,
-      "lang": "bash",
-      "sha256": "7b674ce778490462ce0edbeb3d6c20c6e81f72099cf490e624c2f1a3cb7b7801",
-      "statements": 2,
-      "run": "required",
-      "expect_output": [
-        "PASS: Drill 6 (3/3/3/nginx:1.30.9-alpine/25/3; NewReplicaSetAvailable; HTTP ok)",
-        "pod \"client\" deleted",
-        "service \"production\" deleted",
-        "deployment.apps \"production\" deleted"
-      ],
-      "verify": [
-        "left=$(lab get deployment/production service/production pod/client --ignore-not-found -o name) && [[ -z $left && -z ${dep_marks[drill6-deadline]:-} ]]",
-        "err=$(lab() { if [[ $* == *metadata.uid* ]]; then echo uid-d6; fi; }; check_drill6 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"checkpoint drill6-deadline\"* ]]",
-        "err=$(dep_marks[drill6-deadline]=uid-d6; lab() { if [[ $* == *metadata.uid* ]]; then echo uid-d6; elif [[ $* == *progressDeadlineSeconds* ]]; then echo 3/3/3/nginx:1.30.9-alpine/600/1; elif [[ $* == *--revision=2* ]]; then echo \"\"; elif [[ $* == *Progressing* ]]; then echo NewReplicaSetAvailable; fi; }; wait_http() { return 0; }; check_drill6 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"expected 3/3/3/nginx:1.30.9-alpine/25/3\"* ]]",
-        "err=$(dep_marks[drill6-deadline]=uid-d6; lab() { if [[ $* == *metadata.uid* ]]; then echo uid-d6; elif [[ $* == *progressDeadlineSeconds* ]]; then echo 3/3/3/nginx:1.30.9-alpine/25/3; elif [[ $* == *--revision=2* ]]; then echo nginx:1.31.11-alpine; elif [[ $* == *Progressing* ]]; then echo NewReplicaSetAvailable; fi; }; wait_http() { return 0; }; check_drill6 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"expected revision 2 image registry.invalid/nginx:broken\"* ]]",
-        "err=$(dep_marks[drill6-deadline]=uid-d6; lab() { if [[ $* == *metadata.uid* ]]; then echo uid-d6; else echo 1/3/3/registry.invalid/nginx:broken/25/2; fi; }; check_drill6 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"expected 3/3/3/nginx:1.30.9-alpine/25/3\"* ]]"
-      ]
-    },
-    {
-      "n": 26,
       "heading": "Cleanup",
-      "line": 1217,
+      "line": 717,
       "lang": "bash",
-      "sha256": "2e622b40087d3759075c7192b5489716afde00650f5d5887c6bd5808df149118",
-      "statements": 1,
+      "sha256": "28ccfcee57f2f13bb865885ec806cfec115cf08a529f655f53f558105b15c477",
+      "statements": 2,
       "run": "required",
       "expect_output": [
-        "Cleaned up dep-",
-        "Nothing left to clean up."
+        "Deleting cluster \"kubedojo-ckad21\""
       ],
       "verify": [
-        "[[ ! -v dep_dir && ! -v dep_name && ! -v dep_node && ! -v dep_daemon && ! -v dep_ready && ! -v dep_marks ]] && ! lab version",
-        "fail_info=1; docker() { if [[ $1 == info ]]; then (( fail_info )) && return 1; echo fake-daemon; elif [[ $1 == container && $2 == inspect ]]; then return 1; elif [[ $1 == inspect ]]; then echo fake-node-1; fi; }; kind() { if [[ $1 == get ]]; then [[ -n ${fake_cluster:-} ]] && printf \"%s\\n\" \"$fake_cluster\" || true; elif [[ $1 == create ]]; then touch \"$dep_dir/config\"; fake_cluster=$dep_name; elif [[ $1 == delete ]]; then fake_cluster=\"\"; fi; }; _lab_kubectl() { return 0; }; ! start_lab && [[ ! -v dep_dir && ! -v dep_daemon && ! -v dep_ready ]] && cleanup_lab && fail_info=0 && start_lab && d=$dep_dir && [[ -d $d && $dep_node == fake-node-1 && $dep_ready == 1 ]] && cleanup_lab && [[ ! -e $d && ! -v dep_dir && ! -v dep_ready ]]",
-        "fail_mk=1; mktemp() { (( fail_mk )) && return 1; command mktemp \"$@\"; }; docker() { if [[ $1 == info ]]; then echo fake-daemon; elif [[ $1 == container && $2 == inspect ]]; then return 1; elif [[ $1 == inspect ]]; then echo fake-node-2; fi; }; kind() { if [[ $1 == get ]]; then [[ -n ${fake_cluster:-} ]] && printf \"%s\\n\" \"$fake_cluster\" || true; elif [[ $1 == create ]]; then touch \"$dep_dir/config\"; fake_cluster=$dep_name; elif [[ $1 == delete ]]; then fake_cluster=\"\"; fi; }; _lab_kubectl() { return 0; }; ! start_lab && [[ ! -v dep_dir && ! -v dep_daemon && ! -v dep_ready ]] && cleanup_lab && fail_mk=0 && start_lab && d=$dep_dir && [[ -d $d && $dep_ready == 1 ]] && cleanup_lab && [[ ! -e $d && ! -v dep_dir && ! -v dep_ready ]]",
-        "collide=1; deleted=0; docker() { if [[ $1 == info ]]; then echo fake-daemon; elif [[ $1 == container && $2 == inspect ]]; then return 1; elif [[ $1 == inspect ]]; then echo fake-node-3; fi; }; kind() { if [[ $1 == get ]]; then if (( collide )); then printf \"%s\\n\" \"$dep_name\"; elif [[ -n ${fake_cluster:-} ]]; then printf \"%s\\n\" \"$fake_cluster\"; fi; elif [[ $1 == create ]]; then touch \"$dep_dir/config\"; fake_cluster=$dep_name; elif [[ $1 == delete ]]; then fake_cluster=\"\"; deleted=$((deleted + 1)); fi; }; _lab_kubectl() { return 0; }; ! start_lab && [[ ! -v dep_dir && ! -v dep_ready && -z $(ls -d /tmp/ckad-dep.* 2>/dev/null) ]] && cleanup_lab && [[ $deleted == 0 ]] && collide=0 && start_lab && d=$dep_dir && [[ -d $d && $dep_ready == 1 ]] && cleanup_lab && [[ ! -e $d && ! -v dep_dir && ! -v dep_ready && $deleted == 1 ]]",
-        "fail_list=1; docker() { if [[ $1 == info ]]; then echo fake-daemon; elif [[ $1 == container && $2 == inspect ]]; then return 1; elif [[ $1 == inspect ]]; then echo fake-node-3b; fi; }; kind() { if [[ $1 == get ]]; then (( fail_list )) && return 1; [[ -n ${fake_cluster:-} ]] && printf \"%s\\n\" \"$fake_cluster\" || true; elif [[ $1 == create ]]; then touch \"$dep_dir/config\"; fake_cluster=$dep_name; elif [[ $1 == delete ]]; then fake_cluster=\"\"; fi; }; _lab_kubectl() { return 0; }; ! start_lab && [[ ! -v dep_dir && ! -v dep_ready && -z $(ls -d /tmp/ckad-dep.* 2>/dev/null) ]] && cleanup_lab && fail_list=0 && start_lab && d=$dep_dir && [[ -d $d && $dep_ready == 1 ]] && cleanup_lab && [[ ! -e $d && ! -v dep_dir && ! -v dep_ready ]]",
-        "fail_create=1; docker() { if [[ $1 == info ]]; then echo fake-daemon; elif [[ $1 == container && $2 == inspect ]]; then return 1; elif [[ $1 == inspect ]]; then [[ -n ${fake_cluster:-} ]] && echo fake-node-4 || return 1; fi; }; kind() { if [[ $1 == get ]]; then [[ -n ${fake_cluster:-} ]] && printf \"%s\\n\" \"$fake_cluster\" || true; elif [[ $1 == create ]]; then (( fail_create )) && return 1; touch \"$dep_dir/config\"; fake_cluster=$dep_name; elif [[ $1 == delete ]]; then fake_cluster=\"\"; fi; }; _lab_kubectl() { return 0; }; ! start_lab && d=$dep_dir && [[ -d $d && ! -v dep_node && ! -v dep_ready ]] && cleanup_lab && [[ ! -e $d && ! -v dep_dir ]] && fail_create=0 && start_lab && d2=$dep_dir && [[ -d $d2 && $dep_ready == 1 ]] && cleanup_lab && [[ ! -e $d2 && ! -v dep_dir && ! -v dep_ready ]]",
-        "fail_create=1; deleted=0; docker() { if [[ $1 == info ]]; then echo fake-daemon; elif [[ $1 == container && $2 == inspect ]]; then return 1; elif [[ $1 == inspect ]]; then [[ -n ${fake_cluster:-} ]] && echo fake-node-5 || return 1; fi; }; kind() { if [[ $1 == get ]]; then [[ -n ${fake_cluster:-} ]] && printf \"%s\\n\" \"$fake_cluster\" || true; elif [[ $1 == create ]]; then fake_cluster=$dep_name; touch \"$dep_dir/config\"; if (( fail_create )); then return 1; fi; elif [[ $1 == delete ]]; then fake_cluster=\"\"; deleted=$((deleted + 1)); fi; }; _lab_kubectl() { return 0; }; ! start_lab && d=$dep_dir && [[ -d $d && $dep_node == fake-node-5 && ! -v dep_ready ]] && ! lab version && cleanup_lab && [[ ! -e $d && ! -v dep_dir && $deleted == 1 && -z $fake_cluster ]] && fail_create=0 && start_lab && d2=$dep_dir && [[ -d $d2 && $dep_ready == 1 ]] && cleanup_lab && [[ ! -e $d2 && ! -v dep_dir && ! -v dep_ready && $deleted == 2 ]]",
-        "eval \"$(declare -f _lab_kubectl | sed '1s/^_lab_kubectl/real_lab_kubectl/')\"; fail_lab=1; _lab_kubectl() { if (( fail_lab )); then return 1; fi; real_lab_kubectl \"$@\"; }; ! start_lab && d=$dep_dir name=$dep_name && [[ -d $d && -n $dep_node && ! -v dep_ready ]] && ! lab version && KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters | grep -Fxq \"$name\" && cleanup_lab && [[ ! -e $d && ! -v dep_dir ]] && ! KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters | grep -Fxq \"$name\" && fail_lab=0 && start_lab && d2=$dep_dir name2=$dep_name && [[ $dep_ready == 1 && $(lab get ns ckad-deployments -o jsonpath='{.status.phase}') == Active ]] && cleanup_lab && [[ ! -e $d2 && ! -v dep_dir && ! -v dep_ready ]] && ! KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters | grep -Fxq \"$name2\""
+        "! kind get clusters 2>/dev/null | grep -Fxq kubedojo-ckad21 && [[ ! -e \"$HOME/kubedojo-ckad21.yaml\" ]]",
+        "! kubectl get nodes >/dev/null 2>&1"
       ]
     }
   ]
