@@ -464,9 +464,9 @@ To verify whether queries reach CoreDNS at all, the [Debugging DNS Resolution](h
 
 Note that `kubeadm`'s `system:coredns` ClusterRole grants `list` and `watch` on `endpoints`, `services`, `pods`, `namespaces`, and `endpointslices.discovery.k8s.io` ([kubeadm CoreDNS manifests](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/phases/addons/dns/manifests.go)). Under the default `pods insecure`, CoreDNS does not start a Pod informer, so missing `pods` RBAC alone does not cause `SERVFAIL` unless you switch to `pods verified` ([CoreDNS kubernetes controller](https://github.com/coredns/coredns/blob/v1.14.6/plugin/kubernetes/controller.go)).
 
-### Documented Known Issues in Kubernetes {{exam-version cka}}
+### Documented Known Issues
 
-Two host/container pitfalls are documented in [Debugging DNS Resolution: Known issues](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/#known-issues):
+Two host/container pitfalls in Kubernetes {{exam-version cka}} are documented in [Debugging DNS Resolution: Known issues](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/#known-issues):
 
 - **`systemd-resolved` forwarding loops:** On Linux nodes running `systemd-resolved`, `/etc/resolv.conf` can point at a local stub (`127.0.0.53`), triggering CoreDNS's `loop` plugin to halt the Pod (`CrashLoopBackOff`). On real nodes, operators configure kubelet's `--resolv-conf` flag to point at the upstream resolver file (such as `/run/systemd/resolve/resolv.conf`, which `kubeadm` detects automatically).
 - **Old Alpine base images (`<= 3.17`):** Before musl `1.24` (Alpine `3.18+`), musl's stub resolver lacked TCP fallback for DNS responses larger than 512 bytes. Upgrade affected container images to Alpine `3.18` or newer.
@@ -923,13 +923,14 @@ spec:
 EOF
 dnslab --namespace dns-lab apply -f "${DNSLAB_DIR:?run Setup first}/web.yaml" &&
 dnslab --namespace dns-lab rollout status deployment/web --timeout=180s &&
+dnslab_until 60 is 2 sh -c 'kubectl --kubeconfig "$1/kubeconfig" --cache-dir "$1/cache" --context "kind-$2" -n dns-lab get endpointslices -l kubernetes.io/service-name=web -o jsonpath="{range .items[*].endpoints[?(@.conditions.ready==true)]}{.addresses[0]}{\"\n\"}{end}" | grep -c .' _ "${DNSLAB_DIR:?run Setup first}" "${DNSLAB_CLUSTER:?run Setup first}" &&
 dnslab_web_ip=$(dnslab --namespace dns-lab get service web -o jsonpath='{.spec.clusterIP}') &&
 echo "dns-lab web ClusterIP: $dnslab_web_ip" &&
 dnslab_until 60 is "$dnslab_web_ip" dnslab --namespace dns-lab exec client -- dig +short +search web &&
 dnslab_until 60 is "$dnslab_web_ip" dnslab --namespace dns-lab exec client -- dig +short +search web.dns-lab &&
 dnslab_until 60 is "$dnslab_web_ip" dnslab --namespace dns-lab exec client -- dig +short web.dns-lab.svc.cluster.local &&
 dnslab --namespace dns-lab exec client -- dig +short web &&
-dnslab --namespace dns-lab exec client -- curl -sS --max-time 3 http://web.dns-lab/hostname
+dnslab_until 60 contains web- dnslab --namespace dns-lab exec client -- curl -sS --max-time 3 http://web.dns-lab/hostname
 ```
 
 </details>
@@ -949,7 +950,7 @@ dnslab --namespace dns-lab exec client -- curl -sS --max-time 3 http://web.dns-l
   done
   bare=$(dnslab --namespace dns-lab exec client -- dig +short web) || { echo "FAIL: bare dig web failed" >&2; exit 1; }
   [[ -z $bare ]] || { echo "FAIL: expected empty answer for dig +short web without +search, got '$bare'" >&2; exit 1; }
-  host=$(dnslab --namespace dns-lab exec client -- curl -sS --max-time 5 http://web.dns-lab/hostname) || { echo "FAIL: curl http://web.dns-lab/hostname failed" >&2; exit 1; }
+  host=$(dnslab --namespace dns-lab exec client -- curl -sS --max-time 5 --retry 5 --retry-connrefused --retry-delay 1 http://web.dns-lab/hostname) || { echo "FAIL: curl http://web.dns-lab/hostname failed" >&2; exit 1; }
   [[ $host == web-* ]] || { echo "FAIL: expected hostname starting with 'web-', got '${host:-empty}'" >&2; exit 1; }
   echo "PASS: Task 2 verified (web=$web_ip, hostname=$host)"
 )
@@ -975,6 +976,7 @@ Apply `"$DNSLAB_DIR/web.yaml"` into `dns-other`, wait for `deployment/web` to ro
 dnslab create namespace dns-other &&
 dnslab --namespace dns-other apply -f "${DNSLAB_DIR:?run Setup first}/web.yaml" &&
 dnslab --namespace dns-other rollout status deployment/web --timeout=180s &&
+dnslab_until 60 is 2 sh -c 'kubectl --kubeconfig "$1/kubeconfig" --cache-dir "$1/cache" --context "kind-$2" -n dns-other get endpointslices -l kubernetes.io/service-name=web -o jsonpath="{range .items[*].endpoints[?(@.conditions.ready==true)]}{.addresses[0]}{\"\n\"}{end}" | grep -c .' _ "${DNSLAB_DIR:?run Setup first}" "${DNSLAB_CLUSTER:?run Setup first}" &&
 dnslab_other_ip=$(dnslab --namespace dns-other get service web -o jsonpath='{.spec.clusterIP}') &&
 echo "dns-other web ClusterIP: $dnslab_other_ip" &&
 dnslab_until 60 is "$dnslab_web_ip" dnslab --namespace dns-lab exec client -- dig +short +search web &&
@@ -1043,8 +1045,10 @@ EOF
 dnslab --namespace dns-lab create service externalname api-alias \
   --external-name kubernetes.default.svc.cluster.local &&
 dnslab_until 60 is 2 sh -c 'kubectl --kubeconfig "$1/kubeconfig" --cache-dir "$1/cache" --context "kind-$2" -n dns-lab get endpointslices -l kubernetes.io/service-name=web-headless -o jsonpath="{range .items[*].endpoints[?(@.conditions.ready==true)]}{.addresses[0]}{\"\n\"}{end}" | grep -c .' _ "${DNSLAB_DIR:?run Setup first}" "${DNSLAB_CLUSTER:?run Setup first}" &&
-dnslab_until 60 contains . dnslab --namespace dns-lab exec client -- dig +short web-headless.dns-lab.svc.cluster.local &&
+dnslab_until 60 is 2 sh -c 'kubectl --kubeconfig "$1/kubeconfig" --cache-dir "$1/cache" --context "kind-$2" -n dns-lab exec client -- dig +short web-headless.dns-lab.svc.cluster.local | grep -c .' _ "${DNSLAB_DIR:?run Setup first}" "${DNSLAB_CLUSTER:?run Setup first}" &&
+dnslab --namespace dns-lab exec client -- dig +short web-headless.dns-lab.svc.cluster.local &&
 dnslab --namespace dns-lab exec client -- dig +short SRV _http._tcp.web.dns-lab.svc.cluster.local &&
+dnslab_until 60 is 2 sh -c 'kubectl --kubeconfig "$1/kubeconfig" --cache-dir "$1/cache" --context "kind-$2" -n dns-lab exec client -- dig +short SRV _http._tcp.web-headless.dns-lab.svc.cluster.local | grep -c .' _ "${DNSLAB_DIR:?run Setup first}" "${DNSLAB_CLUSTER:?run Setup first}" &&
 dnslab --namespace dns-lab exec client -- dig +short SRV _http._tcp.web-headless.dns-lab.svc.cluster.local &&
 dnslab_until 60 contains kubernetes.default.svc.cluster.local. dnslab --namespace dns-lab exec client -- dig +short api-alias.dns-lab.svc.cluster.local &&
 dnslab_pod_ip=$(dnslab --namespace dns-lab get pod client -o jsonpath='{.status.podIP}') &&

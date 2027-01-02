@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part3-services-networking/module-3.3-dns.md",
-  "page_sha256": "e09d4ff69b81f52b89817e9ef2e4a0c948989f1a5f85f4726e6ce3d93c36f745",
+  "page_sha256": "2f4fe299fdeb0020d62e5f3486457caffb98b4cf381de64b08c7b4bad53e9fd3",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -68,7 +68,7 @@
       "heading": "Task 2: Resolve a Service by Short, Namespace-Qualified, and Full Names",
       "line": 885,
       "lang": "bash",
-      "sha256": "e2a82df05e3d8018827beb3466c861ff0c372321d3e61781d9c344833e3fb553",
+      "sha256": "1bf3666eee2aef2dec33c735ca01cf6c621d566161da33fdbb40762b9c398835",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -81,9 +81,9 @@
     {
       "n": 5,
       "heading": "Task 2: Resolve a Service by Short, Namespace-Qualified, and Full Names",
-      "line": 940,
+      "line": 941,
       "lang": "bash",
-      "sha256": "d6d74fedbafd8539e7e924b724b558bd94eb1630e4ee92143135be01c8698189",
+      "sha256": "1f3242762449d6ef306346fd042ea1b06a5ccbfce71c6b358c7099d52900c948",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -97,9 +97,9 @@
     {
       "n": 6,
       "heading": "Task 3: Observe Same-Name Shadowing Across Namespaces",
-      "line": 975,
+      "line": 976,
       "lang": "bash",
-      "sha256": "0eecab9171b8f5aa3d3923c86a0035dbaa9b5009370a75a5e92828bdcd40d380",
+      "sha256": "500fc910048d5bfa0e014748bea36b215961e2feb283087f1e8d5c49411bb11a",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -111,7 +111,7 @@
     {
       "n": 7,
       "heading": "Task 3: Observe Same-Name Shadowing Across Namespaces",
-      "line": 990,
+      "line": 992,
       "lang": "bash",
       "sha256": "8575fccf2f386e85bf55091c2257b39e494821029505ac8b2f27243351e1ee6e",
       "statements": 1,
@@ -126,9 +126,9 @@
     {
       "n": 8,
       "heading": "Task 4: Verify Headless, SRV, ExternalName, and Pod Records",
-      "line": 1029,
+      "line": 1031,
       "lang": "bash",
-      "sha256": "b7c58cc60d42e591f6f42b861aa15b3b40f2b8e5ce55c284582578afbf9d820f",
+      "sha256": "9a660263c87accdaf0898dfaf4811e669d993cee96174510f722575b3aeccbc4",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -142,7 +142,7 @@
     {
       "n": 9,
       "heading": "Task 4: Verify Headless, SRV, ExternalName, and Pod Records",
-      "line": 1061,
+      "line": 1065,
       "lang": "bash",
       "sha256": "7b36f49957f6a5e492b423f7eef6b6d4e8090abbff5ca6f1bbcacd2726b9ef70",
       "statements": 1,
@@ -158,7 +158,7 @@
     {
       "n": 10,
       "heading": "Task 5: Replace a Pod's Resolver with `dnsPolicy: None`",
-      "line": 1107,
+      "line": 1111,
       "lang": "bash",
       "sha256": "c68507df84b6f4b6ff9aeb7e49c425aebb3ad99429fc39dae45dc90de8efe435",
       "statements": 1,
@@ -173,7 +173,7 @@
     {
       "n": 11,
       "heading": "Task 5: Replace a Pod's Resolver with `dnsPolicy: None`",
-      "line": 1139,
+      "line": 1143,
       "lang": "bash",
       "sha256": "bbdab8809e73c37503af4767e82b45bf0f5bfbe5e5bdc95fc4624d084d68e87a",
       "statements": 1,
@@ -189,7 +189,7 @@
     {
       "n": 12,
       "heading": "Task 6: Add a CoreDNS `hosts` Entry and Verify Every Replica",
-      "line": 1177,
+      "line": 1181,
       "lang": "bash",
       "sha256": "2138d4664eb9dfa6e0b1beb41513638cdf46368600e522b60d843ed8801eb412",
       "statements": 2,
@@ -207,7 +207,7 @@
     {
       "n": 13,
       "heading": "Task 6: Add a CoreDNS `hosts` Entry and Verify Every Replica",
-      "line": 1201,
+      "line": 1205,
       "lang": "bash",
       "sha256": "9f5c157dccc8ab2caf58f041b95a9d14dbba78e8d6380378287632ce867145d7",
       "statements": 1,
@@ -223,7 +223,7 @@
     {
       "n": 14,
       "heading": "Task 7: Restore the Original Corefile and Verify Rollback",
-      "line": 1239,
+      "line": 1243,
       "lang": "bash",
       "sha256": "5f89276ede0dcc9be6e35eeabc02f725d9cb697bb9cb79063b04fda8175fb22c",
       "statements": 1,
@@ -237,7 +237,7 @@
     {
       "n": 15,
       "heading": "Task 7: Restore the Original Corefile and Verify Rollback",
-      "line": 1252,
+      "line": 1256,
       "lang": "bash",
       "sha256": "20cb0a4ac64393d4ee08a98f75a89f129a2af9391ba0b71d88d29501fb153f67",
       "statements": 1,
@@ -253,7 +253,7 @@
     {
       "n": 16,
       "heading": "Optional Speed Drills",
-      "line": 1327,
+      "line": 1331,
       "lang": "bash",
       "sha256": "8bb0fdcb86b3c029aae2a6aa448bb4cc0570ceba87f9e0d5f3a7b4df7a57145d",
       "statements": 1,
@@ -266,7 +266,7 @@
     {
       "n": 17,
       "heading": "Optional Speed Drills",
-      "line": 1335,
+      "line": 1339,
       "lang": "bash",
       "sha256": "89ff4921a0bf497be9b08501b8d586e4794dadd330c0e4a662a6ac650f84a803",
       "statements": 1,
@@ -283,7 +283,7 @@
     {
       "n": 18,
       "heading": "Optional Speed Drills",
-      "line": 1341,
+      "line": 1345,
       "lang": "bash",
       "sha256": "17761fe2920628736cca822cda7196eb62c9982895e8cff850105527a8a067b3",
       "statements": 1,
@@ -298,7 +298,7 @@
     {
       "n": 19,
       "heading": "Cleanup",
-      "line": 1354,
+      "line": 1358,
       "lang": "bash",
       "sha256": "4bbbeabc8dd3df27d0d4bb985cbff6d045feefa2bacba4adf54f8877bc5f309d",
       "statements": 2,
