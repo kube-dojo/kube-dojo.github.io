@@ -827,7 +827,7 @@ The repository's hosted **Lab proofs on kind** job runs every Bash block below, 
 
 You need Docker with a running daemon on a cgroup v2 host (at least 2 vCPUs allocated so Task 3 preemption has headroom for system Pods), [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) or newer, `jq`, and a `kubectl` client from 1.36 to 1.38 (within one minor of the Kubernetes 1.37 node image). Setup checks every tool, `kind` version, `kubectl` minor version, Docker cgroup v2, CPU count, and daemon ID before it creates a directory or sets any run variable. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
-Setup creates a private directory under `/tmp` with `mktemp -d` (`/tmp/cka-lclab.XXXXXXXX`), derives a unique cluster name (`cka-lclab-<suffix>`) from that directory's suffix so it never collides with other modules' clusters, writes the Docker daemon ID to `docker-id`, and boots a [two-worker kind cluster](https://kind.sigs.k8s.io/docs/user/configuration/#nodes) (`control-plane`, `worker`, `worker`) using the digest-pinned `kindest/node:v1.37.0` image. Only after `kind create` succeeds and Setup records all three 64-character Docker container IDs in `nodes` does it set `LCLAB_CREATED=true` (opening Cleanup); it sets `LCLAB_READY=true` (opening `lclab` for tasks) only after every node reports `Ready`, the `scheduler-lab` namespace and its `default` ServiceAccount exist, and `kubectl version` succeeds. If Setup is pasted again while an earlier run is recorded, it immediately clears `LCLAB_READY=false` (blocking task writes against the older cluster) while keeping the earlier run variables so you can run Cleanup.
+Setup creates a private directory under `/tmp` with `mktemp -d` (`/tmp/cka-lclab.XXXXXXXX`), derives a unique cluster name (`cka-lclab-<suffix>`) from that directory's suffix so it never collides with other modules' clusters, writes the Docker daemon ID to `docker-id`, and boots a [two-worker kind cluster](https://kind.sigs.k8s.io/docs/user/configuration/#nodes) (`control-plane`, `worker`, `worker`) using the digest-pinned `kindest/node:v1.37.0` image. Only after `kind create` succeeds and Setup records all three 64-character Docker container IDs in `nodes` does it set `LCLAB_CREATED="$LCLAB_CLUSTER"` (the sole variable Cleanup passes to `kind delete cluster`); it sets `LCLAB_READY=true` (opening `lclab` for tasks) only after every node reports `Ready`, the `scheduler-lab` namespace and its `default` ServiceAccount exist, and `kubectl version` succeeds. If Setup is pasted again while an earlier run is recorded, it immediately clears `LCLAB_READY=false` (blocking task writes against the older cluster) while keeping the earlier run variables so you can run Cleanup.
 
 `lclab` sets `KUBERC=off` on every call (so personal `kuberc` defaults or aliases never alter lab commands) and targets only this run's kubeconfig, context, namespace (`scheduler-lab`), and cache directory, with a 30-second default per-request timeout (overridden with longer `--request-timeout` flags on long `wait`, `rollout status`, `delete`, and `drain` commands). Copying any task block alone into a fresh terminal stops immediately because `lclab` is undefined (or `LCLAB_READY` / `LCLAB_DIR` is unset), touching nothing on your default cluster. `lclab_must_fail` passes only when `lclab` exits non-zero and prints the expected error substring.
 
@@ -898,7 +898,7 @@ else
         [[ $(wc -l <<<"$lclab_nodes") -eq 3 ]] &&
         ! grep -Evq '^[0-9a-f]{64}$' <<<"$lclab_nodes" &&
         printf '%s\n' "$lclab_nodes" > "${LCLAB_DIR:?run the Setup block first}/nodes" &&
-        LCLAB_CREATED=true &&
+        LCLAB_CREATED="$LCLAB_CLUSTER" &&
         LCLAB_NGINX=nginx:1.30.8@sha256:755983e0e0e568e4c86297cc91485d7a6f9fb73e42d8a19cdba3eac9e8b8cfc9 &&
         LCLAB_BUSYBOX=busybox:1.38.0@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4 &&
         LCLAB_WORKER1="$LCLAB_CLUSTER-worker" &&
@@ -946,8 +946,8 @@ Continue only when Setup prints `LCLAB_DIR=...`, `namespace/scheduler-lab create
 - **Missing tool, wrong `kind`/`kubectl` version, fewer than 2 Docker vCPUs, or Docker not ready:** Setup created nothing; fix the reported requirement and run Setup again.
 - **Name clash (`node(s) already exist for a cluster with the name`):** Setup left the existing cluster alone and removed its empty directory; run Setup again to pick a new suffix.
 - **Failed `kind create` with no leftover containers:** Setup removed its temporary directory and unset its variables; fix the reported error and run Setup again.
-- **Partial cluster left behind by a failed `kind create`:** Setup kept `$LCLAB_DIR` without writing `nodes` or setting `LCLAB_CREATED`. Never adopt a collision; inspect the containers on the Setup daemon, compare them with the creation log, and only for a confirmed partial run write their verified full 64-character container IDs into `$LCLAB_DIR/nodes` (one per line), set `LCLAB_CREATED=true`, and run **Cleanup**.
-- **Namespace, node-ready, or version check failed after `kind create` succeeded:** `nodes` and `LCLAB_CREATED=true` are recorded while `LCLAB_READY=false` keeps tasks blocked; run **Cleanup**, then run Setup again.
+- **Partial cluster left behind by a failed `kind create`:** Setup kept `$LCLAB_DIR` without writing `nodes` or setting `LCLAB_CREATED`. Never adopt a collision; inspect the containers on the Setup daemon, compare them with the creation log, and only for a confirmed partial run write their verified full 64-character container IDs into `$LCLAB_DIR/nodes` (one per line), set `LCLAB_CREATED="$LCLAB_CLUSTER"`, and run **Cleanup**.
+- **Namespace, node-ready, or version check failed after `kind create` succeeded:** `nodes` and `LCLAB_CREATED` are recorded while `LCLAB_READY=false` keeps tasks blocked; run **Cleanup**, then run Setup again.
 - **Docker stopped mid-failure so Setup could not confirm the cluster list:** Setup kept `$LCLAB_DIR`; restore Docker and follow the lost-session recovery steps in **Cleanup**.
 - **Setup's own directory removal failed:** Move out whatever file `rmdir` reported, finish removal with `[[ ${LCLAB_DIR:?run the Setup block first} =~ ^/tmp/cka-lclab\.[[:alnum:]]{8}$ && -d $LCLAB_DIR && ! -L $LCLAB_DIR ]] && kept_id=$(<"${LCLAB_DIR:?run the Setup block first}/docker-id") && [[ -n $kept_id ]] && { rm -rf -- "${LCLAB_DIR:?run the Setup block first}/cache" && rm -f -- "${LCLAB_DIR:?run the Setup block first}/kubeconfig" "${LCLAB_DIR:?run the Setup block first}/kubeconfig.lock" "${LCLAB_DIR:?run the Setup block first}/docker-id" && rmdir -- "${LCLAB_DIR:?run the Setup block first}" && unset LCLAB_DIR LCLAB_CLUSTER LCLAB_CREATED LCLAB_READY LCLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "${LCLAB_DIR:?run the Setup block first}/docker-id"; false; }; }`, and run Setup again.
 
@@ -1615,65 +1615,34 @@ Expected output: each node's `ALLOC_CPU` (for example `2` or `4`), `req_cpu=999`
 
 ### Cleanup
 
-Remove this run's kind cluster and private directory. Cleanup verifies the directory path shape, derives the expected cluster name from the directory suffix, confirms Docker still points at the daemon recorded in `docker-id`, checks that every live Docker container matching `io.x-k8s.kind.cluster=$LCLAB_CLUSTER` is recorded by its full 64-character container ID in `nodes` (refusing deletion if `nodes` is missing or any live container ID is unexpected), deletes the cluster through the run's kubeconfig, and confirms both Docker and `kind` show zero containers before removing run files. Copied alone into a fresh terminal, Cleanup refuses immediately and touches nothing.
+Remove this run's kind cluster and private directory. Cleanup checks the run directory, Docker daemon ID, and every live container ID against `nodes`, and passes only `LCLAB_CREATED` (set by Setup only after `kind create` succeeded) to `kind delete cluster`. Copied alone into a fresh terminal or after a refused Setup, both Cleanup and its delete line refuse immediately and touch nothing.
 
 ```bash
 lclab_cleanup() {
-  local clusters daemon recorded extra expected_cluster live id
-  [[ ${LCLAB_CREATED:-} == true && ${LCLAB_DIR:-} =~ ^/tmp/cka-lclab\.[[:alnum:]]{8}$ &&
+  local clusters daemon recorded extra expected live id
+  [[ -n ${LCLAB_CREATED:-} && ${LCLAB_DIR:-} =~ ^/tmp/cka-lclab\.[[:alnum:]]{8}$ &&
      -d $LCLAB_DIR && ! -L $LCLAB_DIR && -n ${LCLAB_DOCKER_ID:-} ]] || {
     echo 'This session has no confirmed run cluster. Recover the run before retrying Cleanup.' >&2
     return 1
   }
-  expected_cluster=$(printf 'cka-lclab-%s' "${LCLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') || return
-  if [[ ${LCLAB_CLUSTER:-} != "$expected_cluster" ]]; then
-    echo 'The cluster name does not match the run directory. Check both before retrying Cleanup.' >&2
-    return 1
-  fi
-  if ! recorded=$(<"${LCLAB_DIR:?run the Setup block first}/docker-id") || [[ -z $recorded || $recorded != "$LCLAB_DOCKER_ID" ]]; then
-    echo "The daemon record $LCLAB_DIR/docker-id is missing or differs from LCLAB_DOCKER_ID." >&2
-    return 1
-  fi
-  if ! daemon=$(docker info --format '{{.ID}}') || [[ $daemon != "$recorded" ]]; then
-    echo "Switch Docker back to the Setup daemon ($recorded) and run Cleanup again." >&2
-    return 1
-  fi
-  if ! live=$(docker ps -aq --no-trunc --filter "label=io.x-k8s.kind.cluster=$LCLAB_CLUSTER"); then
-    echo "Cannot list Docker containers for $LCLAB_CLUSTER. Kept $LCLAB_DIR." >&2
-    return 1
-  fi
+  expected=$(printf 'cka-lclab-%s' "${LCLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') || return
+  [[ $LCLAB_CREATED == "$expected" ]] || { echo 'The cluster name does not match the run directory.' >&2; return 1; }
+  recorded=$(<"${LCLAB_DIR:?run the Setup block first}/docker-id") && [[ -n $recorded && $recorded == "$LCLAB_DOCKER_ID" ]] || { echo "Daemon record $LCLAB_DIR/docker-id is missing or mismatches." >&2; return 1; }
+  daemon=$(docker info --format '{{.ID}}') && [[ $daemon == "$recorded" ]] || { echo "Switch Docker back to daemon $recorded and retry Cleanup." >&2; return 1; }
+  live=$(docker ps -aq --no-trunc --filter "label=io.x-k8s.kind.cluster=$LCLAB_CREATED") || { echo "Cannot list Docker containers. Kept $LCLAB_DIR." >&2; return 1; }
   if [[ -n $live ]]; then
-    if [[ ! -s ${LCLAB_DIR:?run the Setup block first}/nodes ]]; then
-      echo "Missing container ID record $LCLAB_DIR/nodes while containers exist for $LCLAB_CLUSTER. Refusing to delete." >&2
-      return 1
-    fi
+    [[ -s ${LCLAB_DIR:?run the Setup block first}/nodes ]] || { echo "Missing container ID record $LCLAB_DIR/nodes. Refusing to delete." >&2; return 1; }
     while IFS= read -r id; do
-      if ! [[ $id =~ ^[0-9a-f]{64}$ ]] || ! grep -Fxq -- "$id" "$LCLAB_DIR/nodes"; then
-        echo "Live container $id for $LCLAB_CLUSTER is not recorded in $LCLAB_DIR/nodes. Refusing to delete." >&2
-        return 1
-      fi
+      [[ $id =~ ^[0-9a-f]{64}$ ]] && grep -Fxq -- "$id" "$LCLAB_DIR/nodes" || { echo "Unexpected container $id (not in $LCLAB_DIR/nodes). Refusing to delete." >&2; return 1; }
     done <<<"$live"
-    KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${LCLAB_CLUSTER:?run the Setup block first}" --kubeconfig "${LCLAB_DIR:?run the Setup block first}/kubeconfig" || return
+    KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${LCLAB_CREATED:?this lesson created no cluster}" --kubeconfig "${LCLAB_DIR:?run the Setup block first}/kubeconfig" || return
   fi
-  if ! live=$(docker ps -aq --no-trunc --filter "label=io.x-k8s.kind.cluster=$LCLAB_CLUSTER") || [[ -n $live ]]; then
-    echo "Docker still lists containers for $LCLAB_CLUSTER. Run Cleanup again." >&2
-    return 1
-  fi
-  if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
-    echo "Cannot list kind clusters. Kept $LCLAB_DIR until deletion of $LCLAB_CLUSTER is confirmed." >&2
-    return 1
-  fi
-  if grep -qx -- "$LCLAB_CLUSTER" <<<"$clusters"; then
-    echo "kind still lists $LCLAB_CLUSTER. Run Cleanup again." >&2
-    return 1
-  fi
+  live=$(docker ps -aq --no-trunc --filter "label=io.x-k8s.kind.cluster=$LCLAB_CREATED") && [[ -z $live ]] || { echo "Containers remain for $LCLAB_CREATED. Retry Cleanup." >&2; return 1; }
+  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -qx -- "$LCLAB_CREATED" <<<"$clusters" || { echo "kind still lists $LCLAB_CREATED. Retry Cleanup." >&2; return 1; }
   rm -rf -- "${LCLAB_DIR:?run the Setup block first}/cache" && rm -f -- "${LCLAB_DIR:?run the Setup block first}/kubeconfig" "${LCLAB_DIR:?run the Setup block first}/kubeconfig.lock" "${LCLAB_DIR:?run the Setup block first}/nodes" || return
-  if ! extra=$(find "$LCLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then
-    echo "The cluster is gone. Move any unrelated files out of $LCLAB_DIR and run Cleanup again." >&2
-    return 1
-  fi
+  extra=$(find "$LCLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) && [[ -z $extra ]] || { echo "Move unrelated files out of $LCLAB_DIR and retry Cleanup." >&2; return 1; }
   rm -f -- "${LCLAB_DIR:?run the Setup block first}/docker-id" && rmdir -- "${LCLAB_DIR:?run the Setup block first}" || { printf '%s\n' "$recorded" > "${LCLAB_DIR:?run the Setup block first}/docker-id"; return 1; }
-  printf 'Removed kind cluster %s and %s.\n' "$LCLAB_CLUSTER" "$LCLAB_DIR"
+  printf 'Removed kind cluster %s and %s.\n' "$LCLAB_CREATED" "$LCLAB_DIR"
   unset LCLAB_DIR LCLAB_CLUSTER LCLAB_CREATED LCLAB_READY LCLAB_DOCKER_ID \
     LCLAB_NGINX LCLAB_BUSYBOX LCLAB_WORKER1 LCLAB_WORKER2 \
     LCLAB_BATCH_CPU LCLAB_CRIT_CPU LCLAB_DRAIN_NODE LCLAB_GRACEFUL_UID
@@ -1684,7 +1653,7 @@ lclab_cleanup
 
 Expect kind to report deleting `cka-lclab-<suffix>`, followed by `Removed kind cluster ...`. If Cleanup stops, fix the reported cause and run Cleanup again. If kind reports `failed to update kubeconfig`, remove only `$LCLAB_DIR/kubeconfig` and `$LCLAB_DIR/kubeconfig.lock` and rerun Cleanup.
 
-If you lose the Bash session, recover `LCLAB_DIR` and `LCLAB_CLUSTER` from the lines Setup printed (or list `/tmp/cka-lclab.*` and derive `cka-lclab-` plus the lowercase suffix). Read the recorded daemon ID with `LCLAB_DOCKER_ID=$(<"$LCLAB_DIR/docker-id")`—never from whatever daemon Docker points to now. Do this only for a directory and cluster you recognize from this run, and leave any name clash or directory without `docker-id` alone. Confirm `docker info --format '{{.ID}}'` matches `$LCLAB_DOCKER_ID` and inspect `docker ps -aq --no-trunc --filter "label=io.x-k8s.kind.cluster=$LCLAB_CLUSTER"`. If `$LCLAB_DIR/nodes` already records those container IDs (or zero containers remain and `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` confirms `$LCLAB_CLUSTER` is absent), set `LCLAB_CREATED=true` and run the Cleanup block above. If containers remain without `$LCLAB_DIR/nodes`, compare them with the creation log, never adopt a collision, and only for a confirmed partial run write their verified full 64-character container IDs into `$LCLAB_DIR/nodes` (one per line) before setting `LCLAB_CREATED=true` and running Cleanup.
+If you lose the Bash session, recover `LCLAB_DIR` and `LCLAB_CLUSTER` from the lines Setup printed (or list `/tmp/cka-lclab.*` and derive `cka-lclab-` plus the lowercase suffix). Read the recorded daemon ID with `LCLAB_DOCKER_ID=$(<"$LCLAB_DIR/docker-id")`—never from whatever daemon Docker points to now. Do this only for a directory and cluster you recognize from this run, and leave any name clash or directory without `docker-id` alone. Confirm `docker info --format '{{.ID}}'` matches `$LCLAB_DOCKER_ID` and inspect `docker ps -aq --no-trunc --filter "label=io.x-k8s.kind.cluster=$LCLAB_CLUSTER"`. If `$LCLAB_DIR/nodes` already records those container IDs (or zero containers remain and `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` confirms `$LCLAB_CLUSTER` is absent), set `LCLAB_CREATED="$LCLAB_CLUSTER"` and run the Cleanup block above. If containers remain without `$LCLAB_DIR/nodes`, compare them with the creation log, never adopt a collision, and only for a confirmed partial run write their verified full 64-character container IDs into `$LCLAB_DIR/nodes` (one per line) before setting `LCLAB_CREATED="$LCLAB_CLUSTER"` and running Cleanup.
 
 ### Frozen Diagnostic Cards
 
