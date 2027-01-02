@@ -51,7 +51,7 @@ Lesson advice. As an application developer preparing for CKAD, you rarely build 
 
 Kubernetes splits every volume attachment into two separate fields in a Pod manifest ([How volumes work](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volumes/#how-volumes-work)). The Pod-level `spec.volumes` list declares which storage sources exist for the Pod. Each container's `volumeMounts` list declares where those sources appear inside that container's filesystem via `mountPath`.
 
-The `name` field links the two lists. Kubernetes matches each `volumeMounts` entry to a `spec.volumes` entry by exact `name`, not by list position or path. The API server rejects a Pod whose `volumeMounts[*].name` does not match any entry in `spec.volumes`. The reverse mistake is valid YAML and therefore quieter: a volume listed in `spec.volumes` with no matching `volumeMounts` entry never appears in any container filesystem, though an unused PersistentVolumeClaim reference can still block Pod scheduling.
+The `name` field links the two lists. Kubernetes matches each `volumeMounts` entry to a `spec.volumes` entry by exact `name`, not by list position or path. The Kubernetes API server (the control-plane front end that validates and stores manifests) rejects a Pod whose `volumeMounts[*].name` does not match any entry in `spec.volumes`. The reverse mistake is valid YAML and therefore quieter: a volume listed in `spec.volumes` with no matching `volumeMounts` entry never appears in any container filesystem, though an unused PersistentVolumeClaim reference can still block Pod scheduling.
 
 A Pod can declare several volumes at once, and each container can mount only the subset it needs, even at different paths ([How volumes work](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volumes/#how-volumes-work)).
 
@@ -320,7 +320,7 @@ File permissions (**POSIX file modes**) often trip up non-root containers. By de
 Three Linux permission details matter when debugging mounted Secrets:
 
 - **Symlinks:** For non-`subPath` ConfigMap and Secret volumes, kubelet exposes each key as a **symbolic link** (symlink) pointing into a hidden `..data` directory so updates swap atomically. Plain `ls -l` shows the symlink itself (`lrwxrwxrwx`), so pass `-L` (`ls -lL`) to follow the symlink and inspect the real target file's owner, group, and mode.
-- **`fsGroup`:** Setting Pod-level `spec.securityContext.fsGroup` sets the supplementary group ownership for supported volumes ([Security Context](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/security-context/#set-the-security-context-for-a-pod)). On Linux, combining `defaultMode: 0400` with `fsGroup` grants group read access on the mounted Secret file (shown as `-r--r-----`, or `0440`, which you will observe in Exercise 2).
+- **`fsGroup`:** Setting Pod-level `spec.securityContext.fsGroup` sets the supplementary group ownership for supported volumes ([Security Context](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/security-context/#set-the-security-context-for-a-pod)). On Linux, combining `defaultMode: 0400` with `fsGroup` grants group read access on the mounted Secret file (shown as `-r--r-----`, or `0440`, which you will observe in Step 2 of the Hands-On Exercise).
 - **`fsGroupChangePolicy`:** The `fsGroupChangePolicy` field controls whether kubelet recursively changes ownership on volume mount, and [it has no effect on ephemeral volume types such as `secret`, `configMap`, and `emptyDir`](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/security-context/#configure-volume-permission-and-ownership-change-policy-for-pods).
 
 ---
@@ -333,8 +333,8 @@ A **projected volume** maps several Kubernetes volume sources into a single dire
 - `downwardAPI` (exposes Pod metadata such as `metadata.labels` or resource fields as files, [Downward API Volumes](https://v1-37.docs.kubernetes.io/docs/tasks/inject-data-application/downward-api-volume-expose-pod-information/))
 - `configMap`
 - `serviceAccountToken` (a short-lived API token for the Pod's ServiceAccount)
-- `clusterTrustBundle`
-- `podCertificate`
+- `clusterTrustBundle` (X.509 certificate-authority trust bundles)
+- `podCertificate` (short-lived workload certificates for the Pod)
 
 For `serviceAccountToken`, `expirationSeconds` defaults to `3600` seconds (1 hour) with a minimum of `600` seconds (10 minutes) ([`serviceAccountToken` projected volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/projected-volumes/#serviceaccounttoken)). Kubelet proactively rotates the token once it passes 80% of its total time-to-live (**TTL**) or 24 hours, so applications must reread the token file periodically ([Configure Service Accounts](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/#launch-a-pod-using-service-account-token-projection)). If a Pod does not talk to the Kubernetes API at all, you can disable the automatic ServiceAccount token mount with `spec.automountServiceAccountToken: false` ([Opt out of API credential automounting](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/#opt-out-of-api-credential-automounting)).
 
@@ -437,7 +437,7 @@ Four PVC lifecycle rules show up constantly in real troubleshooting and CKAD tas
 
 1. **Reclaim policy:** When a PVC is deleted, the bound PV's **reclaim policy** decides what happens to the backing storage ([Reclaiming](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#reclaiming)). Dynamically provisioned PVs inherit the StorageClass `reclaimPolicy`, which defaults to `Delete` (removing both the PV and the external storage asset) ([Reclaim policy](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#reclaim-policy)). `Retain` keeps the data for manual reclamation, and `Recycle` is deprecated ([Reclaiming](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#recycle)).
 2. **StorageClass selection:** Omitting `storageClassName` uses the cluster's default StorageClass (and if no default exists yet, [retroactive default StorageClass assignment](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#retroactive-default-storageclass-assignment) assigns one if an administrator marks a default later). Setting `storageClassName: ""` (empty string) disables dynamic provisioning and requests a static PV with no class ([Persistent Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#class-1)).
-3. **Volume binding mode:** A StorageClass's `volumeBindingMode` defaults to `Immediate` (binding as soon as the PVC is created) ([Volume binding mode](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#volume-binding-mode)). With `WaitForFirstConsumer`, the PVC stays `Pending` intentionally until a Pod using it is scheduled so the storage backend matches the chosen node's topology. Do **not** set `spec.nodeName` on a Pod that uses a `WaitForFirstConsumer` PVC, because `nodeName` bypasses the scheduler and leaves the PVC stuck in `Pending` ([Volume binding mode](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#volume-binding-mode)).
+3. **Volume binding mode:** A StorageClass's `volumeBindingMode` defaults to `Immediate` (binding as soon as the PVC is created) ([Volume binding mode](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#volume-binding-mode)). With `WaitForFirstConsumer`, the PVC stays `Pending` intentionally until a Pod using it is scheduled so the storage backend matches the chosen node's topology (for example, which node or availability zone holds the storage). Do **not** set `spec.nodeName` on a Pod that uses a `WaitForFirstConsumer` PVC, because `nodeName` bypasses the scheduler and leaves the PVC stuck in `Pending` ([Volume binding mode](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#volume-binding-mode)).
 4. **Expansion and mutability:** Most PVC `spec` fields (including `accessModes`) are immutable after creation, with specific supported updates:
    - You can increase `spec.resources.requests.storage` when the StorageClass sets `allowVolumeExpansion: true` ([Expanding PVCs](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#expanding-persistent-volumes-claims)). Kubernetes does **not** support shrinking a PVC below its current `.status.capacity` ([Recovering from failure when expanding volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#recovering-from-failure-when-expanding-volumes)).
    - On supported **CSI** (Container Storage Interface) volumes, `spec.volumeAttributesClassName` can also be changed after claim creation to switch mutable storage attributes ([`PersistentVolumeClaimSpec`](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/persistent-volume-claim-v1/#PersistentVolumeClaimSpec), [Volume Attributes Classes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volume-attributes-classes/)).
@@ -469,7 +469,7 @@ Kubernetes documentation highlights four major warnings for `hostPath` ([`hostPa
 
 - **Security exposure:** Access to the host filesystem can expose privileged credentials (such as kubelet credentials) or runtime sockets that allow container escape.
 - **Pod Security Standards:** The `Baseline` Pod Security Standard forbids `hostPath` volumes (`spec.volumes[*].hostPath` must be undefined).
-- **Non-recursive read-only default:** On Linux, `readOnly: true` is **not** recursively read-only by default, so submounts under a mounted host directory can remain writable unless `recursiveReadOnly: Enabled` is set ([Recursive read-only mounts](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volumes/#recursive-read-only-mounts)).
+- **Non-recursive read-only default:** On Linux, `readOnly: true` is **not** recursively read-only by default, so submounts (nested filesystems mounted inside that host directory) can remain writable unless `recursiveReadOnly: Enabled` is set ([Recursive read-only mounts](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volumes/#recursive-read-only-mounts)).
 - **No ephemeral-storage accounting:** `hostPath` disk usage is not tracked as Pod ephemeral storage, so uncontrolled writes can trigger node disk pressure.
 
 ```yaml
@@ -697,7 +697,7 @@ kubectl events --for pod/POD_NAME --watch
 kubectl get pvc PVC_NAME
 ```
 
-Once the event confirms `persistentvolumeclaim "uploads-pvc" not found`, create the matching PVC (you will run this exact failure-and-recovery flow live in Exercise 5):
+Once the event confirms `persistentvolumeclaim "uploads-pvc" not found`, create the matching PVC (you will run this exact failure-and-recovery flow live in Step 5 of the Hands-On Exercise):
 
 ```yaml
 # Pattern manifest: uploads-pvc.yaml
@@ -713,7 +713,7 @@ spec:
       storage: 1Gi
 ```
 
-Even after a PVC binds, check scheduling events if the Pod remains `Pending`: under `Immediate` binding, a bound PV's node affinity can still conflict with the Pod's node constraints ([Volume binding mode](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#volume-binding-mode)).
+Even after a PVC binds, check scheduling events if the Pod remains `Pending`: under `Immediate` binding, a bound PV's node affinity (rules restricting which nodes can attach that volume) can still conflict with the Pod's node constraints ([Volume binding mode](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#volume-binding-mode)).
 
 ---
 
@@ -721,7 +721,7 @@ Even after a PVC binds, check scheduling events if the Pod remains `Pending`: un
 
 **Problem:** The `nginx:1.27-alpine` image ships `/etc/nginx/conf.d/default.conf`. Mounting a ConfigMap directly at `/etc/nginx/conf.d` hides `default.conf`.
 
-**Fix:** Mount only the single key `custom.conf` with `subPath: custom.conf` at `mountPath: /etc/nginx/conf.d/custom.conf`, as shown in `config-subpath-demo.yaml` in Section 3. You will compare both the broken overlay and the working `subPath` mount live on a real cluster in Exercise 3.
+**Fix:** Mount only the single key `custom.conf` with `subPath: custom.conf` at `mountPath: /etc/nginx/conf.d/custom.conf`, as shown in `config-subpath-demo.yaml` in Section 3. You will compare both the broken overlay and the working `subPath` mount live on a real cluster in Step 3 of the Hands-On Exercise.
 
 ---
 
@@ -963,7 +963,7 @@ vk get pvc report-audit-pvc -o jsonpath='phase={.status.phase}{"\n"}'
 
 </details>
 
-**Check (try a wrong PVC name first, then your real claim):** Expect the first `check_step1 missing-pvc` call to print `FAIL` and exit non-zero, confirming the check catches a missing claim; expect the second call to print `PASS`.
+**Check (try a wrong PVC name first, then your real claim):** Expect the first `check_step1 missing-pvc` call to print `FAIL` and exit non-zero, confirming the check catches a missing claim; expect the second call to print `PASS`. Observed output from the hosted kind run: `binding=WaitForFirstConsumer`, `phase=Pending`, and `PASS: namespace inputs and Pending PVC report-audit-pvc verified`.
 
 ```bash
 check_step1() {
@@ -1073,7 +1073,7 @@ vk get pod report-stack -o jsonpath='webMounts={.spec.containers[?(@.name=="web"
 
 </details>
 
-**Check (try a wrong Pod that leaks the Secret at `/extra` first, then check `report-stack`):** Because `check_step2` inspects `web`'s declared `volumeMounts` list instead of testing only `/secret`, it catches a Secret mounted at any path. Expect `FAIL` on `report-stack-leak` and `PASS` on `report-stack`.
+**Check (try a wrong Pod that leaks the Secret at `/extra` first, then check `report-stack`):** Because `check_step2` inspects `web`'s declared `volumeMounts` list instead of testing only `/secret`, it catches a Secret mounted at any path. Expect `FAIL` on `report-stack-leak` and `PASS` on `report-stack`. Observed output from the hosted kind run: `phase=Bound`, `readyToStart=True`, `lrwxrwxrwx 1 root 1000 12 ... /secret/token -> ..data/token` followed by `-r--r----- 1 root 1000 13 ... /secret/token` (`0440` because `fsGroup: 1000` adds group read to `defaultMode: 0400`), `webMounts=generated-site audit`, and `FAIL: report-stack-leak web mounts are 'generated-site report-token audit', expected only 'generated-site audit'`.
 
 ```bash
 check_step2() {
@@ -1235,7 +1235,7 @@ vk exec subpath-demo -- ls -1 /etc/nginx/conf.d
 
 </details>
 
-**Check (try `overlay-demo` first as the wrong answer, then `subpath-demo`, `projected-demo`, and `hostpath-demo`):** Expect `check_subpath overlay-demo` to print `FAIL` because the full-directory mount hid `default.conf`, and `check_subpath subpath-demo` to print `PASS`.
+**Check (try `overlay-demo` first as the wrong answer, then `subpath-demo`, `projected-demo`, and `hostpath-demo`):** Expect `check_subpath overlay-demo` to print `FAIL` because the full-directory mount hid `default.conf`, and `check_subpath subpath-demo` to print `PASS`. Observed output from the hosted kind run: `overlay-demo` lists only `custom.conf` and fails `check_subpath`, while `subpath-demo` lists both `custom.conf` and `default.conf` and passes alongside `projected-demo` and `hostpath-demo`.
 
 ```bash
 check_subpath() {
@@ -1365,6 +1365,8 @@ Filter events with `--field-selector "involvedObject.uid=$uid,reason=FailedMount
 <details>
 <summary>Solution and checks</summary>
 
+Expect `check_ready` to print `FAIL` while the broken Pod is running, then `PASS` after you apply the fix. Observed output from the hosted kind run: `FailedMount: MountVolume.SetUp failed for volume "report-config" : configmap "report-config-missing" not found`, `phase=Pending initWaiting=PodInitializing appWaiting=PodInitializing`, and `FAIL: report-stack is not ready (phase=Pending ready=False)`.
+
 ```bash
 check_ready() {
   local pod=$1 phase ready
@@ -1402,7 +1404,7 @@ vk delete pod report-stack && vk apply -f "${vol_dir:?Run Setup first.}/report-s
   check_ready report-stack
 ```
 
-Now run the missing-PVC diagnosis and recovery flow:
+Now run the missing-PVC diagnosis and recovery flow. Expect `check_ready uploads-api` to print `FAIL` while `uploads-pvc` is missing, then `PASS` after creating the PVC. Observed output from the hosted kind run: `FailedScheduling: 0/1 nodes are available: persistentvolumeclaim "uploads-pvc" not found.`, `FAIL: uploads-api is not ready (phase=Pending ready=none)`, and `uploadsPvcPhase=Bound`.
 
 ```bash
 inspect_missing_pvc() {

@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckad/part1-design-build/module-1.4-volumes.md",
-  "page_sha256": "faac58e1ff83b594edabaf8482b1084893edde376fa835f81b774e7e64fa9b61",
+  "page_sha256": "ab8eb92c1a248280084863a1cd895907d2b260630f1fe454426c27bec12bee11",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -202,7 +202,7 @@
     {
       "n": 10,
       "heading": "Step 5: Diagnose a missing ConfigMap (`FailedMount`) and a missing PVC (`FailedScheduling`), then recover",
-      "line": 1369,
+      "line": 1371,
       "lang": "bash",
       "sha256": "178aecfa2fc452e9b2da4783be42804df3d463cd6c5cb6d090ea7318c1dbfe46",
       "statements": 5,
@@ -229,7 +229,7 @@
     {
       "n": 11,
       "heading": "Step 5: Diagnose a missing ConfigMap (`FailedMount`) and a missing PVC (`FailedScheduling`), then recover",
-      "line": 1408,
+      "line": 1410,
       "lang": "bash",
       "sha256": "61bb66790e2157123231a477a089ecc6be1737c9b4a68bf7317ea519ddd287e4",
       "statements": 7,
@@ -258,7 +258,7 @@
     {
       "n": 12,
       "heading": "Cleanup",
-      "line": 1478,
+      "line": 1480,
       "lang": "bash",
       "sha256": "9717b14ebbd6a9643ca99f69cfa1a0dfb79a5ccfbf4f67f164ac0c62057f60de",
       "statements": 1,
