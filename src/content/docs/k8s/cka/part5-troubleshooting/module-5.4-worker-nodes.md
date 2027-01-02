@@ -897,15 +897,15 @@ Use `lab get node "$LAB_WORKER" -o jsonpath=...` to inspect `.status.conditions`
 (
   set -euo pipefail
   [[ -r "$LAB_DIR/baseline-pods.txt" && -s "$LAB_DIR/baseline-pods.txt" ]] || { echo "FAIL: $LAB_DIR/baseline-pods.txt is missing or empty." >&2; exit 1; }
-  ready=$(lab get deployment web -o jsonpath='{.status.readyReplicas}')
+  ready=$(lab get deployment web -o jsonpath='{.status.readyReplicas}') || { echo "FAIL: could not read deployment/web." >&2; exit 1; }
   [[ $ready == 2 ]] || { echo "FAIL: deployment/web has ${ready:-0} ready replicas, expected 2." >&2; exit 1; }
-  pods_raw=$(lab get pods -l app=web -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}')
+  pods_raw=$(lab get pods -l app=web -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}') || { echo "FAIL: could not list web pods." >&2; exit 1; }
   pods=$(printf '%s\n' "$pods_raw" | sed '/^$/d' | sort)
   [[ -n $pods && $(wc -l <<<"$pods") -eq 2 ]] || { echo "FAIL: expected exactly 2 pods matching app=web." >&2; exit 1; }
   diff -q "$LAB_DIR/baseline-pods.txt" - <<<"$pods" >/dev/null || { echo "FAIL: $LAB_DIR/baseline-pods.txt does not match the sorted running web pod names." >&2; exit 1; }
-  statuses=$(lab get pods -l app=web -o jsonpath='{range .items[*]}{.status.conditions[?(@.type=="Ready")].status}{"\n"}{end}')
+  statuses=$(lab get pods -l app=web -o jsonpath='{range .items[*]}{.status.conditions[?(@.type=="Ready")].status}{"\n"}{end}') || { echo "FAIL: could not read web pod statuses." >&2; exit 1; }
   [[ $statuses == $'True\nTrue' ]] || { echo "FAIL: expected both web pods to have Ready=True." >&2; exit 1; }
-  nodes=$(lab get pods -l app=web -o jsonpath='{range .items[*]}{.spec.nodeName}{"\n"}{end}' | sort -u)
+  nodes=$(lab get pods -l app=web -o jsonpath='{range .items[*]}{.spec.nodeName}{"\n"}{end}' | sort -u) || { echo "FAIL: could not read web pod nodes." >&2; exit 1; }
   [[ $nodes == "$LAB_WORKER" ]] || { echo "FAIL: web pods are not all running on $LAB_WORKER." >&2; exit 1; }
   echo "PASS: Task 1 baseline recorded on $LAB_WORKER."
 )
@@ -957,9 +957,9 @@ Stop `kubelet` with `lab_node systemctl stop kubelet`, wait on `condition=Ready=
 ```bash
 (
   set -euo pipefail
-  ready=$(lab get node "$LAB_WORKER" -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}')
+  ready=$(lab get node "$LAB_WORKER" -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}') || { echo "FAIL: could not read node $LAB_WORKER." >&2; exit 1; }
   [[ $ready == Unknown ]] || { echo "FAIL: Ready is '${ready:-empty}', expected Unknown." >&2; exit 1; }
-  taints=$(lab get node "$LAB_WORKER" -o jsonpath='{range .spec.taints[*]}{.key}{":"}{.effect}{"\n"}{end}')
+  taints=$(lab get node "$LAB_WORKER" -o jsonpath='{range .spec.taints[*]}{.key}{":"}{.effect}{"\n"}{end}') || { echo "FAIL: could not read taints on $LAB_WORKER." >&2; exit 1; }
   grep -Fxq 'node.kubernetes.io/unreachable:NoSchedule' <<<"$taints" || { echo "FAIL: missing unreachable:NoSchedule taint." >&2; exit 1; }
   grep -Fxq 'node.kubernetes.io/unreachable:NoExecute' <<<"$taints" || { echo "FAIL: missing unreachable:NoExecute taint." >&2; exit 1; }
   kstate=$(lab_node systemctl is-active kubelet) || true
@@ -968,9 +968,9 @@ Stop `kubelet` with `lab_node systemctl stop kubelet`, wait on `condition=Ready=
   base_pods=$(sed '/^$/d' "$LAB_DIR/baseline-pods.txt" | sort -u)
   [[ -n $base_pods && $(wc -l <<<"$base_pods") -eq 2 ]] || { echo "FAIL: $LAB_DIR/baseline-pods.txt must contain 2 distinct baseline pod names." >&2; exit 1; }
   while IFS= read -r pod; do
-    pready=$(lab get pod "$pod" -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}')
+    pready=$(lab get pod "$pod" -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}') || { echo "FAIL: could not read pod/$pod." >&2; exit 1; }
     [[ $pready == False ]] || { echo "FAIL: pod/$pod Ready condition is '${pready:-empty}', expected False." >&2; exit 1; }
-    cid=$(lab_node crictl ps --state running --label io.kubernetes.pod.namespace=default --label "io.kubernetes.pod.name=$pod" -q)
+    cid=$(lab_node crictl ps --state running --label io.kubernetes.pod.namespace=default --label "io.kubernetes.pod.name=$pod" -q) || { echo "FAIL: could not query crictl for pod/$pod." >&2; exit 1; }
     [[ -n $cid ]] || { echo "FAIL: no running container in containerd for baseline pod/$pod." >&2; exit 1; }
   done <<<"$base_pods"
   echo "PASS: Task 2a confirmed Ready=Unknown, baseline web pods Ready=False, and their containers still running."
@@ -1000,13 +1000,13 @@ Start `kubelet` with `lab_node systemctl start kubelet`, wait on `condition=Read
   cleared=false
   deadline=$((SECONDS + 45))
   while (( SECONDS < deadline )); do
-    taints=$(lab get node "$LAB_WORKER" --request-timeout=5s -o jsonpath='{.spec.taints}')
+    taints=$(lab get node "$LAB_WORKER" --request-timeout=5s -o jsonpath='{.spec.taints}') || exit 1
     if [[ -z $taints ]]; then cleared=true; break; fi
     sleep 1
   done
   [[ $cleared == true ]] || { echo "Timed out waiting for taints to clear on $LAB_WORKER." >&2; exit 1; }
   lab_wait_web_ready True 2
-  pods=$(lab get pods -l app=web -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}')
+  pods=$(lab get pods -l app=web -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}') || exit 1
   printf '%s\n' "$pods" | sed '/^$/d' | sort | diff -u "${LAB_DIR:?run Setup first}/baseline-pods.txt" -
 )
 ```
@@ -1018,18 +1018,18 @@ Start `kubelet` with `lab_node systemctl start kubelet`, wait on `condition=Read
 ```bash
 (
   set -euo pipefail
-  ready=$(lab get node "$LAB_WORKER" -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}')
+  ready=$(lab get node "$LAB_WORKER" -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}') || { echo "FAIL: could not read node $LAB_WORKER." >&2; exit 1; }
   [[ $ready == True ]] || { echo "FAIL: Ready is '${ready:-empty}', expected True." >&2; exit 1; }
-  taints=$(lab get node "$LAB_WORKER" -o jsonpath='{.spec.taints}')
+  taints=$(lab get node "$LAB_WORKER" -o jsonpath='{.spec.taints}') || { echo "FAIL: could not read taints on $LAB_WORKER." >&2; exit 1; }
   [[ -z $taints ]] || { echo "FAIL: taints still present: $taints" >&2; exit 1; }
   [[ -r "$LAB_DIR/baseline-pods.txt" ]] || { echo "FAIL: $LAB_DIR/baseline-pods.txt is missing or unreadable." >&2; exit 1; }
   base_pods=$(sed '/^$/d' "$LAB_DIR/baseline-pods.txt" | sort -u)
   [[ -n $base_pods && $(wc -l <<<"$base_pods") -eq 2 ]] || { echo "FAIL: $LAB_DIR/baseline-pods.txt must contain 2 distinct baseline pod names." >&2; exit 1; }
-  pods_raw=$(lab get pods -l app=web -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}')
+  pods_raw=$(lab get pods -l app=web -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}') || { echo "FAIL: could not list web pods." >&2; exit 1; }
   pods=$(printf '%s\n' "$pods_raw" | sed '/^$/d' | sort)
   [[ -n $pods && $(wc -l <<<"$pods") -eq 2 ]] || { echo "FAIL: expected exactly 2 web pods." >&2; exit 1; }
   diff -q "$LAB_DIR/baseline-pods.txt" - <<<"$pods" >/dev/null || { echo "FAIL: web pod names differ from baseline." >&2; exit 1; }
-  statuses=$(lab get pods -l app=web -o jsonpath='{range .items[*]}{.status.conditions[?(@.type=="Ready")].status}{"\n"}{end}')
+  statuses=$(lab get pods -l app=web -o jsonpath='{range .items[*]}{.status.conditions[?(@.type=="Ready")].status}{"\n"}{end}') || { echo "FAIL: could not read web pod statuses." >&2; exit 1; }
   [[ $statuses == $'True\nTrue' ]] || { echo "FAIL: expected 2 web pods with Ready=True." >&2; exit 1; }
   echo "PASS: Task 2b confirmed kubelet and original web pods recovered."
 )
@@ -1075,11 +1075,11 @@ Stop `containerd` with `lab_node systemctl stop containerd`, test `crictl info` 
 ```bash
 (
   set -euo pipefail
-  ready=$(lab get node "$LAB_WORKER" -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}')
-  msg=$(lab get node "$LAB_WORKER" -o jsonpath='{.status.conditions[?(@.type=="Ready")].message}')
+  ready=$(lab get node "$LAB_WORKER" -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}') || { echo "FAIL: could not read node $LAB_WORKER." >&2; exit 1; }
+  msg=$(lab get node "$LAB_WORKER" -o jsonpath='{.status.conditions[?(@.type=="Ready")].message}') || { echo "FAIL: could not read Ready message on $LAB_WORKER." >&2; exit 1; }
   [[ $ready == False ]] || { echo "FAIL: Ready is '${ready:-empty}', expected False." >&2; exit 1; }
   [[ $msg == *"container runtime is down"* ]] || { echo "FAIL: Ready message does not say container runtime is down: $msg" >&2; exit 1; }
-  taints=$(lab get node "$LAB_WORKER" -o jsonpath='{range .spec.taints[*]}{.key}{":"}{.effect}{"\n"}{end}')
+  taints=$(lab get node "$LAB_WORKER" -o jsonpath='{range .spec.taints[*]}{.key}{":"}{.effect}{"\n"}{end}') || { echo "FAIL: could not read taints on $LAB_WORKER." >&2; exit 1; }
   grep -Fxq 'node.kubernetes.io/not-ready:NoSchedule' <<<"$taints" || { echo "FAIL: missing not-ready:NoSchedule taint." >&2; exit 1; }
   grep -Fxq 'node.kubernetes.io/not-ready:NoExecute' <<<"$taints" || { echo "FAIL: missing not-ready:NoExecute taint." >&2; exit 1; }
   [[ $(lab_node systemctl is-active kubelet) == active ]] || { echo "FAIL: kubelet is not active." >&2; exit 1; }
@@ -1112,7 +1112,7 @@ Start `containerd` with `lab_node systemctl start containerd`, wait on `conditio
   cleared=false
   deadline=$((SECONDS + 45))
   while (( SECONDS < deadline )); do
-    taints=$(lab get node "$LAB_WORKER" --request-timeout=5s -o jsonpath='{.spec.taints}')
+    taints=$(lab get node "$LAB_WORKER" --request-timeout=5s -o jsonpath='{.spec.taints}') || exit 1
     if [[ -z $taints ]]; then cleared=true; break; fi
     sleep 1
   done
@@ -1130,14 +1130,14 @@ Start `containerd` with `lab_node systemctl start containerd`, wait on `conditio
 ```bash
 (
   set -euo pipefail
-  ready=$(lab get node "$LAB_WORKER" -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}')
+  ready=$(lab get node "$LAB_WORKER" -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}') || { echo "FAIL: could not read node $LAB_WORKER." >&2; exit 1; }
   [[ $ready == True ]] || { echo "FAIL: Ready is '${ready:-empty}', expected True." >&2; exit 1; }
-  taints=$(lab get node "$LAB_WORKER" -o jsonpath='{.spec.taints}')
+  taints=$(lab get node "$LAB_WORKER" -o jsonpath='{.spec.taints}') || { echo "FAIL: could not read taints on $LAB_WORKER." >&2; exit 1; }
   [[ -z $taints ]] || { echo "FAIL: taints still present: $taints" >&2; exit 1; }
   [[ $(lab_node systemctl is-active containerd) == active ]] || { echo "FAIL: containerd is not active." >&2; exit 1; }
-  ready_reps=$(lab get deployment web -o jsonpath='{.status.readyReplicas}')
+  ready_reps=$(lab get deployment web -o jsonpath='{.status.readyReplicas}') || { echo "FAIL: could not read deployment/web." >&2; exit 1; }
   [[ $ready_reps == 2 ]] || { echo "FAIL: deployment/web has ${ready_reps:-0} ready replicas, expected 2." >&2; exit 1; }
-  statuses=$(lab get pods -l app=web -o jsonpath='{range .items[*]}{.status.conditions[?(@.type=="Ready")].status}{"\n"}{end}')
+  statuses=$(lab get pods -l app=web -o jsonpath='{range .items[*]}{.status.conditions[?(@.type=="Ready")].status}{"\n"}{end}') || { echo "FAIL: could not read web pod statuses." >&2; exit 1; }
   [[ $statuses == $'True\nTrue' ]] || { echo "FAIL: expected 2 web pods with Ready=True." >&2; exit 1; }
   echo "PASS: Task 3b confirmed containerd and node recovered."
 )
@@ -1224,7 +1224,7 @@ Cordon `$LAB_WORKER`, create `pod/probe` with `--restart=Never`, poll for its `F
   ev=''
   deadline=$((SECONDS + 30))
   while (( SECONDS < deadline )); do
-    ev=$(lab get events --field-selector involvedObject.name=probe,reason=FailedScheduling --request-timeout=5s -o name)
+    ev=$(lab get events --field-selector involvedObject.name=probe,reason=FailedScheduling --request-timeout=5s -o name) || exit 1
     [[ -n $ev ]] && break
     sleep 1
   done
@@ -1239,7 +1239,7 @@ Cordon `$LAB_WORKER`, create `pod/probe` with `--restart=Never`, poll for its `F
   replaced=false
   deadline=$((SECONDS + 120))
   while (( SECONDS < deadline )); do
-    raw_pods=$(lab get pods -l app=web --request-timeout=5s -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}')
+    raw_pods=$(lab get pods -l app=web --request-timeout=5s -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}') || exit 1
     new_pods=$(printf '%s\n' "$raw_pods" | sed '/^$/d' | sort)
     if [[ -n $new_pods && $(wc -l <<<"$new_pods") -eq 2 ]]; then
       rc=0
@@ -1267,14 +1267,14 @@ Cordon `$LAB_WORKER`, create `pod/probe` with `--restart=Never`, poll for its `F
 ```bash
 (
   set -euo pipefail
-  unsched=$(lab get node "$LAB_WORKER" -o jsonpath='{.spec.unschedulable}')
+  unsched=$(lab get node "$LAB_WORKER" -o jsonpath='{.spec.unschedulable}') || { echo "FAIL: could not read node $LAB_WORKER." >&2; exit 1; }
   [[ -z $unsched || $unsched == false ]] || { echo "FAIL: $LAB_WORKER is still cordoned." >&2; exit 1; }
-  probe_out=$(lab get pod probe --ignore-not-found -o name)
+  probe_out=$(lab get pod probe --ignore-not-found -o name) || { echo "FAIL: could not check pod/probe." >&2; exit 1; }
   [[ -z $probe_out ]] || { echo "FAIL: bare pod/probe still exists ($probe_out); delete it before Drill 7." >&2; exit 1; }
   [[ -r "$LAB_DIR/baseline-pods.txt" ]] || { echo "FAIL: $LAB_DIR/baseline-pods.txt is missing or unreadable." >&2; exit 1; }
   base_pods=$(sed '/^$/d' "$LAB_DIR/baseline-pods.txt" | sort -u)
   [[ -n $base_pods && $(wc -l <<<"$base_pods") -eq 2 ]] || { echo "FAIL: $LAB_DIR/baseline-pods.txt must contain 2 distinct baseline pod names." >&2; exit 1; }
-  cur_raw=$(lab get pods -l app=web -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}')
+  cur_raw=$(lab get pods -l app=web -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}') || { echo "FAIL: could not list web pods." >&2; exit 1; }
   cur_pods=$(printf '%s\n' "$cur_raw" | sed '/^$/d' | sort)
   [[ -n $cur_pods && $(wc -l <<<"$cur_pods") -eq 2 ]] || { echo "FAIL: expected 2 running web pods." >&2; exit 1; }
   rc=0
@@ -1284,9 +1284,9 @@ Cordon `$LAB_WORKER`, create `pod/probe` with `--restart=Never`, poll for its `F
   elif [[ $rc -ne 1 ]]; then
     echo "FAIL: could not compare current web pods against $LAB_DIR/baseline-pods.txt." >&2; exit 1
   fi
-  statuses=$(lab get pods -l app=web -o jsonpath='{range .items[*]}{.status.conditions[?(@.type=="Ready")].status}{"\n"}{end}')
+  statuses=$(lab get pods -l app=web -o jsonpath='{range .items[*]}{.status.conditions[?(@.type=="Ready")].status}{"\n"}{end}') || { echo "FAIL: could not read web pod statuses." >&2; exit 1; }
   [[ $statuses == $'True\nTrue' ]] || { echo "FAIL: expected 2 replacement web pods with Ready=True." >&2; exit 1; }
-  nodes=$(lab get pods -l app=web -o jsonpath='{range .items[*]}{.spec.nodeName}{"\n"}{end}' | sort -u)
+  nodes=$(lab get pods -l app=web -o jsonpath='{range .items[*]}{.spec.nodeName}{"\n"}{end}' | sort -u) || { echo "FAIL: could not read web pod nodes." >&2; exit 1; }
   [[ $nodes == "$LAB_WORKER" ]] || { echo "FAIL: replacement web pods are not all running on $LAB_WORKER." >&2; exit 1; }
   echo "PASS: Task 5 confirmed drain replaced both web pods, worker is uncordoned, and probe is deleted."
 )

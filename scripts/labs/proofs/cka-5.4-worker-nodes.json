@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md",
-  "page_sha256": "c7093e40f7a3e6fa703da2468b1935d96baee038d6f611c0a2c81c48d256a510",
+  "page_sha256": "a40decdc4397a2464bf99238e520bc7a45019b2cf16fbafceda5e44c5472091b",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -52,7 +52,7 @@
       "heading": "Task 1: Record a Healthy Baseline",
       "line": 897,
       "lang": "bash",
-      "sha256": "6c288a723a70be36a8da5c7b7180b75d1af1316e804e5816c9b0e3be1c6075fd",
+      "sha256": "0ae03f7744f38349ae34410d76bfd8d897665cd1ee3c2ed217d60abb5befb6fe",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -88,7 +88,7 @@
       "heading": "Task 2: Stop the kubelet and Watch the Heartbeat Expire",
       "line": 958,
       "lang": "bash",
-      "sha256": "d09841113f838a42ed623ee455ecb6bd9938f85f022ad179139c5a899581d9f3",
+      "sha256": "188a37d1dc6f16da9db412191843e413890b7114440f6997558775adb0fdd134",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -103,7 +103,7 @@
       "heading": "Task 2: Stop the kubelet and Watch the Heartbeat Expire",
       "line": 996,
       "lang": "bash",
-      "sha256": "b0e9d81151b3ccb312049191039be51c8f74e0cdb882f1d6b3a44db10bc8b62c",
+      "sha256": "47b7998474c14e8e16378712cf7e64ff037bdcb6f1805dc83abdf3357ebb01ec",
       "statements": 1,
       "run": "required",
       "preconditions": [
@@ -118,7 +118,7 @@
       "heading": "Task 2: Stop the kubelet and Watch the Heartbeat Expire",
       "line": 1019,
       "lang": "bash",
-      "sha256": "5d49d24d03f302e2601f7b69efa1fedc918686f6f74f9439a6cb516aba293b61",
+      "sha256": "937f71ae81d8e1488d4510a7a55eeb5d1acc2a01d087f829ce848168fe6bf619",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -155,7 +155,7 @@
       "heading": "Task 3: Stop the Container Runtime and Read the Fingerprint",
       "line": 1076,
       "lang": "bash",
-      "sha256": "c0de0e4e6637ac291fb3205e1bae180ae71cd49e8ae41d62b2780c72074befcc",
+      "sha256": "0e05c462fd228ea3dfb0db7d18bf7a29ef9f57914972b409426bafdf128c51c3",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -170,7 +170,7 @@
       "heading": "Task 3: Stop the Container Runtime and Read the Fingerprint",
       "line": 1108,
       "lang": "bash",
-      "sha256": "15b2ed3f9821428c64d446d1132555b221ef70055e09c2b063b9a9b01dbd8065",
+      "sha256": "7c5183200802cce50a3a8fd0a9c43b6bbaf653bed0eee33d623ee2b123ef9f83",
       "statements": 1,
       "run": "required",
       "preconditions": [
@@ -186,7 +186,7 @@
       "heading": "Task 3: Stop the Container Runtime and Read the Fingerprint",
       "line": 1131,
       "lang": "bash",
-      "sha256": "9ed5ec070ca9b746cacb4f4450be706dbddb68977dda9ab910ca559ec8d134f5",
+      "sha256": "bd1b60f012a7cc91b48cb0c9202214923a5dc38ae424d606f576b20882196e56",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -237,7 +237,7 @@
       "heading": "Task 5: Cordon, Drain, and Uncordon Safely",
       "line": 1219,
       "lang": "bash",
-      "sha256": "8e7d7ddd4f2823206b116e4387cd84484fb6934ac311d4f90ec163d84983cb90",
+      "sha256": "afca74af9e6f3c016890a8dc15b61242e176b1b6943db65349da3eef3c25c8ba",
       "statements": 1,
       "run": "required",
       "preconditions": [
@@ -257,14 +257,14 @@
       "heading": "Task 5: Cordon, Drain, and Uncordon Safely",
       "line": 1268,
       "lang": "bash",
-      "sha256": "9231275eb9db21514112d123386252f602dddb4098f010a9053b0aeb40b4efd1",
+      "sha256": "6046007b30e77629dfa4bd8a6ac72782e7eb00fdcb670670a3ca962a2defb5cf",
       "statements": 1,
       "run": "required",
       "expect_output": [
         "PASS: Task 5 confirmed drain replaced both web pods, worker is uncordoned, and probe is deleted."
       ],
       "verify": [
-        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md\"\nscript=$(sed -n '1268,1292p' \"$page\")\ntmp=$(mktemp -d)\ncp -- \"$LAB_DIR/baseline-pods.txt\" \"$tmp/orig\"\ntrap 'cp -- \"$tmp/orig\" \"$LAB_DIR/baseline-pods.txt\"; rm -rf -- \"$tmp\"' EXIT\n\n# Near miss 15a: missing baseline-pods.txt must fail closed.\nrm -f -- \"$LAB_DIR/baseline-pods.txt\"\nif out=$(eval \"$script\" 2>&1); then\n  echo \"UNEXPECTED: Task 5 Check passed without baseline-pods.txt\" >&2; exit 1\nfi\ngrep -Fq -- 'FAIL:' <<<\"$out\" && grep -Fq -- 'missing or unreadable' <<<\"$out\" || { printf 'Wrong missing-baseline rejection:\\n%s\\n' \"$out\" >&2; exit 1; }\n\n# Near miss 15b: single-line baseline-pods.txt must fail closed.\nprintf 'only-one-pod\\n' > \"$LAB_DIR/baseline-pods.txt\"\nif out=$(eval \"$script\" 2>&1); then\n  echo \"UNEXPECTED: Task 5 Check passed with 1-line baseline-pods.txt\" >&2; exit 1\nfi\ngrep -Fq -- 'FAIL:' <<<\"$out\" && grep -Fq -- '2 distinct baseline pod names' <<<\"$out\" || { printf 'Wrong 1-line baseline rejection:\\n%s\\n' \"$out\" >&2; exit 1; }\ncp -- \"$tmp/orig\" \"$LAB_DIR/baseline-pods.txt\"\n\n# Near miss 15c: error reading pod/probe must not count as absence.\n(\n  orig_lab=$(declare -f lab)\n  eval \"${orig_lab/lab ()/real_lab ()}\"\n  lab() {\n    if [[ $1 == get && $2 == pod && $3 == probe ]]; then echo 'simulated API error' >&2; return 1; fi\n    real_lab \"$@\"\n  }\n  if out=$(eval \"$script\" 2>&1); then\n    echo \"UNEXPECTED: Task 5 Check passed when probe lookup errored\" >&2; exit 1\n  fi\n  ! grep -Fq -- 'PASS:' <<<\"$out\" || { printf 'Task 5 Check printed PASS despite probe lookup error:\\n%s\\n' \"$out\" >&2; exit 1; }\n)\n\n# Near miss 15d: existing pod/probe must fail.\n(\n  orig_lab=$(declare -f lab)\n  eval \"${orig_lab/lab ()/real_lab ()}\"\n  lab() {\n    if [[ $1 == get && $2 == pod && $3 == probe ]]; then echo 'pod/probe'; return 0; fi\n    real_lab \"$@\"\n  }\n  if out=$(eval \"$script\" 2>&1); then\n    echo \"UNEXPECTED: Task 5 Check passed while pod/probe existed\" >&2; exit 1\n  fi\n  grep -Fq -- 'FAIL: bare pod/probe still exists' <<<\"$out\" || { printf 'Wrong existing-probe rejection:\\n%s\\n' \"$out\" >&2; exit 1; }\n)\necho \"Confirmed Task 5 Check fails closed on missing/short baseline, probe read error, and existing probe\""
+        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md\"\nscript=$(sed -n '1268,1292p' \"$page\")\ntmp=$(mktemp -d)\ncp -- \"$LAB_DIR/baseline-pods.txt\" \"$tmp/orig\"\ntrap 'cp -- \"$tmp/orig\" \"$LAB_DIR/baseline-pods.txt\"; rm -rf -- \"$tmp\"' EXIT\n\n# Near miss 15a: missing baseline-pods.txt must fail closed.\nrm -f -- \"$LAB_DIR/baseline-pods.txt\"\nif out=$(eval \"$script\" 2>&1); then\n  echo \"UNEXPECTED: Task 5 Check passed without baseline-pods.txt\" >&2; exit 1\nfi\ngrep -Fq -- 'FAIL:' <<<\"$out\" && grep -Fq -- 'missing or unreadable' <<<\"$out\" || { printf 'Wrong missing-baseline rejection:\\n%s\\n' \"$out\" >&2; exit 1; }\n\n# Near miss 15b: single-line baseline-pods.txt must fail closed.\nprintf 'only-one-pod\\n' > \"$LAB_DIR/baseline-pods.txt\"\nif out=$(eval \"$script\" 2>&1); then\n  echo \"UNEXPECTED: Task 5 Check passed with 1-line baseline-pods.txt\" >&2; exit 1\nfi\ngrep -Fq -- 'FAIL:' <<<\"$out\" && grep -Fq -- '2 distinct baseline pod names' <<<\"$out\" || { printf 'Wrong 1-line baseline rejection:\\n%s\\n' \"$out\" >&2; exit 1; }\ncp -- \"$tmp/orig\" \"$LAB_DIR/baseline-pods.txt\"\n\n# Near miss 15c: error reading pod/probe must not count as absence.\n(\n  orig_lab=$(declare -f lab)\n  eval \"${orig_lab/lab ()/real_lab ()}\"\n  lab() {\n    if [[ $1 == get && $2 == pod && $3 == probe ]]; then echo 'simulated API error' >&2; return 1; fi\n    real_lab \"$@\"\n  }\n  if out=$(eval \"$script\" 2>&1); then\n    echo \"UNEXPECTED: Task 5 Check passed when probe lookup errored\" >&2; exit 1\n  fi\n  grep -Fq -- 'FAIL: could not check pod/probe.' <<<\"$out\" || { printf 'Wrong probe-error rejection:\\n%s\\n' \"$out\" >&2; exit 1; }\n)\n\n# Near miss 15d: existing pod/probe must fail.\n(\n  orig_lab=$(declare -f lab)\n  eval \"${orig_lab/lab ()/real_lab ()}\"\n  lab() {\n    if [[ $1 == get && $2 == pod && $3 == probe ]]; then echo 'pod/probe'; return 0; fi\n    real_lab \"$@\"\n  }\n  if out=$(eval \"$script\" 2>&1); then\n    echo \"UNEXPECTED: Task 5 Check passed while pod/probe existed\" >&2; exit 1\n  fi\n  grep -Fq -- 'FAIL: bare pod/probe still exists' <<<\"$out\" || { printf 'Wrong existing-probe rejection:\\n%s\\n' \"$out\" >&2; exit 1; }\n)\necho \"Confirmed Task 5 Check fails closed on missing/short baseline, probe read error, and existing probe\""
       ]
     },
     {
