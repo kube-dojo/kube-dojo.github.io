@@ -245,7 +245,7 @@ The `kubernetes.io/basic-auth` and `kubernetes.io/ssh-auth` types establish stan
 
 A Pod consumes Secret values either as **environment variables** or as **files in a mounted volume** ([Distribute Credentials Securely Using Secrets](https://v1-37.docs.kubernetes.io/docs/tasks/inject-data-application/distribute-credentials-secure/)). Both paths deliver decoded bytes into the container, so the choice comes down to how the application reads settings, how updates propagate, and how easily logs or crash dumps could expose the values.
 
-Note that Kubernetes does not allow modifying a running Pod's `env`, `envFrom`, or `volumes` in place ([Pod update validation in `v1.37.0`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/validation/validation.go#L5516-L5522)). Each illustrative Pod manifest below uses a distinct name (`app-secret-env`, `app-secret-envfrom`, `app-secret-vol`, `app-secret-mode`, `app-secret-items`) so the patterns stay separate.
+Note that Kubernetes does not allow modifying a running Pod's `env`, `envFrom`, or `volumes` in place ([Pod update validation in `v1.37.0`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/validation/validation.go#L5516-L5522)). Each illustrative Pod manifest below uses a distinct name (`app-secret-env`, `app-secret-envfrom`, `app-secret-vol`) so the patterns stay separate.
 
 ### Single environment variable (`secretKeyRef`)
 
@@ -276,8 +276,8 @@ Use `envFrom` to import all keys from a Secret as environment variables ([Config
 Key-name rules changed across releases, matching [Module 4.1](../module-4.1-configmaps/):
 
 - In Kubernetes 1.6 and 1.7, `envFrom` used a C-identifier rule that skipped names containing hyphens or dots (such as `db-password`).
-- From Kubernetes 1.8 through 1.29, the kubelet checked each `envFrom` name after applying any `prefix` and skipped names starting with a digit or `..` (emitting `InvalidEnvironmentVariableNames`), while allowing `db-password` ([`v1.29.0` kubelet source](https://github.com/kubernetes/kubernetes/blob/v1.29.0/pkg/kubelet/kubelet_pods.go)).
-- Since 1.30, the kubelet skips no Secret keys, and `RelaxedEnvironmentVariableValidation` (GA and locked on since 1.34 in [`kube_features.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/features/kube_features.go#L2048-L2052)) allows any printable ASCII environment variable name without `=`. Every valid Secret key fits that rule, so on a {{exam-version ckad}} cluster `envFrom` imports keys such as `db-password`, `tls.crt`, and `1st-token` verbatim ([`kubelet_pods.go` in `v1.37.0`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet_pods.go#L827-L855)). Note that the [Kubernetes 1.37 Secrets concept page](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#using-secrets-as-environment-variables) still mentions skipping non-conforming keys, while the `v1.37.0` kubelet source skips none. Because POSIX shells cannot expand `$db-password`, read such variables through the process environment (for example with `printenv db-password`). Lesson advice. Use `envFrom` deliberately, because any key later added to the Secret becomes a new environment variable in newly started containers. <!-- exam-version-literal: historical 1.29 1.30 1.34 --> <!-- exam-version-literal: example 1.37 -->
+- From Kubernetes 1.8 through 1.29, the kubelet checked each `envFrom` name after applying any `prefix` and skipped names starting with a digit or `..` (emitting `InvalidEnvironmentVariableNames`), while allowing `db-password` ([`v1.29.0` kubelet source](https://github.com/kubernetes/kubernetes/blob/v1.29.0/pkg/kubelet/kubelet_pods.go)). <!-- exam-version-literal: historical 1.29 -->
+- Since 1.30, the kubelet skips no Secret keys, and `RelaxedEnvironmentVariableValidation` (GA and locked on since 1.34 in [`kube_features.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/features/kube_features.go#L2048-L2052)) allows any printable ASCII environment variable name without `=`. Every valid Secret key fits that rule, so on a {{exam-version ckad}} cluster `envFrom` imports keys such as `db-password`, `tls.crt`, and `1st-token` verbatim ([`kubelet_pods.go` in `v1.37.0`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet_pods.go#L827-L855)). Note that the [Kubernetes 1.37 Secrets concept page](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#using-secrets-as-environment-variables) still mentions skipping non-conforming keys, while the `v1.37.0` kubelet source skips none. Because POSIX shells cannot expand `$db-password`, read such variables through the process environment (for example with `printenv db-password`). Lesson advice. Use `envFrom` deliberately, because any key later added to the Secret becomes a new environment variable in newly started containers. <!-- exam-version-literal: historical 1.30 1.34 --> <!-- exam-version-literal: example 1.37 -->
 
 **Kubernetes 1.38 upgrade** — Remove `RelaxedEnvironmentVariableValidation` from `--feature-gates` before upgrading. [Relaxed validation stays on without the gate](https://github.com/kubernetes/kubernetes/blob/v1.38.0/CHANGELOG/CHANGELOG-1.38.md#L491), so `envFrom` still imports `db-password`. For volume files, [`AtomicWriteVolumeUserFields` is now beta and on by default](https://github.com/kubernetes/kubernetes/blob/v1.38.0/CHANGELOG/CHANGELOG-1.38.md#L581). You can set the owner UID with `defaultUser`. <!-- exam-version-literal: example 1.38 -->
 
@@ -536,7 +536,7 @@ Secret access can also be indirect ([Information security for Secrets](https://v
 
 - `identity` (the default) writes data unencrypted.
 - `aescbc`, `aesgcm`, and `secretbox` encrypt with keys held on the control-plane host.
-- `kms` v2 (stable since Kubernetes 1.29) uses **envelope encryption** with an external Key Management Service, wrapping a per-object data encryption key with an external key.
+- `kms` v2 (stable since Kubernetes 1.29) uses **envelope encryption** with an external Key Management Service, wrapping a per-object data encryption key with an external key. <!-- exam-version-literal: historical 1.29 -->
 - `kms` v1 has been deprecated since 1.28 and disabled by default since 1.29 ([`apiserver/pkg/features/kube_features.go` in `v1.37.0`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/features/kube_features.go#L404-L408)). <!-- exam-version-literal: historical 1.28 1.29 -->
 
 Encryption at rest complements RBAC rather than replacing it: an authorized API client still receives decoded data, and the kubelet still delivers plain bytes to authorized Pods.
@@ -639,7 +639,7 @@ Most CKAD workloads do not fetch Secrets through the Kubernetes API themselves; 
 |---------|----------------|--------------|--------------------------|
 | Imperative Secret creation (`kubectl create secret`) | Fast, valid Secret creation during a timed CKAD task | `kubectl` handles base64 encoding and type-specific formatting | Lesson advice. Avoid typing real credentials into shared shell history outside labs |
 | `stringData` in YAML | Reviewable manifests without manual base64 encoding | API server converts plain text into `data` on write | Avoid server-side apply; remember client-side `apply` stores plain text in `last-applied-configuration`; never commit real credentials |
-| Volume-mounted Secrets | Certificates, private keys, or password files | Explicit file paths and `defaultMode`; stored in `tmpfs` on the node | Application must reload files or restart on rotation; `subPath` does not auto-update |
+| Volume-mounted Secrets | Certificates, private keys, or password files | Explicit file paths and `defaultMode`; stored in `tmpfs` on the node | To pick up rotated files in memory, the application reloads the file or restarts; `subPath` does not auto-update |
 | Immutable versioned Secrets (`db-secret-v1`, `db-secret-v2`) | Controlled Deployment rollouts with clean rollback | Blocks accidental edits and closes kubelet watches | Requires creating a new Secret name and updating the Pod template |
 
 | Anti-pattern | What Goes Wrong | Better Alternative |
@@ -715,7 +715,7 @@ flowchart TD
 <details>
 <summary>A developer creates a Secret with <code>echo 'dbpass123' | base64</code> and places the output under <code>data.password</code>. The container starts, but database authentication fails every time. What should you check and why?</summary>
 
-Check whether the encoded value contains a trailing newline. Plain `echo` appends `\n`, so Kubernetes decodes 10 bytes (`dbpass123\n`) instead of 9 (`dbpass123`). Count the decoded bytes (`kubectl get secret SECRET_NAME -n NAMESPACE -o go-template='{{len (base64decode .data.password)}}{{"\n"}}'`), then recreate the Secret with `printf '%s'`, `echo -n`, `stringData`, or `kubectl create secret generic --from-literal`.
+Check whether the encoded value contains a trailing newline. Plain `echo` appends `\n`, so Kubernetes decodes 10 bytes (`dbpass123\n`) instead of 9 (`dbpass123`). Count the decoded bytes (syntax: `kubectl get secret SECRET_NAME -n NAMESPACE -o go-template='{{len (base64decode .data.password)}}{{"\n"}}'`), then recreate the Secret with `printf '%s'`, `echo -n`, `stringData`, or `kubectl create secret generic --from-literal`.
 
 </details>
 
@@ -1305,7 +1305,7 @@ EOF
 <details>
 <summary>Hint</summary>
 
-Create `db-cred-v1` and `db-cred-v2` with `immutable: true` and `stringData.password`. Use `seclab patch deployment web-rot --type=strategic` (or `seclab apply`) to switch `secretKeyRef.name` from `db-cred-v1` to `db-cred-v2`, then wait with `seclab rollout status deployment/web-rot --timeout=180s`.
+Create `db-cred-v1` and `db-cred-v2` with `immutable: true` and `stringData.password`. Use `seclab patch deployment web-rot --type=json` (or `seclab apply` with the updated Pod template) to switch `secretKeyRef.name` from `db-cred-v1` to `db-cred-v2`, then wait with `seclab rollout status deployment/web-rot --timeout=180s`.
 
 </details>
 
