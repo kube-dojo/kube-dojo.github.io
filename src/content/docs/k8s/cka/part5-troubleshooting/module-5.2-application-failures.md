@@ -1072,12 +1072,12 @@ sleep 15 && cka52 get pod oom-app-fixed -o custom-columns='NAME:.metadata.name,R
 
 Expected output of a right solution on Kubernetes v1.37.0 (`oom-app` with `OOMKilled` and `137` on the same `STATE` or `LAST` record, `oom-app-fixed` with `python:3.12.14-alpine3.24`, `600Mi` request and limit, `READY=True`, `RESTARTS=0`, `allocated=524288000`, and the same `STARTED` timestamp 15 seconds later): <!-- exam-version-literal: example 1.37 -->
 
-> `NAME            IMAGE                        MEM_REQ   MEM_LIM   READY   RESTARTS   STATE    STATE_EXIT   LAST        LAST_EXIT   STARTED`
-> `oom-app         python:3.12.14-alpine3.24    100Mi     100Mi     False   2          <none>   <none>       OOMKilled   137         <none>`
-> `oom-app-fixed   python:3.12.14-alpine3.24    600Mi     600Mi     True    0          <none>   <none>       <none>      <none>      2027-01-02T04:00:00Z`
+> `NAME            IMAGE                       MEM_REQ   MEM_LIM   READY   RESTARTS   STATE       STATE_EXIT   LAST        LAST_EXIT   STARTED`
+> `oom-app         python:3.12.14-alpine3.24   100Mi     100Mi     False   3          OOMKilled   137          OOMKilled   137         <none>`
+> `oom-app-fixed   python:3.12.14-alpine3.24   600Mi     600Mi     True    0          <none>      <none>       <none>      <none>      2027-01-02T05:30:55Z`
 > `allocated=524288000`
 > `NAME            READY   RESTARTS   STARTED`
-> `oom-app-fixed   True    0          2027-01-02T04:00:00Z`
+> `oom-app-fixed   True    0          2027-01-02T05:30:55Z`
 
 A wrong solution deletes `oom-app`, omits either the `600Mi` request or `600Mi` limit or the Python image on `oom-app-fixed`, prints empty or different logs instead of `allocated=524288000`, or shows `RESTARTS` above `0` or a changed `STARTED` timestamp after 15 seconds.
 
