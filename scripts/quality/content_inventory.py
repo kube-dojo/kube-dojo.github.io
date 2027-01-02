@@ -913,6 +913,7 @@ def build_inventory(
     *,
     seeds_dir: Path | None = None,
     split_registry: Path | None = None,
+    proofs_root: Path | None = None,
 ) -> dict[str, Any]:
     """Return inventory JSON data without writing files or changing runtime state."""
     docs_root = docs_root.resolve()
@@ -938,9 +939,13 @@ def build_inventory(
     receipts, receipt_errors, invalid_input = _load_receipts(evidence_path)
     bind_sa, load_seed, nested_receipt = _bind_source_acceptance()
     seed_root = seeds_dir
+    proof_root = proofs_root
     root = docs_root.resolve()
-    if seed_root is None and root.parts[-3:] == ("src", "content", "docs"):
-        seed_root = root.parents[2] / "docs" / "citation-seeds"
+    if root.parts[-3:] == ("src", "content", "docs"):
+        if seed_root is None:
+            seed_root = root.parents[2] / "docs" / "citation-seeds"
+        if proof_root is None:
+            proof_root = root.parents[2]
     pages: list[dict[str, Any]] = []
     digests_by_path: dict[str, str] = {}
     split_pages: list[tuple[dict[str, Any], dict[str, Any]]] = []
@@ -992,6 +997,9 @@ def build_inventory(
             nested_receipt(entry),
             page_bytes=raw,
             seed_bytes=load_seed(seed_root, rel_str),
+            page_rel=rel_str,
+            lab_status=page["evidence"]["independent_statuses"].get("lab_execution"),
+            proof_root=proof_root,
         )
         page["evidence"]["source_acceptance"] = result
         statuses = page["evidence"]["independent_statuses"]

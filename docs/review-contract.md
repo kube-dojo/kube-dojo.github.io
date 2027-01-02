@@ -187,11 +187,19 @@ A scoped fix applies the checklist to the cards and prompts it adds or changes.
 
 Per-line nonmaterial accounting and per-input last-line quotation are not universal
 acceptance requirements. Do not require model-generated bookkeeping for every
-heading, instruction or line. Existing seed schemas and consumers still apply;
-required claim IDs, actual source verdicts and provenance must remain complete.
-Preserve invoked/frozen packets and their negative results. A replacement packet
-records its new bindings, scope changes, all unresolved adverse findings and carried
-counters; it never edits an old verdict or rebinds approval to different bytes.
+heading, instruction or line. For new English curriculum lessons, use the
+compact one-page `kubedojo.source_acceptance.v2` record in
+`docs/content-upgrade/page-reviews.json`
+([source receipt procedure](content-upgrade/source-receipt-procedure.md#compact-source-record-for-new-english-lessons-kubedojosource_acceptancev2)):
+exact page digest, version taught, official HTTPS source links, per-model checks,
+explicit faults and repairs, fresh independent cross-family `all_facts_verified`
+outcome with evidence link, and bound hosted exercise proof or justified
+`not_applicable`. Existing `v1` seeded records, hubs, AI History chapters, and
+split-module pilots keep their existing seed schemas, required claim IDs, actual
+source verdicts, and provenance intact. Preserve invoked/frozen packets and
+their negative results. A replacement packet records its new bindings, scope
+changes, all unresolved adverse findings and carried counters; it never edits an
+old verdict or rebinds approval to different bytes.
 
 Reviewers and leads must substantiate new blockers against applicable requirements.
 A lead's disagreement cannot clear a negative verdict or finding. Disputes about

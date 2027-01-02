@@ -1,11 +1,106 @@
 # Record source and deployment evidence
 
-Use this after a hub's reviewed revision has landed. Follow the existing
+Use this after a reviewed revision has landed. Follow the existing
 [evidence layers](evidence-and-acceptance.md) and
 [review contract](../review-contract.md). These tools record evidence; the lead
 still owns page acceptance. Run from the checkout containing the committed page.
 Use its primary checkout's `.venv/bin/python` when working in a linked worktree.
 All CLI options are available through `--help`.
+
+## Compact source record for new English lessons (`kubedojo.source_acceptance.v2`)
+
+New English curriculum lessons (`src/content/docs/<track>/.../module-*.md`,
+excluding `uk/`, `ai-history/`, hubs, split pilots, and site pages) — including
+CKAD 0.1 — use **one short record**, about a printed page, stored directly in
+the lesson row's `source_acceptance` slot in
+`docs/content-upgrade/page-reviews.json`. No new citation seed under
+`docs/citation-seeds/`, no packet file, and no separate bulky verdict or
+source-acceptance JSON file are required for this route.
+
+The fresh independent reader still checks every fact against the official
+documentation, and runnable exercises still execute on isolated equipment. Every
+field below is required and validated fail-closed by
+`scripts/quality/source_acceptance.py`:
+
+- `schema`: `"kubedojo.source_acceptance.v2"`, `schema_version`: `2`.
+- `page_digest`: exact `"sha256:<64 lowercase hex>"` digest of the committed lesson bytes.
+- `version_taught`: non-empty string naming the version taught (e.g., exam pin and lab cluster version).
+- `sources`: non-empty list of unique official HTTPS documentation URLs (no HTTP, credentials, `git-object://`, or encyclopedia URLs).
+- `author`: `{"model": "<model-id>", "family": "<canonical-family>"}` whose model prefix matches the canonical family.
+- `checks`: non-empty list of `{"model": "<model-id>", "checked": "<what this model checked>"}` with unique valid models, including an entry for `verification.reader.model`.
+- `faults` and `repairs`: each must be explicitly `"none"` or a non-empty list of non-empty strings. Non-empty `faults` cannot pair with `repairs: "none"`.
+- `verification`: `outcome` must be `"all_facts_verified"`, `fresh_reader` must be `true`, `reader` must be a valid `{"model", "family"}` outside the author's family, and `evidence_ref` must be a durable HTTPS link to the reader's verification record.
+- `exercise`: must match the outer ledger row's `independent_statuses.lab_execution` (`"pass"` or `"not_applicable"`; partial, failed, pending, or missing checks never pass):
+  - When `status` is `"pass"`: include hosted GitHub Actions `run_url` (`https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/<id>[/job/<id>]`), `proof_path` (`scripts/labs/proofs/<name>.json`), canonical `proof_sha256`, and a concise observed `result`. The validator verifies the proof file's exact bytes, `schema: "kubedojo-lab-proof/1"`, `page`, and `page_sha256` against the committed lesson.
+  - When `status` is `"not_applicable"`: include a non-empty `justification`.
+
+Independent editorial review, deployed smoke, and lead `acceptance_refs` stay
+mandatory on the outer ledger row. `scripts/quality/acceptance_guard.py` guards
+accepted compact `v2` lessons — including their bound `scripts/labs/proofs/`
+files — against losses and silent re-stamps. Because legacy rebind records in
+`docs/content-upgrade/rebinds/` require a citation seed, revising an already
+accepted seedless `v2` lesson uses the documented authorized reopen path
+(`docs/content-upgrade/reopened.json`) followed by fresh acceptance.
+
+### Illustrative template (placeholders only — not a live ledger record)
+
+Replace every `<...>` placeholder with the actual verified values for the lesson
+being accepted:
+
+- `<page-sha256>`: exact 64-hex SHA-256 of the committed lesson bytes.
+- `<version-taught>`: version taught (for exam tracks, use `exam_pin.kubernetes_minor` in `docs/pins/kubernetes.yaml`).
+- `<official-doc-url-...>`: official HTTPS documentation URLs checked.
+- `<author-model>`, `<author-family>`, `<reader-model>`, `<reader-family>`: actual canonical model IDs and distinct families.
+- `<pr-number>`, `<comment-id>`: durable review link recording the fresh reader's all-facts verification.
+- `<run-id>`, `<job-id>`, `<proof-name>`, `<proof-sha256>`: hosted **Lab proofs on kind** run/job link and committed proof file bound to `<page-sha256>`.
+- `faults` / `repairs`: `"none"` when none were found, or a non-empty list of observed faults and corresponding repairs (non-empty `faults` require non-empty `repairs`).
+
+```json
+{
+  "schema": "kubedojo.source_acceptance.v2",
+  "schema_version": 2,
+  "page_digest": "sha256:<page-sha256>",
+  "version_taught": "<version-taught>",
+  "sources": ["<official-doc-url-1>", "<official-doc-url-2>"],
+  "author": {"model": "<author-model>", "family": "<author-family>"},
+  "checks": [
+    {"model": "<author-model>", "checked": "<what the author checked>"},
+    {"model": "<reader-model>", "checked": "<what the fresh reader checked against official docs>"}
+  ],
+  "faults": "none",
+  "repairs": "none",
+  "verification": {
+    "outcome": "all_facts_verified",
+    "fresh_reader": true,
+    "reader": {"model": "<reader-model>", "family": "<reader-family>"},
+    "evidence_ref": "https://github.com/kube-dojo/kube-dojo.github.io/pull/<pr-number>#issuecomment-<comment-id>"
+  },
+  "exercise": {
+    "status": "pass",
+    "run_url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/<run-id>/job/<job-id>",
+    "proof_path": "scripts/labs/proofs/<proof-name>.json",
+    "proof_sha256": "sha256:<proof-sha256>",
+    "result": "<observed isolated run summary>"
+  }
+}
+```
+
+For a lesson with no runnable exercise (`lab_execution: "not_applicable"`), set `"exercise"` to:
+
+```json
+{"status": "not_applicable", "justification": "<why no runnable exercise applies>"}
+```
+
+---
+
+## Legacy citation-seed and per-claim verdict procedure (`kubedojo.source_acceptance.v1`)
+
+> **Legacy records and non-lesson scope:** Sections 1–3 below govern existing
+> `kubedojo.source_acceptance.v1` records, pages with citation seeds under
+> `docs/citation-seeds/`, navigation hubs, AI History chapters, split-module
+> pilots, and small corrections to existing `v1` records. Keep all existing
+> longer records and seeds in place; they continue to be verified under these
+> rules.
 
 ## 1. Author proposes claims; prepare the verifier packet
 

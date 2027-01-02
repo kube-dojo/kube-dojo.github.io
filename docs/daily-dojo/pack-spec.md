@@ -7,6 +7,15 @@ A Daily Dojo pack is short daily practice for one **accepted** lesson. Each unit
 shows it once, and asks the learner a question about it. A pack never teaches anything the lesson does not teach,
 and it is not a summary of the lesson. Rules have IDs so a reviewer can cite them per unit or per check.
 
+**Source records (compact `v2` and legacy `v1`).** Where this specification cites a **claim map** or a
+**`SUPPORTED` claim ID** (P1, §4 checklist, S1–S4, G5, §8): for a lesson accepted with a **compact `v2`**
+source record (`kubedojo.source_acceptance.v2` in `docs/content-upgrade/page-reviews.json`), the equivalent
+is the exact accepted lesson revision (`page_digest`), its corresponding lesson section heading, and the
+qualifying official source URL(s) in `source_acceptance.sources`, confirmed by independent reading of every
+question and explanation. For a lesson accepted with a **legacy `v1`** seeded record
+(`kubedojo.source_acceptance.v1`), the existing citation-seed and `SUPPORTED` verdict rules stay in force
+unchanged. The official-source bar (S4) is never relaxed for either route.
+
 ## 1. Learner voice
 
 | ID | Rule |
@@ -114,7 +123,7 @@ to keep review metadata out of the learner-facing data (V4).
 | Q7a | Each stem is self-contained, because reviews hide the idea: it restates its situation and never refers to the example, to "above", or to another item ("that cluster"). Q7 stays as an authoring rule. Enforcement: `tests/daily-state.test.ts` flags the back-references a pattern can find; the writer and the reviewer read every stem with the idea and example hidden, because only a reading catches a stem that leans on a fact only the idea or example states (#4424). |
 | Q8 | The stem is a situation the learner might meet (apply, predict, diagnose), not a recall of a definition, where the lesson's outcome allows it. |
 | Q9 | A variant (`variantOf`) tests **the same decision in a different situation**. A different premise taught in the unit may make the other side correct (C3, Q7). A paraphrase, a renamed entity or reordered options does not qualify. A different decision needs its own unit. |
-| P1 | Code and outputs come from the lesson or from claims with a `SUPPORTED` verdict (S3, L4). |
+| P1 | Code and outputs come from the lesson or, for legacy `v1` seeded records, from claims with a `SUPPORTED` verdict (S3, L4). |
 
 **Reviewer checklist, applied to every check.** Any "no" fails the check.
 
@@ -127,18 +136,18 @@ to keep review metadata out of the learner-facing data (V4).
 - [ ] Does each explanation teach something, including why the distractor is wrong? (Q6)
 - [ ] Does the unit's idea teach what is needed to answer? (Q7)
 - [ ] With the idea and example hidden, does the stem still state every fact its answer and distractors depend on, with no reference to the example, "above" or another item? (Q7a)
-- [ ] Do the claim-map rows show the same decision in different situations, with the taught premise for each answer? For a choice, is each side correct at least once? (C3, Q9, S2)
-- [ ] Does every code block and output come from the lesson or a `SUPPORTED` claim? (P1)
-- [ ] Is the correct answer backed by SUPPORTED, qualifying claim IDs in the PR claim map? (S1, S4)
+- [ ] Do the item/claim-map rows show the same decision in different situations, with the taught premise for each answer? For a choice, is each side correct at least once? (C3, Q9, S2)
+- [ ] Does every code block and output come from the lesson (or, for legacy `v1` records, a `SUPPORTED` claim)? (P1)
+- [ ] Is the correct answer backed in the PR item/claim map by the lesson section and qualifying official source link (compact `v2`), or by `SUPPORTED`, qualifying claim IDs (legacy `v1`)? (S1, S4)
 
 ## 5. Sources and claims
 
 | ID | Rule |
 |---|---|
-| S1 | Every idea, worked example, correct option and distractor explanation rests on claim IDs with verdict `SUPPORTED` in the lesson's **current accepted** claim set: the seed under `docs/citation-seeds/` whose digest matches `source_acceptance.seed_digest` in `docs/content-upgrade/page-reviews.json`, and that record's verdicts. Claims from superseded rounds do not count. |
-| S2 | The pack PR body carries the claim map with one row per item, including each variant. Name the decision, the situation and the premise taught in the unit that supports this answer. Give qualifying SUPPORTED claim IDs in each column — Idea, Worked example, Check (correct option) and Distractors (each explanation, with its misconception source under Q3). The PR also states the page digest and seed digest the map was made against. Precedent for the claim columns includes #4245, #4249, #4258, and #4265. |
-| S3 | Nothing in the unit goes beyond its claims: no extra numbers, product names, versions or facts. Values in a hypothetical scenario (a time, a file name) are allowed only when they assert no fact about the world. |
-| S4 | A claim **qualifies** for a pack only when its recorded source (`source.retrieval_uri` in the accepted verdicts) is an official or standards source: vendor or project documentation, man pages, RFCs, NIST. Encyclopedia and internal `git-object://` sources do not qualify. Every claim a unit uses, in its idea, example, correct option or explanations, qualifies; otherwise choose another SUPPORTED claim or drop the unit. `sources` lists exactly the recorded sources of the unit's claims. A source that does not support the unit's claims is never added, for example to satisfy a test allowlist. (The withdrawn ZTT 0.1 pack cited Kubernetes node-pressure docs for a lesson about RAM and storage.) When a recorded source path is not on the test allowlist, the pack PR adds that exact path. |
+| S1 | Every idea, worked example, correct option and distractor explanation rests directly on the lesson's **current accepted** English revision (`page_digest` in `docs/content-upgrade/page-reviews.json`) and its qualifying official sources, confirmed by independent reading of every question and explanation. For **compact `v2` lessons** (`kubedojo.source_acceptance.v2`), support comes directly from that exact accepted lesson revision and the qualifying official URLs in `source_acceptance.sources`. For **legacy `v1` seeded records** (`kubedojo.source_acceptance.v1`), every item also rests on claim IDs with verdict `SUPPORTED` in the seed under `docs/citation-seeds/` whose digest matches `source_acceptance.seed_digest` and that record's verdicts. Superseded rounds never count. |
+| S2 | The pack PR body carries the item/claim map with one row per item, including each variant. Name the decision, the situation and the premise taught in the unit that supports this answer. For **compact `v2` lessons**, cite the corresponding lesson section heading and qualifying official source URL(s) in each column — Idea, Worked example, Check (correct option) and Distractors (each explanation, with its misconception source under Q3) — and state the exact accepted `page_digest`. For **legacy `v1` seeded records**, give qualifying `SUPPORTED` claim IDs in each column and state both the page digest and seed digest (precedent includes #4245, #4249, #4258, and #4265). |
+| S3 | Nothing in the unit goes beyond the accepted lesson and its cited sources (or accepted `v1` claims): no extra numbers, product names, versions or facts. Values in a hypothetical scenario (a time, a file name) are allowed only when they assert no fact about the world. |
+| S4 | A source **qualifies** for a pack only when it is an official or standards source: vendor or project documentation, man pages, RFCs, NIST. Encyclopedia and internal `git-object://` sources do not qualify; this bar is never relaxed. For **compact `v2` lessons**, qualifying sources come from the official URLs in `source_acceptance.sources`; for **legacy `v1` seeded records**, they come from `source.retrieval_uri` in the accepted verdicts. Every item a unit uses, in its idea, example, correct option or explanations, must be backed by qualifying sources; otherwise drop the unit. `sources` lists only the qualifying sources that actually support the unit's items, never an unrelated source added to satisfy a test allowlist. (The withdrawn ZTT 0.1 pack cited Kubernetes node-pressure docs for a lesson about RAM and storage.) When a recorded official source path is not on the test allowlist, the pack PR adds that exact path. |
 | S5 | `parentAnchor` resolves to a heading on the lesson (the test checks this) **and** that section is where the unit's idea and correct answer are explained. Pointing at a nearby or related section fails (#4266: a hybrid-deployment unit linked to the Build Versus Rent section instead of the section that explains hybrid deployment). |
 | S6 | Volatile facts (prices, versions, product rosters) follow `.claude/rules/durable-vendor-content.md`: teach the durable idea and leave volatile facts out of the pack. |
 
@@ -150,7 +159,7 @@ to keep review metadata out of the learner-facing data (V4).
 | G2 | **Mechanism (simplest first):** `registry.ts` exports only packs that meet G1. On the first preview PR that is the three previews and nothing else. Every other pack file is deleted and remains in Git history. One exported list in `src/data/daily/` records each withdrawn pack as `{ id, parentModulePath }`, copied from the deleted file. It covers every id ever published that is not registered. On the first preview PR, the three preview ids (which reuse their legacy ids) serve practice and the other 52 legacy ids are withdrawn records; the two sets are disjoint and together cover all 55 published ids. `[pack].astro` builds a notice page for each withdrawn record, linking to its lesson, so no published `/daily/<id>/` URL returns 404. A rebuilt pack keeps its old pack id and leaves the withdrawn list in the same PR. |
 | G3 | Lessons link to packs only through `/daily/#<id>`, which always loads the hub (no 404 is possible). For a withdrawn id, the hub uses the same withdrawn records to show "practice for this lesson is not available yet" with a link to the lesson. An id that is neither registered nor withdrawn gets a generic message. |
 | G4 | **Losing acceptance.** The acceptance guard in the required pytest job already fails any PR that loses or re-stamps an accepted page, so an ordinary lesson edit cannot drop acceptance; that guard is the first line and this note does not change it. If acceptance is nevertheless lost, the pack is withdrawn: remove the registry line, delete the file, add its withdrawn record. An authorized loss withdraws the pack in the same PR. A loss no PR caused (the coverage API stops reporting the page as accepted) is withdrawn in the next Daily Dojo PR. The pack test (hand-off item 3) fails while any registered pack's lesson is not accepted. A pack is also withdrawn on its own (pack-only PR) when a review finds it breaks this note. |
-| G5 | **Re-acceptance.** When a lesson regains acceptance through the acceptance process with new bytes or a new seed, the PR that re-registers its pack re-checks the claim map against the new verdicts (S1, S2) and the anchors (S5). |
+| G5 | **Re-acceptance.** When a lesson regains acceptance through the acceptance process with new bytes (or a new seed for legacy `v1` records), the PR that re-registers its pack re-checks the item/claim map against the new accepted lesson and official sources (or new `v1` verdicts for legacy seeded records) (S1, S2) and the anchors (S5). |
 | G6 | An accepted lesson's bytes are never edited for a pack. Its inline Daily Dojo line, if present, stays, and the pack keeps the unit count that line states. Today this applies to CKA 2.1 (8 units) and CKA 2.6 (6 units). |
 
 ## 7. Hub order
@@ -170,7 +179,7 @@ PR's preview build or the rendered unit text. They apply:
 - [ ] Every unit reads as teaching to a learner, with no task or recording instructions (V1–V5).
 - [ ] Nothing assumes knowledge the lesson does not teach (L1–L6). The reviewer lists the term list used.
 - [ ] Every check passes the §4 checklist: three options, real misconceptions, and an answer that answers.
-- [ ] Every item's claim-map row has SUPPORTED IDs in the current accepted set, and its unit's anchor opens the teaching section (S1–S5).
+- [ ] Every item's item/claim-map row cites the corresponding lesson section and qualifying official source link (compact `v2`) or `SUPPORTED` claim IDs in the current accepted set (legacy `v1`), and its unit's anchor opens the teaching section (S1–S5).
 - [ ] The hub shows the packs in curriculum order, and "Start here" opens the first Fundamentals pack (H1–H3).
 - [ ] Only the three preview packs are registered, and their `/daily/<id>/` URLs serve practice. The other 52 legacy URLs show their notice; the registered and withdrawn sets are disjoint and cover all 55 published ids. Every lesson `/daily/#<id>` link reaches a pack or the withdrawn message, never a 404 (G1–G3).
 

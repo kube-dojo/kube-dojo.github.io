@@ -13,13 +13,30 @@ import hashlib
 import json
 import re
 from collections.abc import Sequence
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
+from urllib.parse import urlsplit
 
 from .content_inventory import _normalise_digest
 
 SCHEMA = "kubedojo.source_acceptance.v1"
 SCHEMA_VERSION = 1
+COMPACT_SCHEMA = "kubedojo.source_acceptance.v2"
+COMPACT_SCHEMA_VERSION = 2
+COMPACT_KEYS = frozenset({
+    "schema", "schema_version", "page_digest", "version_taught", "sources",
+    "author", "checks", "faults", "repairs", "verification", "exercise",
+})
+COMPACT_REASONS = frozenset({
+    "compact_scope_ineligible", "version_taught_missing", "sources_invalid",
+    "author_invalid", "checks_invalid", "faults_or_repairs_invalid",
+    "faults_unrepaired", "verification_incomplete", "fresh_reader_required",
+    "reader_invalid", "verification_evidence_missing", "exercise_not_verified",
+    "exercise_status_mismatch", "exercise_run_url_invalid", "exercise_proof_invalid",
+    "exercise_proof_missing", "exercise_proof_digest_mismatch",
+    "exercise_proof_binding_mismatch", "exercise_result_missing",
+    "exercise_justification_missing",
+})
 GUIDANCE_CLASS = "author_guidance"
 FACTUAL_CLASS = "factual"
 GUIDANCE_POLICY = "author-guidance-v1"
@@ -40,6 +57,176 @@ LAB_PROOF = re.compile(r"scripts/labs/proofs/([a-z0-9][a-z0-9.-]*)\.json")
 LAB_STATEMENT = re.compile(r"b([1-9][0-9]*)([sv])([1-9][0-9]*)")
 LAB_SHA = re.compile(r"[0-9a-f]{40}")
 LAB_DIGEST = re.compile(r"[0-9a-f]{64}")
+COMPACT_RUN_URL = re.compile(
+    rf"https://github\.com/{re.escape(LAB_REPOSITORY)}/actions/runs/[1-9][0-9]*(?:/job/[1-9][0-9]*)?"
+)
+
+
+def is_english_lesson(page_rel: Any) -> bool:
+    """Whether ``page_rel`` is an English curriculum lesson eligible for compact v2."""
+    if not isinstance(page_rel, str) or not page_rel or page_rel != page_rel.strip() or page_rel.startswith("/") or "\\" in page_rel:
+        return False
+    posix = PurePosixPath(page_rel)
+    parts = posix.parts
+    return (
+        posix.as_posix() == page_rel and len(parts) >= 2
+        and not {"..", ".", ""} & set(parts)
+        and parts[0] not in ("uk", "ai-history")
+        and posix.suffix in (".md", ".mdx") and posix.stem.startswith("module-")
+    )
+
+
+def load_proof_bytes(proof_root: Path | None, proof_path: Any) -> bytes | None:
+    if proof_root is None or not isinstance(proof_path, str) or LAB_PROOF.fullmatch(proof_path) is None:
+        return None
+    try:
+        return (proof_root / proof_path).read_bytes()
+    except OSError:
+        return None
+
+
+def _valid_https_url(value: Any, *, allow_encyclopedia: bool = True) -> bool:
+    if not isinstance(value, str) or not value or value != value.strip() or len(value) > 1000:
+        return False
+    if any(ch.isspace() or ord(ch) < 32 or ord(ch) == 127 for ch in value):
+        return False
+    parsed = urlsplit(value)
+    host = parsed.hostname
+    if (
+        parsed.scheme != "https" or parsed.username is not None or parsed.password is not None
+        or not host or "." not in host or any(not label for label in host.split("."))
+        or host == "localhost" or host.endswith(".local") or host.replace(".", "").isdigit()
+    ):
+        return False
+    return allow_encyclopedia or not (host == "wikipedia.org" or host.endswith(".wikipedia.org"))
+
+
+def _valid_actor(value: Any) -> tuple[str, str] | None:
+    if not isinstance(value, dict) or set(value) != {"model", "family"}:
+        return None
+    model, declared_raw = value.get("model"), value.get("family")
+    if not _text(model) or model != model.strip() or not _text(declared_raw):
+        return None
+    try:
+        declared, inferred = family(declared_raw), model_family(model)
+    except ValueError:
+        return None
+    return (model, declared) if declared == inferred else None
+
+
+def _valid_faults_or_repairs(value: Any) -> bool:
+    return value == "none" or (isinstance(value, list) and bool(value) and all(_text(item) and len(item) <= 1000 for item in value))
+
+
+def _reject_compact(reason: str) -> dict[str, Any]:
+    return {"schema": COMPACT_SCHEMA, "accepted": False, "reasons": [reason]}
+
+
+def _is_compact_candidate(receipt: Any) -> bool:
+    if isinstance(receipt, (bytes, str)):
+        try:
+            receipt = json.loads(receipt)
+        except (TypeError, UnicodeError, json.JSONDecodeError):
+            return False
+    return isinstance(receipt, dict) and receipt.get("schema") == COMPACT_SCHEMA
+
+
+def _row_lab_status(entry: Any) -> str | None:
+    statuses = entry.get("independent_statuses", entry.get("statuses")) if isinstance(entry, dict) else None
+    value = statuses.get("lab_execution") if isinstance(statuses, dict) else None
+    return value if isinstance(value, str) else None
+
+
+def _evaluate_compact_source_acceptance(
+    receipt: dict[str, Any], *, page_digest: str, page_rel: str | None,
+    lab_status: str | None, proof_bytes: bytes | None, proof_root: Path | None,
+) -> dict[str, Any]:
+    """Fail-closed validator for one-page compact English lesson records (v2)."""
+    if not is_english_lesson(page_rel):
+        return _reject_compact("compact_scope_ineligible")
+    if type(receipt.get("schema_version")) is not int or receipt.get("schema_version") != COMPACT_SCHEMA_VERSION or set(receipt) != COMPACT_KEYS:
+        return _reject_compact("schema_invalid")
+    want_page, got_page = _normalise_digest(page_digest), _normalise_digest(receipt.get("page_digest"))
+    if want_page is None or got_page is None:
+        return _reject_compact("page_digest_invalid")
+    if got_page != want_page:
+        return _reject_compact("page_digest_stale")
+    if not _text(receipt.get("version_taught")) or len(receipt["version_taught"]) > 300:
+        return _reject_compact("version_taught_missing")
+    sources = receipt.get("sources")
+    if not isinstance(sources, list) or not sources or any(not _valid_https_url(u, allow_encyclopedia=False) for u in sources) or len(set(sources)) != len(sources):
+        return _reject_compact("sources_invalid")
+    author = _valid_actor(receipt.get("author"))
+    if author is None:
+        return _reject_compact("author_invalid")
+    ver = receipt.get("verification")
+    if not isinstance(ver, dict) or set(ver) != {"outcome", "fresh_reader", "reader", "evidence_ref"} or ver["outcome"] != "all_facts_verified":
+        return _reject_compact("verification_incomplete")
+    if type(ver["fresh_reader"]) is not bool or not ver["fresh_reader"]:
+        return _reject_compact("fresh_reader_required")
+    reader = _valid_actor(ver["reader"])
+    if reader is None:
+        return _reject_compact("reader_invalid")
+    if reader[1] == author[1]:
+        return _reject_compact("reviewer_not_independent")
+    if not _valid_https_url(ver["evidence_ref"]):
+        return _reject_compact("verification_evidence_missing")
+    checks = receipt.get("checks")
+    if not isinstance(checks, list) or not checks:
+        return _reject_compact("checks_invalid")
+    models: list[str] = []
+    for entry in checks:
+        if not isinstance(entry, dict) or set(entry) != {"model", "checked"} or not _text(entry["model"]) or entry["model"] != entry["model"].strip() or not _text(entry["checked"]) or len(entry["checked"]) > 1000:
+            return _reject_compact("checks_invalid")
+        try:
+            model_family(entry["model"])
+        except ValueError:
+            return _reject_compact("checks_invalid")
+        models.append(entry["model"])
+    if len(set(models)) != len(models) or reader[0] not in models:
+        return _reject_compact("checks_invalid")
+    faults, repairs = receipt.get("faults"), receipt.get("repairs")
+    if not _valid_faults_or_repairs(faults) or not _valid_faults_or_repairs(repairs):
+        return _reject_compact("faults_or_repairs_invalid")
+    if faults != "none" and repairs == "none":
+        return _reject_compact("faults_unrepaired")
+    ex = receipt.get("exercise")
+    ex_status = ex.get("status") if isinstance(ex, dict) else None
+    if ex_status not in ("pass", "not_applicable") or lab_status not in ("pass", "not_applicable"):
+        return _reject_compact("exercise_not_verified")
+    if ex_status != lab_status:
+        return _reject_compact("exercise_status_mismatch")
+    if ex_status == "not_applicable":
+        if set(ex) != {"status", "justification"} or not _text(ex.get("justification")) or len(ex["justification"]) > 1000:
+            return _reject_compact("exercise_justification_missing")
+        return {"schema": COMPACT_SCHEMA, "accepted": True, "reasons": []}
+    if set(ex) != {"status", "run_url", "proof_path", "proof_sha256", "result"}:
+        return _reject_compact("exercise_proof_invalid")
+    if not isinstance(ex["run_url"], str) or COMPACT_RUN_URL.fullmatch(ex["run_url"]) is None:
+        return _reject_compact("exercise_run_url_invalid")
+    proof_path = ex["proof_path"]
+    want_proof = _normalise_digest(ex["proof_sha256"])
+    if not isinstance(proof_path, str) or LAB_PROOF.fullmatch(proof_path) is None or not isinstance(ex["proof_sha256"], str) or want_proof is None or ex["proof_sha256"] != want_proof:
+        return _reject_compact("exercise_proof_invalid")
+    if not _text(ex["result"]) or len(ex["result"]) > 1000:
+        return _reject_compact("exercise_result_missing")
+    raw_proof = proof_bytes if proof_bytes is not None else load_proof_bytes(proof_root, proof_path)
+    if raw_proof is None:
+        return _reject_compact("exercise_proof_missing")
+    if _digest(raw_proof) != want_proof:
+        return _reject_compact("exercise_proof_digest_mismatch")
+    try:
+        proof_doc = json.loads(raw_proof.decode("utf-8"))
+    except (UnicodeError, json.JSONDecodeError):
+        return _reject_compact("exercise_proof_binding_mismatch")
+    if (
+        not isinstance(proof_doc, dict) or proof_doc.get("schema") != "kubedojo-lab-proof/1"
+        or proof_doc.get("page") != f"src/content/docs/{page_rel}"
+        or _normalise_digest(proof_doc.get("page_sha256")) != want_page
+        or not isinstance(proof_doc.get("blocks"), list) or not proof_doc["blocks"]
+    ):
+        return _reject_compact("exercise_proof_binding_mismatch")
+    return {"schema": COMPACT_SCHEMA, "accepted": True, "reasons": []}
 
 
 def _digest(data: bytes) -> str:
@@ -516,9 +703,25 @@ def load_seed_bytes(seeds_dir: Path | None, page_rel: str) -> bytes | None:
 
 
 def bind_source_acceptance(
-    receipt: Any, *, page_bytes: bytes, seed_bytes: bytes | None,
+    receipt: Any,
+    *,
+    page_bytes: bytes,
+    seed_bytes: bytes | None,
+    page_rel: str | None = None,
+    lab_status: str | None = None,
+    proof_bytes: bytes | None = None,
+    proof_root: Path | None = None,
 ) -> dict[str, Any]:
     page_digest = _digest(page_bytes)
+    if _is_compact_candidate(receipt):
+        return evaluate_source_acceptance(
+            receipt,
+            page_digest=page_digest,
+            page_rel=page_rel,
+            lab_status=lab_status,
+            proof_bytes=proof_bytes,
+            proof_root=proof_root,
+        )
     if seed_bytes is None:
         return evaluate_source_acceptance(
             receipt, page_digest=page_digest, seed_digest="", seed_claim_ids=(),
@@ -551,6 +754,9 @@ def bind_page(repo_root: Path, page_rel: str, page_bytes: bytes) -> dict[str, An
         nested_source_receipt(entry),
         page_bytes=page_bytes,
         seed_bytes=load_seed_bytes(seeds if seeds.is_dir() else None, page_rel),
+        page_rel=page_rel,
+        lab_status=_row_lab_status(entry),
+        proof_root=repo_root,
     )
 
 
@@ -559,6 +765,10 @@ def recheck_pr_head(
     *,
     pr_head_page_bytes: bytes | None,
     seed_bytes: bytes | None,
+    page_rel: str | None = None,
+    lab_status: str | None = None,
+    proof_bytes: bytes | None = None,
+    proof_root: Path | None = None,
 ) -> dict[str, Any]:
     """Re-bind a receipt against live PR-head page and seed bytes.
 
@@ -568,7 +778,13 @@ def recheck_pr_head(
     if not isinstance(pr_head_page_bytes, bytes) or not pr_head_page_bytes:
         return _reject("pr_head_bytes_missing")
     return bind_source_acceptance(
-        receipt, page_bytes=pr_head_page_bytes, seed_bytes=seed_bytes,
+        receipt,
+        page_bytes=pr_head_page_bytes,
+        seed_bytes=seed_bytes,
+        page_rel=page_rel,
+        lab_status=lab_status,
+        proof_bytes=proof_bytes,
+        proof_root=proof_root,
     )
 
 
@@ -603,8 +819,17 @@ def _source_ok(source: Any) -> bool:
 
 
 def evaluate_source_acceptance(
-    receipt: Any, *, page_digest: str, seed_digest: str, seed_claim_ids: Sequence[str],
-    seed_inventory: dict | None = None, page_bytes: bytes | None = None,
+    receipt: Any,
+    *,
+    page_digest: str,
+    seed_digest: str = "",
+    seed_claim_ids: Sequence[str] = (),
+    seed_inventory: dict | None = None,
+    page_bytes: bytes | None = None,
+    page_rel: str | None = None,
+    lab_status: str | None = None,
+    proof_bytes: bytes | None = None,
+    proof_root: Path | None = None,
 ) -> dict[str, Any]:
     """Fail closed unless the receipt is complete, applicable, and positive."""
     if receipt is None:
@@ -616,6 +841,15 @@ def evaluate_source_acceptance(
             return _reject("receipt_malformed")
     if not isinstance(receipt, dict):
         return _reject("receipt_not_object")
+    if receipt.get("schema") == COMPACT_SCHEMA:
+        return _evaluate_compact_source_acceptance(
+            receipt,
+            page_digest=page_digest,
+            page_rel=page_rel,
+            lab_status=lab_status,
+            proof_bytes=proof_bytes,
+            proof_root=proof_root,
+        )
     if receipt.get("schema") != SCHEMA or receipt.get("schema_version") != SCHEMA_VERSION:
         return _reject("schema_invalid")
     if receipt.get("disposition") != "applicable":
