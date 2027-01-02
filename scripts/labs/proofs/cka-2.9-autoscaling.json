@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.9-autoscaling.md",
-  "page_sha256": "bed220985c0c535b2715369484ab4c60ba0f9fe1e469b46bbf52311f982269bc",
+  "page_sha256": "b14e29322883f4c78862239245c72306fa31568e97bb0511e067011a5c091199",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 453,
+      "line": 452,
       "lang": "bash",
       "sha256": "acd70368ff89728536a4fbfaaaf84ea582642dcbd9f6eae030fb8fc8433561d0",
       "statements": 4,
@@ -30,7 +30,7 @@
     {
       "n": 2,
       "heading": "Setup",
-      "line": 462,
+      "line": 461,
       "lang": "bash",
       "sha256": "44edc80536246c07286193c9858ca3ee8dd58b1f633e94a67ee20b82891e8129",
       "statements": 4,
@@ -50,7 +50,7 @@
     {
       "n": 3,
       "heading": "Task 1: Verify Metrics Server and Preview an HPA Manifest",
-      "line": 485,
+      "line": 484,
       "lang": "bash",
       "sha256": "48ad8ba60717ab338bf172b73416d261d6d237e84726edd2a52935a12328ed20",
       "statements": 4,
@@ -80,23 +80,30 @@
     {
       "n": 4,
       "heading": "Task 1: Verify Metrics Server and Preview an HPA Manifest",
-      "line": 496,
+      "line": 495,
       "lang": "bash",
-      "sha256": "01bfc082e76a02842143a265c2be9d279b3b87b4c954b5c8a59137012e0067bf",
+      "sha256": "050edff7512a6bbe71da08bf7afcd61931cd9180cb96f9de8ef24df8e4acf337",
       "statements": 3,
       "run": "required",
       "expect_output": [
         "CPU(cores)",
         "web",
-        "2/2",
+        "2 available",
         "nginx:alpine",
+        "100m",
+        "128Mi",
+        "200m",
+        "256Mi",
         "No resources found"
+      ],
+      "verify": [
+        "grep -Eq 'cpu:[[:space:]]+100m' \"$__lp_out/b4s2.stdout\" && grep -Eq 'memory:[[:space:]]+128Mi' \"$__lp_out/b4s2.stdout\" && grep -Eq 'cpu:[[:space:]]+200m' \"$__lp_out/b4s2.stdout\" && grep -Eq 'memory:[[:space:]]+256Mi' \"$__lp_out/b4s2.stdout\""
       ]
     },
     {
       "n": 5,
       "heading": "Task 2: Create a Live CPU HPA and Verify `v1beta1` PodMetrics",
-      "line": 518,
+      "line": 517,
       "lang": "bash",
       "sha256": "1f203bdf33191fed29ef99e8044aacaff90bc12b98f23d074c4c08d4656c725e",
       "statements": 2,
@@ -109,15 +116,15 @@
         "condition met"
       ],
       "verify": [
-        "for _ in $(seq 1 30); do out=$(kubectl -n hpa-lab get hpa web -o jsonpath='{.spec.scaleTargetRef.apiVersion}/{.spec.scaleTargetRef.kind}/{.spec.scaleTargetRef.name}/{.spec.metrics[0].resource.name}/{.spec.minReplicas}/{.spec.maxReplicas}/{.spec.metrics[0].resource.target.averageUtilization}|{.status.conditions[?(@.type==\"AbleToScale\")].status}/{.status.conditions[?(@.type==\"ScalingActive\")].status}|{.status.currentMetrics[?(@.resource.name==\"cpu\")].resource.current.averageUtilization}'); IFS='|' read -r sp cd cpu <<<\"$out\"; v1b1=$(kubectl get --raw /apis/metrics.k8s.io/v1beta1/namespaces/hpa-lab/pods 2>/dev/null || true); top=$(kubectl -n hpa-lab top pods -l app=web 2>/dev/null || true); [[ $sp == 'apps/v1/Deployment/web/cpu/2/10/80' && $cd == 'True/True' && $cpu =~ ^[0-9]+$ && $v1b1 == *'\"web-'* && $v1b1 == *'\"usage\"'* && $top == *'web-'* ]] && exit 0; sleep 2; done; exit 1"
+        "for _ in $(seq 1 30); do out=$(kubectl -n hpa-lab get hpa web -o jsonpath='{.spec.scaleTargetRef.apiVersion}/{.spec.scaleTargetRef.kind}/{.spec.scaleTargetRef.name}/{.spec.metrics[0].resource.name}/{.spec.minReplicas}/{.spec.maxReplicas}/{.spec.metrics[0].resource.target.averageUtilization}|{.status.conditions[?(@.type==\"AbleToScale\")].status}/{.status.conditions[?(@.type==\"ScalingActive\")].status}|{.status.currentMetrics[?(@.resource.name==\"cpu\")].resource.current.averageUtilization}'); IFS='|' read -r sp cd cpu <<<\"$out\"; v1b1=$(kubectl get --raw /apis/metrics.k8s.io/v1beta1/namespaces/hpa-lab/pods 2>/dev/null || true); top=$(kubectl -n hpa-lab top pods 2>/dev/null || true); [[ $sp == 'apps/v1/Deployment/web/cpu/2/10/80' && $cd == 'True/True' && $cpu =~ ^[0-9]+$ && $v1b1 == *'\"web-'* && $v1b1 == *'\"usage\"'* && $top == *'web-'* ]] && exit 0; sleep 2; done; exit 1"
       ]
     },
     {
       "n": 6,
       "heading": "Task 2: Create a Live CPU HPA and Verify `v1beta1` PodMetrics",
-      "line": 527,
+      "line": 526,
       "lang": "bash",
-      "sha256": "a776e0b5069dec77f73049677418fa114b711e18318cdea67eb902235ba6b4da",
+      "sha256": "f1a20a72f13c27c91adca48e3d5cac37fccf7ecbe210674e6de62b0ea1cd7c61",
       "statements": 3,
       "run": "required",
       "expect_output": [
@@ -132,7 +139,7 @@
     {
       "n": 7,
       "heading": "Task 3: Replace With a Multi-Metric `autoscaling/v2` HPA and Per-HPA Tolerance",
-      "line": 551,
+      "line": 550,
       "lang": "bash",
       "sha256": "27bdd3045206a1e9c773a87dd8099ac3ff07c2c161dddf8ef92ac4607817c57e",
       "statements": 2,
@@ -152,7 +159,7 @@
     {
       "n": 8,
       "heading": "Task 3: Replace With a Multi-Metric `autoscaling/v2` HPA and Per-HPA Tolerance",
-      "line": 588,
+      "line": 587,
       "lang": "bash",
       "sha256": "9d2929cb7a5c0a8f6cde1179cb8086454bc75577dfd060a672e7f751b6b2b512",
       "statements": 3,
@@ -171,10 +178,10 @@
     {
       "n": 9,
       "heading": "Task 4: Load Test `web` and Observe Scale-Up and Stabilization",
-      "line": 612,
+      "line": 611,
       "lang": "bash",
-      "sha256": "e1d303ae8434856c1a70df01eb7a3ed7a5e4466fe77d95b3669eb1230ad5b052",
-      "statements": 7,
+      "sha256": "18f9300606533cb9bc388367f834eb1278573a01379165a57972bf6c49e62545",
+      "statements": 6,
       "run": "required",
       "preconditions": [
         "kubectl -n hpa-lab get hpa web-hpa >/dev/null 2>&1 && ! kubectl -n hpa-lab get hpa web-load >/dev/null 2>&1"
@@ -197,21 +204,24 @@
     {
       "n": 10,
       "heading": "Task 4: Load Test `web` and Observe Scale-Up and Stabilization",
-      "line": 627,
+      "line": 625,
       "lang": "bash",
-      "sha256": "aa1bcb6f26d2a91d8b42ed5f7e89c8b1441de475ae5e5c571bdb3cd8c55f95d6",
-      "statements": 2,
+      "sha256": "6196e16fcf9ca24346aca838cd5fcfd87c6437448ac2a7c0ebd9f2e42f160080",
+      "statements": 3,
       "run": "required",
       "expect_output": [
         "web-load",
         "SuccessfulRescale",
         "above target"
+      ],
+      "verify": [
+        "awk '$1==\"web\"{split($2,a,\"/\"); ok=(a[1]+0 > 1)} END{exit !ok}' \"$__lp_out/b10s2.stdout\""
       ]
     },
     {
       "n": 11,
       "heading": "Task 4: Load Test `web` and Observe Scale-Up and Stabilization",
-      "line": 639,
+      "line": 638,
       "lang": "bash",
       "sha256": "f921bb955ca893d423cac8e2b227ebb4b62ab212f4eeb89939c6d7ab50eaa850",
       "statements": 1,
@@ -224,13 +234,13 @@
       ],
       "verify": [
         "[[ -z $(kubectl -n hpa-lab get pod load-generator load-generator-2 --ignore-not-found -o name) ]]",
-        "for _ in $(seq 1 40); do out=$(kubectl -n hpa-lab get hpa web-load -o jsonpath='{.status.conditions[?(@.type==\"AbleToScale\")].status}/{.status.conditions[?(@.type==\"AbleToScale\")].reason}/{.status.conditions[?(@.type==\"ScalingActive\")].status}|{.status.currentMetrics[?(@.resource.name==\"cpu\")].resource.current.averageUtilization}|{.status.desiredReplicas}'); IFS='|' read -r cd cpu d <<<\"$out\"; r=$(kubectl -n hpa-lab get deploy web -o jsonpath='{.status.readyReplicas}'); [[ $cd == 'True/ScaleDownStabilized/True' && $cpu =~ ^[0-9]+$ && $cpu -lt 50 && $d =~ ^[0-9]+$ && $r =~ ^[0-9]+$ && $d -gt 1 && $r -gt 1 ]] && exit 0; sleep 5; done; exit 1"
+        "for _ in $(seq 1 40); do out=$(kubectl -n hpa-lab get hpa web-load -o jsonpath='{.status.conditions[?(@.type==\"AbleToScale\")].status}/{.status.conditions[?(@.type==\"AbleToScale\")].reason}/{.status.conditions[?(@.type==\"ScalingActive\")].status}|{.status.currentMetrics[?(@.resource.name==\"cpu\")].resource.current.averageUtilization}|{.status.currentReplicas}|{.status.desiredReplicas}'); IFS='|' read -r cd cpu c d <<<\"$out\"; r=$(kubectl -n hpa-lab get deploy web -o jsonpath='{.status.readyReplicas}'); [[ $cd == 'True/ScaleDownStabilized/True' && $cpu =~ ^[0-9]+$ && $cpu -lt 50 && $c =~ ^[0-9]+$ && $d =~ ^[0-9]+$ && $r =~ ^[0-9]+$ && $c -gt 1 && $d -gt 1 && $r -gt 1 ]] && exit 0; sleep 5; done; exit 1"
       ]
     },
     {
       "n": 12,
       "heading": "Task 4: Load Test `web` and Observe Scale-Up and Stabilization",
-      "line": 647,
+      "line": 646,
       "lang": "bash",
       "sha256": "b4445e68525b067fae0b98592d10a707bc47de2288237f6416de810083f7cd05",
       "statements": 2,
@@ -244,7 +254,7 @@
     {
       "n": 13,
       "heading": "Task 4: Load Test `web` and Observe Scale-Up and Stabilization",
-      "line": 656,
+      "line": 655,
       "lang": "bash",
       "sha256": "cdf63936c648c21a83fdf72276db27c548be21b944b77ae4db9804a2155ac42f",
       "statements": 1,
@@ -259,7 +269,7 @@
     {
       "n": 14,
       "heading": "Task 5: Resize a Running Pod In Place Without Restart",
-      "line": 674,
+      "line": 673,
       "lang": "bash",
       "sha256": "a04e6503d1ee7c02c9d7bad3f7fda1aa78b0c4f6fea3c0174cd26c47e253723b",
       "statements": 3,
@@ -280,7 +290,7 @@
     {
       "n": 15,
       "heading": "Task 5: Resize a Running Pod In Place Without Restart",
-      "line": 702,
+      "line": 701,
       "lang": "bash",
       "sha256": "068db09943d8859d455353531926d3d40972720ab8724f080f8b990270f9db40",
       "statements": 2,
@@ -299,7 +309,7 @@
     {
       "n": 16,
       "heading": "Task 5: Resize a Running Pod In Place Without Restart",
-      "line": 712,
+      "line": 711,
       "lang": "bash",
       "sha256": "283d0b645001e6db5d04adac4b1cf3dfc88a3ee27107adbad0492c6acd4c567b",
       "statements": 2,
@@ -317,7 +327,7 @@
     {
       "n": 17,
       "heading": "Task 6: Challenge \u2014 Design, Scale, and Roll Back `challenge-web`",
-      "line": 733,
+      "line": 732,
       "lang": "bash",
       "sha256": "ec19e8859094e635f6670016a0bae215fc22c4b2ce352cce62ad8c1c2b7d1eac",
       "statements": 8,
@@ -342,15 +352,18 @@
     {
       "n": 18,
       "heading": "Task 6: Challenge \u2014 Design, Scale, and Roll Back `challenge-web`",
-      "line": 749,
+      "line": 748,
       "lang": "bash",
-      "sha256": "c175011a5af65215a8e546549682ebad4fba2b24e1f42f32863cc0acdafa1123",
-      "statements": 2,
+      "sha256": "b5533368bb0f4fa85b556249ed091727458a8c555feef17067105e76ea1bd92e",
+      "statements": 3,
       "run": "required",
       "expect_output": [
         "challenge-web",
         "SuccessfulRescale",
         "above target"
+      ],
+      "verify": [
+        "awk '$1==\"challenge-web\"{split($2,a,\"/\"); ok=(a[1]+0 > 2)} END{exit !ok}' \"$__lp_out/b18s2.stdout\""
       ]
     },
     {
@@ -358,7 +371,7 @@
       "heading": "Task 6: Challenge \u2014 Design, Scale, and Roll Back `challenge-web`",
       "line": 759,
       "lang": "bash",
-      "sha256": "37da00eb0664c541b9d9a1db45307337c3160d3e7e149f7cf5a79744715a5ab0",
+      "sha256": "fb9bccbec8b73e45c9941eb40ed8021499f13236c8af3f426f64ef0724ecb674",
       "statements": 3,
       "run": "required",
       "preconditions": [
