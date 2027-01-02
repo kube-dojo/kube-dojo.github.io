@@ -45,25 +45,25 @@ This module builds that habit for the [CNCF CKA](https://www.cncf.io/training/ce
 
 In the [Kubernetes networking model](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/), every Pod receives its own IP address and can reach every other Pod without application-level port mapping or NAT (except `hostNetwork: true` Pods, which share their node's network namespace). That flat model keeps workloads portable across nodes, but very different breaks can look identical to a client. A timeout from `wget` can mean a NetworkPolicy dropped packets, a CNI route broke, a `Local` traffic policy dropped traffic on a node without a local backend, or an external firewall blocked the return path.
 
-Lower layers are prerequisites for higher ones, so troubleshoot bottom-up and prove one boundary before editing anything.
+Test each boundary separately — Pod IP, ClusterIP, DNS, policy, and external entry — rather than guessing. A numeric ClusterIP works without DNS, while ordinary cluster DNS itself depends on the `kube-dns` Service path.
 
 ```mermaid
 flowchart TD
-    L4["<b>Layer 4: External Access</b><br>Ingress / LoadBalancer / NodePort"]
-    L3["<b>Layer 3: Service Network</b><br>ClusterIP Services (virtual IPs via kube-proxy)"]
-    L2["<b>Layer 2: DNS</b><br>CoreDNS (service.namespace.svc.cluster.local)"]
-    L1["<b>Layer 1: Pod Network</b><br>CNI Plugin (pod-to-pod, cross-node)"]
+    L4["<b>External Access</b><br>Ingress / LoadBalancer / NodePort"]
+    L3["<b>Service Network</b><br>ClusterIP Services (virtual IPs via kube-proxy)"]
+    L2["<b>Cluster DNS</b><br>CoreDNS (reached via kube-dns Service)"]
+    L1["<b>Pod Network</b><br>CNI Plugin (pod-to-pod, cross-node)"]
 
     L4 --> L3
-    L3 --> L2
-    L2 --> L1
+    L2 --> L3
+    L3 --> L1
 
     style L4 fill:#f9f9f9,stroke:#333,stroke-width:1px,color:#111
     style L3 fill:#f9f9f9,stroke:#333,stroke-width:1px,color:#111
     style L2 fill:#f9f9f9,stroke:#333,stroke-width:1px,color:#111
     style L1 fill:#f9f9f9,stroke:#333,stroke-width:1px,color:#111
 
-    Note["Troubleshoot bottom-up: Pod -> DNS -> Service -> External"]
+    Note["Test boundaries separately: Pod IP, ClusterIP, DNS, Policy, External"]
 ```
 
 Start every investigation with one concrete fault statement naming the source Pod, destination name or IP, namespace, port, and exact error text. "Service is down" hides the clues; "Pod `frontend-abc` in namespace `shop` times out calling `http://orders.shop.svc.cluster.local:8080`, while DNS resolves the name" already eliminates half the stack. Keep the exact error text in front of you:
@@ -99,16 +99,16 @@ Remember that a separate debug Pod has its own labels and namespace, so NetworkP
 
 | Observation | Layer Proven | Next Useful Check |
 |-------------|--------------|-------------------|
-| Pod cannot resolve any cluster Service name | None above DNS | `/etc/resolv.conf`, CoreDNS Pods, `kube-dns` EndpointSlices, DNS egress policy |
+| Pod cannot resolve any cluster Service name | None yet | `/etc/resolv.conf`, CoreDNS Pods, `kube-dns` EndpointSlices, DNS egress policy |
 | DNS resolves, Service has no usable endpoints | DNS | Service selector, Pod labels, readiness probes, EndpointSlice YAML |
-| Direct Pod IP answers, Service ClusterIP fails | Pod network and listener | Service `port`/`targetPort`, EndpointSlices, traffic policy, `kube-proxy` |
+| Direct Pod IP answers, Service ClusterIP fails | Path to that Pod and its listener | Other listed backends (if intermittent), Service `port`/`targetPort`, EndpointSlices, traffic policy, `kube-proxy` |
 | Same-node Pods connect, cross-node Pods fail | Local node networking | CNI DaemonSet Pods on each node, routes, encapsulation, MTU, inter-node firewalls |
 | One client or namespace fails while another works | Destination workload may be healthy | NetworkPolicy ingress rules on destination and egress rules on source |
 | In-cluster client works, external client fails | Internal Service path | Ingress, LoadBalancer, NodePort, `externalTrafficPolicy`, cloud firewall |
 
 ## Pod-to-Pod and CNI Troubleshooting
 
-Direct Pod-to-Pod tests separate the application listener and Pod network from DNS and Service translation. List Pods with their IPs and hosting nodes (`-o wide`), then test directly to a target Pod IP on its container port. Prefer a TCP probe (`wget`, `curl`, or `nc`) over `ping`: clusters often drop ICMP, minimal images may omit `ping`, and ClusterIP virtual addresses never answer ICMP echo requests.
+Direct Pod-to-Pod tests separate the application listener and Pod network from DNS and Service translation. List Pods with their IPs and hosting nodes (`-o wide`), then test directly to a target Pod IP on its container port. Prefer a TCP probe (`wget`, `curl`, or `nc`) over `ping`: clusters often drop ICMP, minimal images may omit `ping`, and ClusterIP virtual addresses are not expected to answer ICMP echo requests.
 
 ```bash
 kubectl get pods -n NAMESPACE -o wide
@@ -162,14 +162,12 @@ When higher-level checks narrow the question to "do packets actually leave the c
 
 ```bash
 kubectl debug -n NAMESPACE TARGET_POD --attach --image=nicolaka/netshoot:v0.17 --profile=netadmin -- \
-  timeout 20 tcpdump -lnni eth0 -c 6 port 80
+  timeout 30 tcpdump -lnni eth0 -c 6 port 80
 ```
-
-Two other `kubectl debug` flags are easy to mix up: `--target=CONTAINER` shares a specific container's process namespace (unnecessary for packet capture, because ephemeral containers already share the Pod's network namespace), and `--share-processes` applies only when copying a Pod with `--copy-to`.
 
 ## DNS and CoreDNS Troubleshooting
 
-With the default `dnsPolicy: ClusterFirst`, the kubelet writes each Pod's `/etc/resolv.conf` so its `nameserver` points to the cluster DNS Service (`kube-dns`, backed by CoreDNS Pods in `kube-system` on `kubeadm` and `kind` clusters), its `search` list contains `<namespace>.svc.cluster.local svc.cluster.local cluster.local`, and `options ndots:5` instructs standard C library resolvers to try those search suffixes before querying an absolute name whenever the name has fewer than five dots ([DNS for Services and Pods](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/dns-pod-service/#pod-s-dns-policy)). Two exceptions change that `nameserver`: a `hostNetwork: true` Pod with `ClusterFirst` falls back to node DNS unless set to `ClusterFirstWithHostNet`, and clusters running [NodeLocal DNSCache](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/) point Pods at the node-local cache IP instead of `kube-dns`.
+With the default `dnsPolicy: ClusterFirst`, the kubelet writes each Pod's `/etc/resolv.conf` so its `nameserver` points to the cluster DNS Service (`kube-dns`, backed by CoreDNS Pods in `kube-system` on `kubeadm` and `kind` clusters), its `search` list contains `<namespace>.svc.cluster.local svc.cluster.local cluster.local`, and `options ndots:5` instructs standard C library resolvers to try those search suffixes before querying an absolute name whenever the name has fewer than five dots ([DNS for Services and Pods](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/dns-pod-service/#pod-s-dns-policy)); use a trailing dot or `dnsConfig` if external lookups suffer from extra search attempts. Two common variations affect that `nameserver`: a `hostNetwork: true` Pod with `ClusterFirst` falls back to node DNS unless set to `ClusterFirstWithHostNet`, and clusters running [NodeLocal DNSCache](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/) can keep the `kube-dns` ClusterIP in `iptables` mode (listening on both addresses) while requiring a dedicated node-local cache IP in `ipvs` mode.
 
 ```mermaid
 flowchart TD
@@ -218,14 +216,6 @@ kubectl -n kube-system get endpointslice -l kubernetes.io/service-name=kube-dns 
 
 A classic CoreDNS failure is `CrashLoopBackOff` with `Loop ... detected` in the logs ([CoreDNS `loop` plugin](https://coredns.io/plugins/loop/)). At startup, `loop` sends a probe query; if it loops back more than twice, CoreDNS exits. On Linux hosts running `systemd-resolved`, `/etc/resolv.conf` often lists the local stub `127.0.0.53`; when a non-`hostNetwork` CoreDNS Pod inherits that address, `forward . /etc/resolv.conf` forwards queries back to its own loopback ([Debugging DNS Resolution — Known issues](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/#known-issues)). Fix the cause by pointing kubelet's `resolvConf` / `--resolv-conf` at the non-stub file (`/run/systemd/resolve/resolv.conf` for `systemd-resolved`) or configuring explicit upstream servers in the `coredns` ConfigMap ([Customizing DNS Service](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/)). Deleting the `loop` plugin hides the symptom without stopping the loop.
 
-| DNS Issue | Symptom | Diagnosis | Fix |
-|-----------|---------|-----------|-----|
-| CoreDNS not running | Cluster DNS queries time out | Check CoreDNS Pods and Deployment replicas | Repair Deployment or scheduling failure |
-| Wrong `nameserver` | DNS times out or hits wrong resolver | Inspect `/etc/resolv.conf` in the Pod | Fix kubelet `clusterDNS` or Pod `dnsPolicy`/`dnsConfig` |
-| Forwarding loop | CoreDNS Pods in `CrashLoopBackOff` | `Loop ... detected` in CoreDNS logs | Point kubelet `resolvConf` or Corefile `forward` at a real upstream |
-| Egress policy blocks DNS | Selected Pods time out on DNS while unselected Pods resolve | Inspect egress NetworkPolicies selecting the client | Allow egress UDP and TCP port `53` to CoreDNS Pods |
-| High `ndots` latency | Slow external lookups | Check `ndots` and query volume | Tune `dnsConfig` or use trailing dots |
-
 ## Services, EndpointSlices, and `kube-proxy`
 
 A ClusterIP is a virtual IP that `kube-proxy` (or a CNI replacement) translates to a usable backend Pod IP ([Service](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/)). For a normal selector-based Service, four links must line up: `.spec.selector` matches the backend Pod labels, the EndpointSlice lists usable endpoints, `port` maps to the `targetPort` where the container listens, and `kube-proxy` programs those rules on the node. (A selectorless Service omits `.spec.selector` intentionally and routes to manually or controller-managed EndpointSlices; [Services without selectors](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#services-without-selectors).)
@@ -252,7 +242,7 @@ flowchart TD
     Note["Each step can fail - verify one boundary at a time"]
 ```
 
-Compare three tests from the same failing Pod: DNS lookup, ClusterIP on the Service `port`, and direct Pod IP on the backend `targetPort` (keeping address family and HTTP `Host` header in mind). If the ClusterIP works while DNS fails, debug DNS. If a direct Pod IP works while the ClusterIP fails, the application and Pod network are healthy — check EndpointSlices, ports, traffic policy, and `kube-proxy`.
+Compare three tests from the same failing Pod: DNS lookup, ClusterIP on the Service `port`, and direct Pod IP on the backend `targetPort` (keeping address family and HTTP `Host` header in mind). If the ClusterIP works while DNS fails, debug DNS. If a direct Pod IP works while the ClusterIP fails, that Pod's listener and route work — compare the other listed backends if failures are intermittent, and check EndpointSlices, ports, traffic policy, and `kube-proxy`.
 
 ```bash
 kubectl exec -n NAMESPACE POD -- wget -qO- --timeout=2 http://SERVICE_IP:PORT
@@ -261,7 +251,7 @@ kubectl exec -n NAMESPACE POD -- wget -qO- --timeout=2 http://SERVICE:PORT
 
 ### Reading EndpointSlices Accurately
 
-Inspect **EndpointSlices** (`discovery.k8s.io/v1`), not the legacy `v1 Endpoints` API, which has been deprecated since Kubernetes 1.33 because it lacks dual-stack support, newer fields like `trafficDistribution`, and truncates Services above 1,000 endpoints ([Service — Endpoints (deprecated)](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#endpoints), [`core/v1/lifecycle.go` v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/api/core/v1/lifecycle.go#L41-L48)). <!-- exam-version-literal: historical 1.33 --> <!-- exam-version-literal: example 1.37 -->
+Inspect **EndpointSlices** (`discovery.k8s.io/v1`), not the legacy `v1 Endpoints` API, which has been deprecated since Kubernetes 1.33 because it lacks dual-stack support and the topology hints needed for Service `trafficDistribution`, and truncates Services above 1,000 endpoints ([Service — Endpoints (deprecated)](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#endpoints), [`core/v1/lifecycle.go` v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/api/core/v1/lifecycle.go#L41-L48)). <!-- exam-version-literal: historical 1.33 --> <!-- exam-version-literal: example 1.37 -->
 
 Different `kubectl` commands hide different EndpointSlice fields, so choose the right view:
 - `kubectl get endpointslice -l kubernetes.io/service-name=SERVICE` prints up to three addresses and no conditions (`<unset>` when empty; [`printers.go` v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/printers/internalversion/printers.go#L891-L918)). Seeing IPs there does not prove any endpoint is ready. <!-- exam-version-literal: example 1.37 -->
@@ -278,8 +268,8 @@ Those three conditions explain how traffic behaves during rollouts ([`endpointsl
 
 When a Service has no backend to forward to, what the client sees in `iptables` mode tells you whether endpoints exist elsewhere in the cluster ([`pkg/proxy/iptables/proxier.go` v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/iptables/proxier.go#L886-L916)): <!-- exam-version-literal: example 1.37 -->
 - **Zero usable endpoints cluster-wide:** `kube-proxy` installs a filter-table `REJECT` rule commented `"<namespace>/<service> has no endpoints"`. TCP clients get `Connection refused`, regardless of `Cluster` or `Local` traffic policy.
-- **`internalTrafficPolicy: Local` (or `externalTrafficPolicy: Local`) with usable endpoints on other nodes, but none on this node:** `kube-proxy` installs a `DROP` rule commented `"<namespace>/<service> has no local endpoints"`, so clients on that node time out while nodes with a local backend succeed ([Service Internal Traffic Policy](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service-traffic-policy/)).
-- For `LoadBalancer` Services with `externalTrafficPolicy: Local`, Kubernetes allocates a `healthCheckNodePort` ([Create an External Load Balancer](https://v1-37.docs.kubernetes.io/docs/tasks/access-application-cluster/create-external-load-balancer/), [Service v1 API](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/service-resources/service-v1/)): `kube-proxy` returns `200` when a local `ready: true` endpoint exists ([Virtual IPs — External traffic policy](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/#external-traffic-policy)) and `503` otherwise, including when local endpoints are only terminating ([`service_health.go` v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/healthcheck/service_health.go)). For `Cluster` Services, load balancer health checks target `${NODE_IP}:10256/healthz`. <!-- exam-version-literal: example 1.37 -->
+- **`internalTrafficPolicy: Local` with usable endpoints only on other nodes:** `kube-proxy` installs a `DROP` rule commented `"<namespace>/<service> has no local endpoints"`, so in-cluster clients calling the ClusterIP from that node time out while nodes with a local backend succeed ([Service Internal Traffic Policy](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service-traffic-policy/)).
+- **`externalTrafficPolicy: Local` with usable endpoints only on other nodes:** `kube-proxy` drops **external** traffic arriving at a node without a local backend, whereas in-cluster traffic to a `LoadBalancer` IP or `ExternalIP` still follows `Cluster` routing unless `internalTrafficPolicy` is also `Local` ([Service v1 API](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/service-resources/service-v1/)). For `LoadBalancer` Services with `externalTrafficPolicy: Local`, Kubernetes allocates a `healthCheckNodePort` ([Create an External Load Balancer](https://v1-37.docs.kubernetes.io/docs/tasks/access-application-cluster/create-external-load-balancer/)): `kube-proxy` returns `200` only when `kube-proxy` itself is healthy and at least one local `ready: true` endpoint exists ([Virtual IPs — External traffic policy](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/#external-traffic-policy)), and `503` otherwise — including when local endpoints are only terminating ([`service_health.go` v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/healthcheck/service_health.go)). For `Cluster` Services, load balancer health checks target `${NODE_IP}:10256/healthz`. <!-- exam-version-literal: example 1.37 -->
 
 ### Fixing Selector and `targetPort` Bugs Safely
 
@@ -313,7 +303,7 @@ kubectl patch svc -n NAMESPACE SERVICE --dry-run=client -o yaml \
 In Kubernetes {{exam-version cka}}, `kube-proxy` on Linux supports `iptables`, `nftables`, and `ipvs` (Windows uses `kernelspace`; [Virtual IPs — Proxy modes](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/#proxy-modes)):
 - `iptables` remains the default when no mode is configured, and logs a warning in Kubernetes 1.37 when unset because a future release plans to make `nftables` the default ([Kubernetes v1.37 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.37.md)). Both `kubeadm` 1.37 and `kind` v0.33.0 configure `mode: iptables` explicitly ([kind kube-proxy mode](https://kind.sigs.k8s.io/docs/user/configuration/#kube-proxy-mode)). <!-- exam-version-literal: example 1.37 -->
 - `nftables` has been GA since Kubernetes 1.33 (Linux kernels 5.13+) and is inspected with `nft list ruleset` instead of `iptables-save`. <!-- exam-version-literal: historical 1.33 -->
-- `ipvs` has been deprecated since Kubernetes 1.35, with upstream plans to disable it by default in 1.40 (`KubeProxyIPVS`) and remove it in 1.43 ([Virtual IPs — IPVS proxy mode](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/#proxy-mode-ipvs)). <!-- exam-version-literal: historical 1.35 1.40 1.43 -->
+- `ipvs` has been deprecated since Kubernetes 1.35; see the [IPVS proxy mode](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/#proxy-mode-ipvs) docs for the upstream migration schedule. <!-- exam-version-literal: historical 1.35 -->
 
 Some CNI plugins replace `kube-proxy` entirely, so `kube-proxy` Pods will not exist on those clusters. When `kube-proxy` is present, suspect it only when many Services fail from a node or node rules disagree with healthy EndpointSlices:
 
@@ -322,15 +312,6 @@ kubectl -n kube-system get pods -l k8s-app=kube-proxy -o wide
 kubectl -n kube-system logs -l k8s-app=kube-proxy --tail=50
 kubectl -n kube-system get configmap kube-proxy -o jsonpath='{.data.config\.conf}' | grep -E '^mode:'
 ```
-
-| Service Issue | Symptom | Diagnosis | Fix |
-|---------------|---------|-----------|-----|
-| Zero usable endpoints anywhere | `Connection refused` (`iptables` mode) | EndpointSlice `<unset>` or `ready: false` and not serving-terminating | Fix selector, Pod labels, replicas, or readiness probe |
-| Wrong selector | Empty EndpointSlice (`<unset>`) | Compare `.spec.selector` and Pod labels | Replace selector (`--type=json` or null old keys) |
-| Wrong `targetPort` | `Connection refused` | Compare Service `targetPort` with `ss -tlnp` in Pod | Align `targetPort` with container listener |
-| Pods unready (`ready: false`, `serving: false`) | IPs listed in `get`, yet traffic fails | Read EndpointSlice `-o yaml` and Pod readiness probes | Repair application health or probe |
-| `internalTrafficPolicy: Local` with remote-only Pods | Timeout on nodes without local Pods (`DROP`) | Check `.spec.internalTrafficPolicy` and Pod nodes (`-o wide`) | Schedule local backends or switch to `Cluster` |
-| `kube-proxy` unhealthy | Many Services fail on a node or cluster-wide | Check `kube-proxy` Pods and logs | Repair or restart `kube-proxy` |
 
 ## NetworkPolicy Troubleshooting
 
@@ -361,7 +342,7 @@ kubectl describe networkpolicy POLICY_NAME -n NAMESPACE
 
 ### Egress Isolation and DNS Rules
 
-> **Warning:** Adding any policy with `policyTypes: [Egress]` isolates every Pod matching `podSelector` and drops all outbound traffic — including DNS, databases, and APIs — unless explicitly allowed. Scope `podSelector` to the intended workload rather than using `{}` on a live namespace.
+> **Warning:** Adding any policy with `policyTypes: [Egress]` isolates every Pod matching `podSelector` and can block outbound TCP, UDP, and SCTP connections — including DNS, databases, and APIs — unless an applicable policy permits them (traffic to the resident node and localhost remains allowed). Scope `podSelector` to the intended workload rather than using `{}` on a live namespace.
 
 When isolating egress, check which resolver the Pod uses (CoreDNS Pods vs NodeLocal DNSCache) and allow UDP and TCP port `53`. Target `kube-system` using the control plane's immutable `kubernetes.io/metadata.name` label ([Targeting a Namespace by its name](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/network-policies/#targeting-a-namespace-by-its-name)) and CoreDNS via `k8s-app: kube-dns`. Pay close attention to YAML list dashes ([Behavior of to and from selectors](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/network-policies/#behavior-of-to-and-from-selectors)): putting `namespaceSelector` and `podSelector` in the **same** `-` item means **AND** (`kube-dns` Pods inside `kube-system`), whereas a second `-` before `podSelector` means **OR** (every Pod in `kube-system`, plus any `kube-dns` Pod in the local namespace).
 
@@ -391,17 +372,9 @@ spec:
       port: 53
 ```
 
-| NetworkPolicy Issue | Symptom | Fix |
-|---------------------|---------|-----|
-| Egress blocks DNS | DNS times out from selected Pods while unselected Pods resolve | Add an egress allow to CoreDNS on UDP and TCP port `53` |
-| Ingress too restrictive | Clients time out while kubelet probes still pass | Add an ingress rule matching the client's labels and namespace |
-| Missing `namespaceSelector` | Cross-namespace clients blocked | Add `namespaceSelector` in the same item as `podSelector` |
-| Split `to`/`from` items | Policy allows far wider traffic than intended (OR instead of AND) | Put `namespaceSelector` and `podSelector` under one `-` item |
-| Wrong `podSelector` | Policy misses target Pods or isolates the wrong Pods | Correct `.spec.podSelector` and verify matched Pods |
-
 ## External Access and Special Service Types
 
-External connectivity adds infrastructure outside Kubernetes. For **outbound** failures, prove DNS first, then raw IP reachability without DNS, then compare a Pod against its node to separate CNI egress/masquerade from node routing or cloud firewalls. For **inbound** failures, separate `NodePort`, `LoadBalancer`, and `Ingress` ([Service types](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#publishing-services-service-types), [Ingress](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/ingress/)). A `LoadBalancer` stuck in `<pending>` points to missing cloud-controller integration; an `Ingress` returning the default backend points to a mismatched `Host` header, path rule, TLS Secret, or `IngressClass`.
+External connectivity adds infrastructure outside Kubernetes. For **outbound** failures, prove DNS first, then raw IP reachability without DNS, then compare a Pod against its node to separate CNI egress/masquerade from node routing or cloud firewalls. For **inbound** failures, separate `NodePort`, `LoadBalancer`, and `Ingress` ([Service types](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#publishing-services-service-types), [Ingress](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/ingress/)). For a `LoadBalancer` stuck in `<pending>`, check Service events for provisioning errors (such as a missing cloud controller, quota limit, or invalid annotation). For an `Ingress` returning the default backend, check `IngressClass` / controller ownership and `Host`/path rules; investigate TLS Secrets separately for certificate errors.
 
 ```bash
 # Outbound check from a Pod:
@@ -414,13 +387,6 @@ kubectl get svc -n NAMESPACE SERVICE -o jsonpath='{range .status.loadBalancer.in
 curl -sS --connect-timeout 3 -H "Host: HOSTNAME" http://INGRESS_IP
 ```
 
-| External Issue | Check | Fix |
-|----------------|-------|-----|
-| Outbound NAT or CNI egress broken | Compare Pod IP probe vs node `curl` | Check CNI masquerade rules and node routing |
-| Cloud firewall blocking | Security groups, firewall rules, packet counters | Open only required ports and sources |
-| `LoadBalancer` `<pending>` | Service events and cloud-controller-manager logs | Fix cloud provider integration or use a supported Service type |
-| Only some nodes answer externally | `externalTrafficPolicy: Local`, Pod placement, `healthCheckNodePort` | Expected on nodes without local endpoints; check load balancer probes |
-
 Keep four special Service cases in mind when normal ClusterIP assumptions do not match:
 - **Headless Services (`clusterIP: None`):** DNS returns Pod IPs directly and `kube-proxy` ClusterIP translation is not in the path ([Headless Services](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#headless-services)).
 - **`ExternalName` Services:** DNS returns a `CNAME` to an external hostname and Kubernetes creates no EndpointSlices ([ExternalName](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#externalname)).
@@ -432,8 +398,8 @@ Keep four special Service cases in mind when normal ClusterIP assumptions do not
 Suppose a `frontend` Pod in namespace `shop` times out calling `http://orders.shop.svc.cluster.local:8080`. Walk one boundary at a time:
 
 1. **Test DNS from `frontend`:** Inspect `/etc/resolv.conf` and run `nslookup orders.shop.svc.cluster.local`. If it returns the `orders` ClusterIP, DNS works for that FQDN — move on instead of tuning CoreDNS. (Under default CoreDNS settings, an ordinary ClusterIP Service resolves even with zero endpoints, unless CoreDNS configures `ignore empty_service`; [CoreDNS `kubernetes` plugin](https://coredns.io/plugins/kubernetes/).)
-2. **Inspect the Service and EndpointSlice YAML:** Run `kubectl get svc orders -n shop` and `kubectl get endpointslice -n shop -l kubernetes.io/service-name=orders -o yaml`. Check selector, `port`/`targetPort`, and `ready`/`serving`/`terminating` conditions. Because an empty Service normally returns `Connection refused` in `iptables` mode, a timeout already hints that endpoints exist and packets are being dropped.
-3. **Test a backend Pod IP directly from `frontend`:** Dial `http://POD_IP:TARGET_PORT` (using the backend port from the EndpointSlice). If the Pod IP answers while the ClusterIP fails, the application listener and Pod route work — inspect `port`/`targetPort`, `internalTrafficPolicy: Local`, and `kube-proxy`. If the Pod IP also times out, check NetworkPolicy and CNI routing.
+2. **Inspect the Service and EndpointSlice YAML:** Run `kubectl get svc orders -n shop -o yaml` and `kubectl get endpointslice -n shop -l kubernetes.io/service-name=orders -o yaml`. Check selector, `port`/`targetPort`, and `ready`/`serving`/`terminating` conditions. Because an empty Service normally returns `Connection refused` in `iptables` mode, a timeout already hints that endpoints exist and packets are being dropped.
+3. **Test a backend Pod IP directly from `frontend`:** Dial `http://POD_IP:TARGET_PORT` (using the backend port from the EndpointSlice). If that Pod IP answers while the ClusterIP fails, that backend's listener and route work — test the other listed backends if failures are intermittent, and inspect `port`/`targetPort`, `internalTrafficPolicy: Local`, and `kube-proxy`. If the Pod IP also times out, check NetworkPolicy and CNI routing.
 4. **Check NetworkPolicy on both ends:** Compare against another Pod in `shop` or another namespace, and inspect ingress policies on `orders` alongside egress policies on `frontend`.
 5. **Check node placement, CNI, MTU, and `kube-proxy`:** Run `kubectl get pods -n shop -o wide`. Same-node success with cross-node failure narrows the fault to CNI routes, overlay encapsulation, MTU, inter-node firewalls, or `internalTrafficPolicy: Local`.
 6. **Capture only if needed, then apply one minimal fix:** If the fault is still ambiguous, run a targeted packet capture to answer one yes/no question ("do port `8080` SYNs reach `orders`?"), apply the smallest fix, and retest from `frontend` to the exact same FQDN and port. Remember that control-plane specs can look right while node data-plane rules are stale, so confirm live traffic after every change.
@@ -456,14 +422,6 @@ flowchart TD
     J -- "Yes" --> K["Check Ingress, LoadBalancer, NodePort, externalTrafficPolicy, firewall"]
     J -- "No" --> L["Check application protocol, retries, TLS, and upstream dependencies"]
 ```
-
-| Symptom | First Check | Likely Branch | Avoid Doing First |
-|---------|-------------|---------------|-------------------|
-| DNS name times out | `kubectl exec -n NS POD -- nslookup SVC.NS.svc.cluster.local` | DNS or DNS egress policy | Editing Service ports |
-| DNS resolves, `Connection refused` | `kubectl get endpointslice -n NS -l kubernetes.io/service-name=SVC -o yaml` | Selector, readiness, `targetPort`, listener | Restarting CoreDNS |
-| Direct Pod IP works, ClusterIP fails | `kubectl describe svc -n NS SVC` | Ports, EndpointSlices, traffic policy, `kube-proxy` | Rebuilding the app image |
-| One client works, another times out | `kubectl get networkpolicy -A` | NetworkPolicy ingress or egress selectors | Deleting all policies |
-| Internal works, external fails | `kubectl get ingress,svc -n NS` | Ingress, LoadBalancer, NodePort, firewall | Relabeling Pods |
 
 ## Quiz
 
@@ -630,13 +588,15 @@ kubectl patch svc web --type=json -p '[
 
 **Check Task 2:**
 
+Wait a few seconds for the EndpointSlice and `kube-proxy` rules to update, then run the check (repeat once if `wget` still fails right after patching):
+
 ```bash
 kubectl get svc web -o jsonpath='selector={.spec.selector} targetPort={.spec.ports[0].targetPort}{"\n"}'
-kubectl get endpointslice -l kubernetes.io/service-name=web -o jsonpath='{range .items[*].endpoints[*]}{.addresses[0]} ready={.conditions.ready} serving={.conditions.serving} terminating={.conditions.terminating}{"\n"}{end}'
+kubectl get endpointslice -l kubernetes.io/service-name=web -o yaml
 kubectl exec client -- wget -qO- --timeout=2 http://web | grep -o '<title>.*</title>'
 ```
 
-This prints `selector={"app":"web"} targetPort=80`, two distinct Pod IPs with `ready=true serving=true terminating=false`, and `<title>Welcome to nginx!</title>`. A wrong repair leaves a stale `app.kubernetes.io/name` key in the selector, keeps `targetPort=8080`, shows zero endpoints, or fails `wget` with `Connection refused`.
+This prints `selector={"app":"web"} targetPort=80`, two distinct Pod addresses with `ready: true`, `serving: true`, and `terminating: false` in the EndpointSlice YAML, and `<title>Welcome to nginx!</title>`. A wrong repair leaves a stale `app.kubernetes.io/name` key in the selector, keeps `targetPort=8080`, leaves fewer than two ready endpoints, or fails `wget` with `Connection refused`.
 
 ### Task 3: Isolate Ingress and Allow Only `client`
 
@@ -657,7 +617,7 @@ spec:
 EOF
 ```
 
-Observe that both `client` and `probe` now time out while loopback inside `web` still answers:
+Wait a few seconds for the CNI to apply the policy, then observe that both `client` and `probe` time out while loopback inside `web` still answers:
 
 ```bash
 kubectl exec client -- wget -qO- --timeout=2 http://web
@@ -700,13 +660,15 @@ EOF
 
 **Check Task 3:**
 
+Wait a few seconds for the CNI to apply `web-allow-client`, then run the check (repeat once if `client` still times out):
+
 ```bash
-kubectl get networkpolicy web-deny-ingress web-allow-client -o jsonpath='{range .items[*]}{.metadata.name}: types={.spec.policyTypes} ingress={.spec.ingress}{"\n"}{end}'
+kubectl describe networkpolicy web-deny-ingress web-allow-client
 kubectl exec client -- wget -qO- --timeout=2 http://web | grep -o '<title>.*</title>'
 kubectl exec probe -- wget -qO- --timeout=2 http://web
 ```
 
-This shows `web-deny-ingress` with empty `ingress=`, `web-allow-client` matching `run: client` on TCP `80`, `<title>Welcome to nginx!</title>` from `client`, and `wget: download timed out` from `probe`. A wrong policy edits `web-deny-ingress`, omits `ports`, adds a `namespaceSelector`, or lets `probe` reach `http://web`.
+This shows both policies selecting `PodSelector: app=web`, `web-deny-ingress` with `<none> (Selected pods are isolated for ingress connectivity)`, `web-allow-client` allowing `To Port: 80/TCP` from `PodSelector: run=client` (with no `NamespaceSelector`), `<title>Welcome to nginx!</title>` from `client`, and `wget: download timed out` from `probe`. A wrong policy selects `<none>` (all Pods) instead of `app=web`, edits `web-deny-ingress`, omits `To Port: 80/TCP`, adds a `NamespaceSelector`, or lets `probe` reach `http://web`.
 
 ### Task 4: Isolate Client Egress and Restore DNS + App Access
 
@@ -725,7 +687,7 @@ spec:
 EOF
 ```
 
-Observe that DNS fails first (`no servers could be reached`), so `wget` reports `bad address 'web'` even though CoreDNS and nginx are healthy:
+Wait a few seconds for the CNI to apply the policy, then observe that DNS fails first (`no servers could be reached`), so `wget` reports `bad address 'web'` even though CoreDNS and nginx are healthy:
 
 ```bash
 kubectl exec client -- nslookup web.network-lab.svc.cluster.local
@@ -779,13 +741,15 @@ EOF
 
 **Check Task 4:**
 
+Wait a few seconds for the CNI to apply `client-allow-dns-web`, then run the check (repeat once if `client` still fails):
+
 ```bash
-kubectl get networkpolicy client-deny-egress client-allow-dns-web -o jsonpath='{range .items[*]}{.metadata.name}: types={.spec.policyTypes} egress={.spec.egress}{"\n"}{end}'
+kubectl describe networkpolicy client-deny-egress client-allow-dns-web
 kubectl exec client -- wget -qO- --timeout=2 http://web | grep -o '<title>.*</title>'
 kubectl exec client -- wget -qO- --timeout=2 "http://$(kubectl get pod probe -o jsonpath='{.status.podIP}'):80"
 ```
 
-This shows `client-deny-egress` with empty `egress=`, `client-allow-dns-web` with one combined `kube-system` + `k8s-app: kube-dns` rule on UDP/TCP `53` and one `app: web` rule on TCP `80`, `<title>Welcome to nginx!</title>` for `http://web`, and `wget: download timed out` when `client` dials `probe`'s Pod IP on port `80`. A wrong policy splits `namespaceSelector` and `podSelector` into two `to` items, omits TCP `53`, edits `client-deny-egress`, or omits `to:` on port `80` (turning the `probe` timeout into `Connection refused`).
+This shows both policies selecting `PodSelector: run=client`, `client-deny-egress` with `<none> (Selected pods are isolated for egress connectivity)`, `client-allow-dns-web` with one `To:` block combining `NamespaceSelector: kubernetes.io/metadata.name=kube-system` and `PodSelector: k8s-app=kube-dns` on `53/UDP` and `53/TCP` plus one rule for `PodSelector: app=web` on `80/TCP`, `<title>Welcome to nginx!</title>` for `http://web`, and `wget: download timed out` when `client` dials `probe`'s Pod IP on port `80`. A wrong policy selects `<none>` (all Pods) instead of `run=client`, splits `NamespaceSelector` and `PodSelector` into two `To:` blocks, omits `53/TCP`, edits `client-deny-egress`, or omits `To:` on port `80` (turning the `probe` timeout into `Connection refused`).
 
 Remove the four policies before Task 5:
 
@@ -797,17 +761,19 @@ kubectl delete networkpolicy web-deny-ingress web-allow-client client-deny-egres
 
 Inspect the practice `kind` node container (`kubedojo-cka55-control-plane`), never your own host.
 
-**Goal:** Check `/etc/cni/net.d/`, `/opt/cni/bin/`, and kubelet's `clusterDNS` inside `kubedojo-cka55-control-plane`, compare `clusterDNS` with `kube-dns`'s ClusterIP and `kube-proxy`'s `mode`, and capture live port `80` traffic on `client` with an ephemeral `nicolaka/netshoot:v0.17` container (`--profile=netadmin`).
+**Goal:** Check `/etc/cni/net.d/`, `/opt/cni/bin/`, and kubelet's `clusterDNS` inside `kubedojo-cka55-control-plane`, compare `clusterDNS` with `kube-dns`'s ClusterIP and `kube-proxy`'s `mode`, and capture a live port `80` handshake on `client` with an ephemeral `nicolaka/netshoot:v0.17` container (`--profile=netadmin`) while sending a request from a second terminal.
 
 <details>
 <summary>Hint</summary>
 
-Read `clusterDNS` from `/var/lib/kubelet/config.yaml` with `docker exec kubedojo-cka55-control-plane`, check `kube-dns` and `kube-proxy` in `kube-system`, and run `kubectl debug client --attach --image=nicolaka/netshoot:v0.17 --profile=netadmin -- sh -c '...'` with a short background `curl` loop and `timeout 20 tcpdump -lnni eth0 -c 6 port 80 2>&1`.
+Read `clusterDNS` from `/var/lib/kubelet/config.yaml` with `docker exec kubedojo-cka55-control-plane`, check `kube-dns` and `kube-proxy` in `kube-system`, start a bounded `timeout 30 tcpdump -lnni eth0 -c 6 port 80` via `kubectl debug client --attach --image=nicolaka/netshoot:v0.17 --profile=netadmin`, and send `wget` to `http://web` from a second terminal after exporting `$KUBECONFIG`.
 
 </details>
 
 <details>
 <summary>Solution</summary>
+
+In your first terminal, inspect the node and start the bounded capture:
 
 ```bash
 docker exec kubedojo-cka55-control-plane ls /etc/cni/net.d/ /opt/cni/bin/
@@ -815,7 +781,14 @@ docker exec kubedojo-cka55-control-plane grep -A 1 clusterDNS /var/lib/kubelet/c
 kubectl -n kube-system get svc kube-dns -o jsonpath='kubeDnsIP={.spec.clusterIP}{"\n"}'
 kubectl -n kube-system get configmap kube-proxy -o jsonpath='{.data.config\.conf}' | grep -E '^mode:'
 kubectl debug client --attach --image=nicolaka/netshoot:v0.17 --profile=netadmin -- \
-  sh -c '(for i in 1 2 3 4 5; do sleep 1; curl -s -m 2 -o /dev/null http://web; done) & timeout 20 tcpdump -lnni eth0 -c 6 port 80 2>&1'
+  timeout 30 tcpdump -lnni eth0 -c 6 port 80
+```
+
+Once `tcpdump` prints `listening on eth0`, send one request from a second terminal:
+
+```bash
+export KUBECONFIG="$HOME/kubedojo-cka55.yaml"
+kubectl exec client -- wget -qO- --timeout=2 http://web | grep -o '<title>.*</title>'
 ```
 
 </details>
@@ -824,10 +797,11 @@ kubectl debug client --attach --image=nicolaka/netshoot:v0.17 --profile=netadmin
 
 ```bash
 kubectl -n kube-system get pods -l k8s-app=kube-dns -o wide
-kubectl get pod client -o jsonpath='ephemeral={.spec.ephemeralContainers[*].name} caps={.spec.ephemeralContainers[*].securityContext.capabilities.add[*]}{"\n"}'
+kubectl get svc web -o jsonpath='webClusterIP={.spec.clusterIP}{"\n"}'
+kubectl get pod client -o jsonpath='clientIP={.status.podIP}{"\n"}'
 ```
 
-The Solution shows `10-kindnet.conflist`, `clusterDNS` matching `kubeDnsIP=10.96.0.10`, `mode: iptables`, and captured TCP port `80` handshake/HTTP packets (`Flags [S]`, `Flags [S.]`); Check confirms `coredns` Pods are Running and `client` carries a `debugger-...` ephemeral container with `caps=NET_ADMIN NET_RAW`. A wrong result leaves `ephemeral=` empty, shows a `clusterDNS`/`kube-dns` mismatch, or captures zero port `80` packets.
+Compare your inspection and capture output against these values: `/etc/cni/net.d/` contains `10-kindnet.conflist`, kubelet `clusterDNS` matches `kubeDnsIP=10.96.0.10`, `kube-proxy` reports `mode: iptables`, `coredns` Pods are `Running`, the second terminal prints `<title>Welcome to nginx!</title>`, and `tcpdump` captures `Flags [S]` from `clientIP` to `webClusterIP.80` followed by `Flags [S.]` back. A wrong result shows a `clusterDNS`/`kube-dns` mismatch, non-Running CoreDNS Pods, or zero captured port `80` handshake packets between `clientIP` and `webClusterIP`.
 
 ### Challenge: Triage and Fix a Two-Layer Outage
 
@@ -863,17 +837,28 @@ Check DNS for `api.network-lab.svc.cluster.local`, then inspect the `api` Endpoi
 <details>
 <summary>Solution</summary>
 
+Wait a few seconds after applying `api-restrict`, confirm the timeout, inspect both layers, and fix `api-restrict` first:
+
 ```bash
+kubectl exec client -- wget -qO- --timeout=2 http://api:8080
 kubectl get endpointslice -l kubernetes.io/service-name=api -o yaml
 kubectl describe networkpolicy api-restrict
 kubectl patch networkpolicy api-restrict --type=json \
   -p '[{"op":"replace","path":"/spec/ingress/0/from/0/podSelector/matchLabels","value":{"run":"client"}}]'
+```
+
+Wait a few seconds for the policy change to take effect, confirm the error changes from a timeout to `Connection refused`, then fix `service/api`'s `targetPort`:
+
+```bash
+kubectl exec client -- wget -qO- --timeout=2 http://api:8080
 kubectl patch svc api --type=json -p '[{"op":"replace","path":"/spec/ports/0/targetPort","value":80}]'
 ```
 
 </details>
 
 **Check Challenge:**
+
+Wait a few seconds for the Service patch to take effect, then run the check (repeat once if `client` still fails):
 
 ```bash
 kubectl get svc api -o jsonpath='port={.spec.ports[0].port} targetPort={.spec.ports[0].targetPort}{"\n"}'
