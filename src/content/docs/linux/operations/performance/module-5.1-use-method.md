@@ -638,10 +638,9 @@ use_setup() {
   dir=$(mktemp -d /tmp/use-lab.XXXXXXXX) || return 1
   trap '[[ ${dir:-} == /tmp/use-lab.???????? && ! -L "$dir" ]] && rm -rf -- "$dir"; trap - INT TERM' INT TERM
   if ! (
-    set -euo pipefail
-    [[ $dir == /tmp/use-lab.???????? && -d "$dir" && ! -L "$dir" ]]
-    printf 'linux-5.1-use-method\n' > "$dir/.kubedojo-use51"
-    ip link show dev "$iface" >/dev/null
+    [[ $dir == /tmp/use-lab.???????? && -d "$dir" && ! -L "$dir" ]] &&
+    printf 'linux-5.1-use-method\n' > "$dir/.kubedojo-use51" &&
+    ip link show dev "$iface" >/dev/null &&
     printf 'ready\n' > "$dir/.ready"
   ); then
     trap - INT TERM

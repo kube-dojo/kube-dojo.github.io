@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/operations/performance/module-5.1-use-method.md",
-  "page_sha256": "88897660856a242504939e199dbd094f5fb7651af59deec74119ee1a0d445a22",
+  "page_sha256": "346b96a2e57559da6ea22e92a0bc465b61a141fe8f41b3fbb2ebf48dd622b094",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -23,7 +23,7 @@
       "heading": "Setup",
       "line": 604,
       "lang": "bash",
-      "sha256": "f13721c14ad25e6d5a24b0f60ca145ff805971e6e62ebe43286f5fbf9f955cb4",
+      "sha256": "592ead4a40c4a6734324817b6895d99371a7231ef36857f7fea1f012d89ba9fe",
       "statements": 3,
       "run": "required",
       "expect_output": [
@@ -36,9 +36,9 @@
         "out=$( unset USE_LAB; use_guard 2>&1 ); rc=$?; echo \"$out\"; [ \"$rc\" -ne 0 ] && grep -q 'STOP: run Setup' <<< \"$out\"",
         "out=$( USE_LAB=/tmp; use_guard 2>&1 ); rc=$?; echo \"$out\"; [ \"$rc\" -ne 0 ] && grep -q 'STOP: run Setup' <<< \"$out\"",
         "( partial=$(mktemp -d /tmp/use-lab.XXXXXXXX); trap 'rm -rf -- \"$partial\"' EXIT; printf 'linux-5.1-use-method\\n' > \"$partial/.kubedojo-use51\"; out=$( USE_LAB=\"$partial\" use_guard 2>&1 ); rc=$?; echo \"partial-setup exit $rc: $out\"; [ \"$rc\" -ne 0 ] && grep -q 'STOP: run Setup' <<< \"$out\" )",
-        "( set -euo pipefail; unset USE_LAB USE_IFACE; fakebin=$(mktemp -d); trap 'rm -rf -- \"$fakebin\"' EXIT; for c in top free vmstat ps uptime nproc mpstat sar ip ss nstat df lsblk findmnt dmesg sudo awk mktemp; do ln -s \"$(command -v \"$c\")\" \"$fakebin/$c\"; done; before=$(ls -1d /tmp/use-lab.* 2>/dev/null | sort || true); set +e; out=$(PATH=\"$fakebin\" use_setup 2>&1); rc=$?; set -e; echo \"missing-tools exit $rc: $out\"; [ \"$rc\" -ne 0 ]; grep -q 'STOP: missing required commands:' <<< \"$out\"; grep -q 'iostat' <<< \"$out\"; grep -q 'iftop' <<< \"$out\"; grep -q 'swapon' <<< \"$out\"; after=$(ls -1d /tmp/use-lab.* 2>/dev/null | sort || true); [ \"$before\" = \"$after\" ]; [ -z \"${USE_LAB:-}\" ]; use_setup; [[ $USE_LAB == /tmp/use-lab.???????? && -f \"$USE_LAB/.kubedojo-use51\" && -f \"$USE_LAB/.ready\" ]]; rm -rf -- \"$USE_LAB\" )",
-        "( set -euo pipefail; unset USE_LAB USE_IFACE; fakebin=$(mktemp -d); trap 'rm -rf -- \"$fakebin\"' EXIT; for c in top free vmstat ps uptime nproc swapon iostat mpstat sar iftop ip ss nstat df lsblk findmnt dmesg awk mktemp; do ln -s \"$(command -v \"$c\")\" \"$fakebin/$c\"; done; printf '#!/bin/sh\\nexit 1\\n' > \"$fakebin/sudo\"; chmod +x \"$fakebin/sudo\"; before=$(ls -1d /tmp/use-lab.* 2>/dev/null | sort || true); set +e; out=$(PATH=\"$fakebin\" use_setup 2>&1); rc=$?; set -e; echo \"no-sudo exit $rc: $out\"; [ \"$rc\" -ne 0 ]; grep -q 'STOP: sudo access is required' <<< \"$out\"; after=$(ls -1d /tmp/use-lab.* 2>/dev/null | sort || true); [ \"$before\" = \"$after\" ]; [ -z \"${USE_LAB:-}\" ]; use_setup; [[ $USE_LAB == /tmp/use-lab.???????? && -f \"$USE_LAB/.kubedojo-use51\" && -f \"$USE_LAB/.ready\" ]]; rm -rf -- \"$USE_LAB\" )",
-        "( set -euo pipefail; unset USE_LAB USE_IFACE; fakebin=$(mktemp -d); trap 'rm -rf -- \"$fakebin\"' EXIT; real_ip=$(command -v ip); for c in top free vmstat ps uptime nproc swapon iostat mpstat sar iftop ss nstat df lsblk findmnt dmesg sudo awk mktemp rm; do ln -s \"$(command -v \"$c\")\" \"$fakebin/$c\"; done; printf '#!/bin/sh\\nif [ \"$1\" = \"link\" ] && [ \"$2\" = \"show\" ] && [ \"$3\" = \"dev\" ]; then exit 1; fi\\nexec \"%s\" \"$@\"\\n' \"$real_ip\" > \"$fakebin/ip\"; chmod +x \"$fakebin/ip\"; before=$(ls -1d /tmp/use-lab.* 2>/dev/null | sort || true); set +e; out=$(PATH=\"$fakebin\" use_setup 2>&1); rc=$?; set -e; echo \"failed-init exit $rc: $out\"; [ \"$rc\" -ne 0 ]; grep -q 'STOP: failed to initialize practice directory' <<< \"$out\"; after=$(ls -1d /tmp/use-lab.* 2>/dev/null | sort || true); [ \"$before\" = \"$after\" ]; [ -z \"${USE_LAB:-}\" ]; use_setup; [[ $USE_LAB == /tmp/use-lab.???????? && -f \"$USE_LAB/.kubedojo-use51\" && -f \"$USE_LAB/.ready\" ]]; rm -rf -- \"$USE_LAB\" )",
+        "( set -euo pipefail; unset USE_LAB USE_IFACE; fakebin=$(mktemp -d); trap 'rm -rf -- \"$fakebin\"' EXIT; for c in top free vmstat ps uptime nproc mpstat sar ip ss nstat df lsblk findmnt dmesg sudo awk mktemp; do ln -s \"$(command -v \"$c\")\" \"$fakebin/$c\"; done; before=$(ls -1d /tmp/use-lab.* 2>/dev/null | sort || true); set +e; out=$( PATH=\"$fakebin\"; hash -r; use_setup 2>&1 ); rc=$?; set -e; echo \"missing-tools exit $rc: $out\"; [ \"$rc\" -ne 0 ]; grep -q 'STOP: missing required commands:' <<< \"$out\"; grep -q 'iostat' <<< \"$out\"; grep -q 'iftop' <<< \"$out\"; grep -q 'swapon' <<< \"$out\"; after=$(ls -1d /tmp/use-lab.* 2>/dev/null | sort || true); [ \"$before\" = \"$after\" ]; [ -z \"${USE_LAB:-}\" ]; use_setup; [[ $USE_LAB == /tmp/use-lab.???????? && -f \"$USE_LAB/.kubedojo-use51\" && -f \"$USE_LAB/.ready\" ]]; rm -rf -- \"$USE_LAB\" )",
+        "( set -euo pipefail; unset USE_LAB USE_IFACE; fakebin=$(mktemp -d); trap 'rm -rf -- \"$fakebin\"' EXIT; for c in top free vmstat ps uptime nproc swapon iostat mpstat sar iftop ip ss nstat df lsblk findmnt dmesg awk mktemp; do ln -s \"$(command -v \"$c\")\" \"$fakebin/$c\"; done; printf '#!/bin/sh\\nexit 1\\n' > \"$fakebin/sudo\"; chmod +x \"$fakebin/sudo\"; before=$(ls -1d /tmp/use-lab.* 2>/dev/null | sort || true); set +e; out=$( PATH=\"$fakebin\"; hash -r; use_setup 2>&1 ); rc=$?; set -e; echo \"no-sudo exit $rc: $out\"; [ \"$rc\" -ne 0 ]; grep -q 'STOP: sudo access is required' <<< \"$out\"; after=$(ls -1d /tmp/use-lab.* 2>/dev/null | sort || true); [ \"$before\" = \"$after\" ]; [ -z \"${USE_LAB:-}\" ]; use_setup; [[ $USE_LAB == /tmp/use-lab.???????? && -f \"$USE_LAB/.kubedojo-use51\" && -f \"$USE_LAB/.ready\" ]]; rm -rf -- \"$USE_LAB\" )",
+        "( set -euo pipefail; unset USE_LAB USE_IFACE; fakebin=$(mktemp -d); trap 'rm -rf -- \"$fakebin\"' EXIT; real_ip=$(command -v ip); for c in top free vmstat ps uptime nproc swapon iostat mpstat sar iftop ss nstat df lsblk findmnt dmesg sudo awk mktemp rm; do ln -s \"$(command -v \"$c\")\" \"$fakebin/$c\"; done; printf '#!/bin/sh\\nif [ \"$1\" = \"link\" ] && [ \"$2\" = \"show\" ] && [ \"$3\" = \"dev\" ]; then exit 1; fi\\nexec \"%s\" \"$@\"\\n' \"$real_ip\" > \"$fakebin/ip\"; chmod +x \"$fakebin/ip\"; before=$(ls -1d /tmp/use-lab.* 2>/dev/null | sort || true); set +e; out=$( PATH=\"$fakebin\"; hash -r; use_setup 2>&1 ); rc=$?; set -e; echo \"failed-init exit $rc: $out\"; [ \"$rc\" -ne 0 ]; grep -q 'STOP: failed to initialize practice directory' <<< \"$out\"; after=$(ls -1d /tmp/use-lab.* 2>/dev/null | sort || true); [ \"$before\" = \"$after\" ]; [ -z \"${USE_LAB:-}\" ]; use_setup; [[ $USE_LAB == /tmp/use-lab.???????? && -f \"$USE_LAB/.kubedojo-use51\" && -f \"$USE_LAB/.ready\" ]]; rm -rf -- \"$USE_LAB\" )",
         "LC_ALL=C top -b -n 2 -d 1 | awk '/^%Cpu/{line=$0} END{print line}' | grep -q '%Cpu(s):'",
         "ip -br link | grep -q \"$USE_IFACE\"",
         "LC_ALL=C iostat -xz -y 1 2 | grep -q 'avg-cpu:'",
@@ -48,7 +48,7 @@
     {
       "n": 3,
       "heading": "Setup",
-      "line": 664,
+      "line": 663,
       "lang": "bash",
       "sha256": "77b07be59412b24b9d3a95e7c637f585893d80fc50d2a528178485234703ebb9",
       "statements": 1,
@@ -60,7 +60,7 @@
     {
       "n": 4,
       "heading": "Task 1: Measure CPU Utilization, Saturation, and Errors Under Controlled Load",
-      "line": 682,
+      "line": 681,
       "lang": "bash",
       "sha256": "c5663d36105936971a84fa7d4d0058f34897ac3792270462967a28c61a383d10",
       "statements": 1,
@@ -79,7 +79,7 @@
     {
       "n": 5,
       "heading": "Task 1: Measure CPU Utilization, Saturation, and Errors Under Controlled Load",
-      "line": 757,
+      "line": 756,
       "lang": "bash",
       "sha256": "2045b502a93b99fc9fdcb536a4afa295e2f358b25e93489c81ace70f3cf973f7",
       "statements": 1,
@@ -88,17 +88,17 @@
         "Task 1 check passed."
       ],
       "verify": [
-        "( bad=$(mktemp -d /tmp/use-lab.XXXXXXXX); trap 'rm -rf -- \"$bad\"' EXIT; cp \"$USE_LAB/.kubedojo-use51\" \"$USE_LAB/.ready\" \"$bad/\"; USE_LAB=\"$bad\"; ! . \"$__lp_out/b5s1.sh\" >/dev/null 2>&1 )",
-        "( bad=$(mktemp -d /tmp/use-lab.XXXXXXXX); trap 'rm -rf -- \"$bad\"' EXIT; cp \"$USE_LAB/.kubedojo-use51\" \"$USE_LAB/.ready\" \"$bad/\"; grep -v '^Finished PID ' \"$USE_LAB/cpu-report.txt\" > \"$bad/cpu-report.txt\"; USE_LAB=\"$bad\"; ! . \"$__lp_out/b5s1.sh\" >/dev/null 2>&1 )",
-        "( bad=$(mktemp -d /tmp/use-lab.XXXXXXXX); trap 'rm -rf -- \"$bad\"' EXIT; cp \"$USE_LAB/.kubedojo-use51\" \"$USE_LAB/.ready\" \"$bad/\"; awk '/^--- CPU errors ---$/{print; skip=1; next} /^Remaining exercise jobs:$/{skip=0} !skip {print}' \"$USE_LAB/cpu-report.txt\" > \"$bad/cpu-report.txt\"; USE_LAB=\"$bad\"; ! . \"$__lp_out/b5s1.sh\" >/dev/null 2>&1 )",
-        "( bad=$(mktemp -d /tmp/use-lab.XXXXXXXX); trap 'rm -rf -- \"$bad\"' EXIT; cp \"$USE_LAB/.kubedojo-use51\" \"$USE_LAB/.ready\" \"$bad/\"; awk '/^Remaining exercise jobs:$/{exit} {print}' \"$USE_LAB/cpu-report.txt\" > \"$bad/cpu-report.txt\"; USE_LAB=\"$bad\"; ! . \"$__lp_out/b5s1.sh\" >/dev/null 2>&1 )",
-        "( bad=$(mktemp -d /tmp/use-lab.XXXXXXXX); trap 'rm -rf -- \"$bad\"' EXIT; cp \"$USE_LAB/.kubedojo-use51\" \"$USE_LAB/.ready\" \"$bad/\"; awk '/^procs /{p=1; seen=0; print; next} p && /^[[:space:]]*r[[:space:]]+b[[:space:]]/{print; next} p && /^[[:space:]]*[0-9]+[[:space:]]+[0-9]+/{seen++; if (seen==1) print; next} {p=0; print}' \"$USE_LAB/cpu-report.txt\" > \"$bad/cpu-report.txt\"; USE_LAB=\"$bad\"; ! . \"$__lp_out/b5s1.sh\" >/dev/null 2>&1 )"
+        "( set -euo pipefail; bad=$(mktemp -d /tmp/use-lab.XXXXXXXX); trap 'rm -rf -- \"$bad\"' EXIT; cp \"$USE_LAB/.kubedojo-use51\" \"$USE_LAB/.ready\" \"$bad/\"; set +e; out=$( USE_LAB=\"$bad\"; . \"$__lp_out/b5s1.sh\" 2>&1 ); rc=$?; set -e; [ \"$rc\" -ne 0 ] && ! grep -q 'check passed' <<< \"$out\" )",
+        "( set -euo pipefail; bad=$(mktemp -d /tmp/use-lab.XXXXXXXX); trap 'rm -rf -- \"$bad\"' EXIT; cp \"$USE_LAB/.kubedojo-use51\" \"$USE_LAB/.ready\" \"$bad/\"; grep -v '^Finished PID ' \"$USE_LAB/cpu-report.txt\" > \"$bad/cpu-report.txt\"; set +e; out=$( USE_LAB=\"$bad\"; . \"$__lp_out/b5s1.sh\" 2>&1 ); rc=$?; set -e; [ \"$rc\" -ne 0 ] && ! grep -q 'check passed' <<< \"$out\" )",
+        "( set -euo pipefail; bad=$(mktemp -d /tmp/use-lab.XXXXXXXX); trap 'rm -rf -- \"$bad\"' EXIT; cp \"$USE_LAB/.kubedojo-use51\" \"$USE_LAB/.ready\" \"$bad/\"; awk '/^--- CPU errors ---$/{print; skip=1; next} /^Remaining exercise jobs:$/{skip=0} !skip {print}' \"$USE_LAB/cpu-report.txt\" > \"$bad/cpu-report.txt\"; set +e; out=$( USE_LAB=\"$bad\"; . \"$__lp_out/b5s1.sh\" 2>&1 ); rc=$?; set -e; [ \"$rc\" -ne 0 ] && ! grep -q 'check passed' <<< \"$out\" )",
+        "( set -euo pipefail; bad=$(mktemp -d /tmp/use-lab.XXXXXXXX); trap 'rm -rf -- \"$bad\"' EXIT; cp \"$USE_LAB/.kubedojo-use51\" \"$USE_LAB/.ready\" \"$bad/\"; awk '/^Remaining exercise jobs:$/{exit} {print}' \"$USE_LAB/cpu-report.txt\" > \"$bad/cpu-report.txt\"; set +e; out=$( USE_LAB=\"$bad\"; . \"$__lp_out/b5s1.sh\" 2>&1 ); rc=$?; set -e; [ \"$rc\" -ne 0 ] && ! grep -q 'check passed' <<< \"$out\" )",
+        "( set -euo pipefail; bad=$(mktemp -d /tmp/use-lab.XXXXXXXX); trap 'rm -rf -- \"$bad\"' EXIT; cp \"$USE_LAB/.kubedojo-use51\" \"$USE_LAB/.ready\" \"$bad/\"; awk '/^procs /{p=1; seen=0; print; next} p && /^[[:space:]]*r[[:space:]]+b[[:space:]]/{print; next} p && /^[[:space:]]*[0-9]+[[:space:]]+[0-9]+/{seen++; if (seen==1) print; next} {p=0; print}' \"$USE_LAB/cpu-report.txt\" > \"$bad/cpu-report.txt\"; set +e; out=$( USE_LAB=\"$bad\"; . \"$__lp_out/b5s1.sh\" 2>&1 ); rc=$?; set -e; [ \"$rc\" -ne 0 ] && ! grep -q 'check passed' <<< \"$out\" )"
       ]
     },
     {
       "n": 6,
       "heading": "Task 2: Separate Free Memory from Available Memory and Check Swap Saturation",
-      "line": 794,
+      "line": 793,
       "lang": "bash",
       "sha256": "cb681f39056ae7cc3dc6221c21f5e1cd7e8586baa38ef1da38c7f19812db4c0d",
       "statements": 1,
@@ -118,7 +118,7 @@
     {
       "n": 7,
       "heading": "Task 2: Separate Free Memory from Available Memory and Check Swap Saturation",
-      "line": 835,
+      "line": 834,
       "lang": "bash",
       "sha256": "7c8e92a3d480088f4d8643557a94abcd5f1c89c43a2a107d009240b403059e6a",
       "statements": 1,
@@ -127,16 +127,16 @@
         "Task 2 check passed."
       ],
       "verify": [
-        "( bad=$(mktemp -d /tmp/use-lab.XXXXXXXX); trap 'rm -rf -- \"$bad\"' EXIT; cp \"$USE_LAB/.kubedojo-use51\" \"$USE_LAB/.ready\" \"$bad/\"; USE_LAB=\"$bad\"; ! . \"$__lp_out/b7s1.sh\" >/dev/null 2>&1 )",
-        "( bad=$(mktemp -d /tmp/use-lab.XXXXXXXX); trap 'rm -rf -- \"$bad\"' EXIT; cp \"$USE_LAB/.kubedojo-use51\" \"$USE_LAB/.ready\" \"$bad/\"; sed 's/^mem_total_kib=.*/mem_total_kib=999/' \"$USE_LAB/mem-report.txt\" > \"$bad/mem-report.txt\"; USE_LAB=\"$bad\"; ! . \"$__lp_out/b7s1.sh\" >/dev/null 2>&1 )",
-        "( bad=$(mktemp -d /tmp/use-lab.XXXXXXXX); trap 'rm -rf -- \"$bad\"' EXIT; cp \"$USE_LAB/.kubedojo-use51\" \"$USE_LAB/.ready\" \"$bad/\"; sed 's/^mem_free_kib=.*/mem_free_kib=999999999999/' \"$USE_LAB/mem-report.txt\" > \"$bad/mem-report.txt\"; USE_LAB=\"$bad\"; ! . \"$__lp_out/b7s1.sh\" >/dev/null 2>&1 )",
-        "( bad=$(mktemp -d /tmp/use-lab.XXXXXXXX); trap 'rm -rf -- \"$bad\"' EXIT; cp \"$USE_LAB/.kubedojo-use51\" \"$USE_LAB/.ready\" \"$bad/\"; sed 's/^oom_status=.*/oom_status=unknown/' \"$USE_LAB/mem-report.txt\" > \"$bad/mem-report.txt\"; USE_LAB=\"$bad\"; ! . \"$__lp_out/b7s1.sh\" >/dev/null 2>&1 )"
+        "( set -euo pipefail; bad=$(mktemp -d /tmp/use-lab.XXXXXXXX); trap 'rm -rf -- \"$bad\"' EXIT; cp \"$USE_LAB/.kubedojo-use51\" \"$USE_LAB/.ready\" \"$bad/\"; set +e; out=$( USE_LAB=\"$bad\"; . \"$__lp_out/b7s1.sh\" 2>&1 ); rc=$?; set -e; [ \"$rc\" -ne 0 ] && ! grep -q 'check passed' <<< \"$out\" )",
+        "( set -euo pipefail; bad=$(mktemp -d /tmp/use-lab.XXXXXXXX); trap 'rm -rf -- \"$bad\"' EXIT; cp \"$USE_LAB/.kubedojo-use51\" \"$USE_LAB/.ready\" \"$bad/\"; sed 's/^mem_total_kib=.*/mem_total_kib=999/' \"$USE_LAB/mem-report.txt\" > \"$bad/mem-report.txt\"; set +e; out=$( USE_LAB=\"$bad\"; . \"$__lp_out/b7s1.sh\" 2>&1 ); rc=$?; set -e; [ \"$rc\" -ne 0 ] && ! grep -q 'check passed' <<< \"$out\" )",
+        "( set -euo pipefail; bad=$(mktemp -d /tmp/use-lab.XXXXXXXX); trap 'rm -rf -- \"$bad\"' EXIT; cp \"$USE_LAB/.kubedojo-use51\" \"$USE_LAB/.ready\" \"$bad/\"; sed 's/^mem_free_kib=.*/mem_free_kib=999999999999/' \"$USE_LAB/mem-report.txt\" > \"$bad/mem-report.txt\"; set +e; out=$( USE_LAB=\"$bad\"; . \"$__lp_out/b7s1.sh\" 2>&1 ); rc=$?; set -e; [ \"$rc\" -ne 0 ] && ! grep -q 'check passed' <<< \"$out\" )",
+        "( set -euo pipefail; bad=$(mktemp -d /tmp/use-lab.XXXXXXXX); trap 'rm -rf -- \"$bad\"' EXIT; cp \"$USE_LAB/.kubedojo-use51\" \"$USE_LAB/.ready\" \"$bad/\"; sed 's/^oom_status=.*/oom_status=unknown/' \"$USE_LAB/mem-report.txt\" > \"$bad/mem-report.txt\"; set +e; out=$( USE_LAB=\"$bad\"; . \"$__lp_out/b7s1.sh\" 2>&1 ); rc=$?; set -e; [ \"$rc\" -ne 0 ] && ! grep -q 'check passed' <<< \"$out\" )"
       ]
     },
     {
       "n": 8,
       "heading": "Task 3: Measure Disk I/O Under Practice Writes and Separate It from Capacity",
-      "line": 869,
+      "line": 868,
       "lang": "bash",
       "sha256": "ed10648b83fac2658cff85120273997c6fb0ab47f44f67ea4007381a6662bb1e",
       "statements": 1,
@@ -158,7 +158,7 @@
     {
       "n": 9,
       "heading": "Task 3: Measure Disk I/O Under Practice Writes and Separate It from Capacity",
-      "line": 945,
+      "line": 944,
       "lang": "bash",
       "sha256": "ec03dd00af51abc049564732a2687ef3e21b774ca93ffdb0e5edec78a14d226a",
       "statements": 1,
@@ -167,15 +167,15 @@
         "Task 3 check passed."
       ],
       "verify": [
-        "( bad=$(mktemp -d /tmp/use-lab.XXXXXXXX); trap 'rm -rf -- \"$bad\"' EXIT; cp \"$USE_LAB/.kubedojo-use51\" \"$USE_LAB/.ready\" \"$bad/\"; USE_LAB=\"$bad\"; ! . \"$__lp_out/b9s1.sh\" >/dev/null 2>&1 )",
-        "( bad=$(mktemp -d /tmp/use-lab.XXXXXXXX); trap 'rm -rf -- \"$bad\"' EXIT; cp \"$USE_LAB/.kubedojo-use51\" \"$USE_LAB/.ready\" \"$USE_LAB/disk-report.txt\" \"$bad/\"; touch \"$bad/io-probe.bin\"; USE_LAB=\"$bad\"; ! . \"$__lp_out/b9s1.sh\" >/dev/null 2>&1 )",
-        "( bad=$(mktemp -d /tmp/use-lab.XXXXXXXX); trap 'rm -rf -- \"$bad\"' EXIT; cp \"$USE_LAB/.kubedojo-use51\" \"$USE_LAB/.ready\" \"$bad/\"; awk '/^=== Disk kernel errors ===$/{print; exit} {print}' \"$USE_LAB/disk-report.txt\" > \"$bad/disk-report.txt\"; USE_LAB=\"$bad\"; ! . \"$__lp_out/b9s1.sh\" >/dev/null 2>&1 )"
+        "( set -euo pipefail; bad=$(mktemp -d /tmp/use-lab.XXXXXXXX); trap 'rm -rf -- \"$bad\"' EXIT; cp \"$USE_LAB/.kubedojo-use51\" \"$USE_LAB/.ready\" \"$bad/\"; set +e; out=$( USE_LAB=\"$bad\"; . \"$__lp_out/b9s1.sh\" 2>&1 ); rc=$?; set -e; [ \"$rc\" -ne 0 ] && ! grep -q 'check passed' <<< \"$out\" )",
+        "( set -euo pipefail; bad=$(mktemp -d /tmp/use-lab.XXXXXXXX); trap 'rm -rf -- \"$bad\"' EXIT; cp \"$USE_LAB/.kubedojo-use51\" \"$USE_LAB/.ready\" \"$USE_LAB/disk-report.txt\" \"$bad/\"; touch \"$bad/io-probe.bin\"; set +e; out=$( USE_LAB=\"$bad\"; . \"$__lp_out/b9s1.sh\" 2>&1 ); rc=$?; set -e; [ \"$rc\" -ne 0 ] && ! grep -q 'check passed' <<< \"$out\" )",
+        "( set -euo pipefail; bad=$(mktemp -d /tmp/use-lab.XXXXXXXX); trap 'rm -rf -- \"$bad\"' EXIT; cp \"$USE_LAB/.kubedojo-use51\" \"$USE_LAB/.ready\" \"$bad/\"; awk '/^=== Disk kernel errors ===$/{print; exit} {print}' \"$USE_LAB/disk-report.txt\" > \"$bad/disk-report.txt\"; set +e; out=$( USE_LAB=\"$bad\"; . \"$__lp_out/b9s1.sh\" 2>&1 ); rc=$?; set -e; [ \"$rc\" -ne 0 ] && ! grep -q 'check passed' <<< \"$out\" )"
       ]
     },
     {
       "n": 10,
       "heading": "Task 4: Inspect Network Utilization, Queues, Retransmits, and Interface Counters",
-      "line": 981,
+      "line": 980,
       "lang": "bash",
       "sha256": "5d90e310a5a8e0eeeaa399f6a87fce0edff04dd918737731eda438fa0acfe120",
       "statements": 1,
@@ -197,7 +197,7 @@
     {
       "n": 11,
       "heading": "Task 4: Inspect Network Utilization, Queues, Retransmits, and Interface Counters",
-      "line": 1021,
+      "line": 1020,
       "lang": "bash",
       "sha256": "9186f513beb5ed240c9ea91ceb91d9064d0104d3af971bbe4deebd6f1ac39508",
       "statements": 1,
@@ -206,15 +206,15 @@
         "Task 4 check passed."
       ],
       "verify": [
-        "( bad=$(mktemp -d /tmp/use-lab.XXXXXXXX); trap 'rm -rf -- \"$bad\"' EXIT; cp \"$USE_LAB/.kubedojo-use51\" \"$USE_LAB/.ready\" \"$bad/\"; USE_LAB=\"$bad\"; ! . \"$__lp_out/b11s1.sh\" >/dev/null 2>&1 )",
-        "( bad=$(mktemp -d /tmp/use-lab.XXXXXXXX); trap 'rm -rf -- \"$bad\"' EXIT; cp \"$USE_LAB/.kubedojo-use51\" \"$USE_LAB/.ready\" \"$bad/\"; awk '/^[[:space:]]+RX:|^[[:space:]]+TX:/{print; getline; next} {print}' \"$USE_LAB/net-report.txt\" > \"$bad/net-report.txt\"; USE_LAB=\"$bad\"; ! . \"$__lp_out/b11s1.sh\" >/dev/null 2>&1 )",
-        "( bad=$(mktemp -d /tmp/use-lab.XXXXXXXX); trap 'rm -rf -- \"$bad\"' EXIT; cp \"$USE_LAB/.kubedojo-use51\" \"$USE_LAB/.ready\" \"$bad/\"; awk '/^=== Network kernel errors ===$/{print; exit} {print}' \"$USE_LAB/net-report.txt\" > \"$bad/net-report.txt\"; USE_LAB=\"$bad\"; ! . \"$__lp_out/b11s1.sh\" >/dev/null 2>&1 )"
+        "( set -euo pipefail; bad=$(mktemp -d /tmp/use-lab.XXXXXXXX); trap 'rm -rf -- \"$bad\"' EXIT; cp \"$USE_LAB/.kubedojo-use51\" \"$USE_LAB/.ready\" \"$bad/\"; set +e; out=$( USE_LAB=\"$bad\"; . \"$__lp_out/b11s1.sh\" 2>&1 ); rc=$?; set -e; [ \"$rc\" -ne 0 ] && ! grep -q 'check passed' <<< \"$out\" )",
+        "( set -euo pipefail; bad=$(mktemp -d /tmp/use-lab.XXXXXXXX); trap 'rm -rf -- \"$bad\"' EXIT; cp \"$USE_LAB/.kubedojo-use51\" \"$USE_LAB/.ready\" \"$bad/\"; awk '/^[[:space:]]+RX:|^[[:space:]]+TX:/{print; getline; next} {print}' \"$USE_LAB/net-report.txt\" > \"$bad/net-report.txt\"; set +e; out=$( USE_LAB=\"$bad\"; . \"$__lp_out/b11s1.sh\" 2>&1 ); rc=$?; set -e; [ \"$rc\" -ne 0 ] && ! grep -q 'check passed' <<< \"$out\" )",
+        "( set -euo pipefail; bad=$(mktemp -d /tmp/use-lab.XXXXXXXX); trap 'rm -rf -- \"$bad\"' EXIT; cp \"$USE_LAB/.kubedojo-use51\" \"$USE_LAB/.ready\" \"$bad/\"; awk '/^=== Network kernel errors ===$/{print; exit} {print}' \"$USE_LAB/net-report.txt\" > \"$bad/net-report.txt\"; set +e; out=$( USE_LAB=\"$bad\"; . \"$__lp_out/b11s1.sh\" 2>&1 ); rc=$?; set -e; [ \"$rc\" -ne 0 ] && ! grep -q 'check passed' <<< \"$out\" )"
       ]
     },
     {
       "n": 12,
       "heading": "Task 5: Build and Verify Your Repeatable USE Checklist Script",
-      "line": 1062,
+      "line": 1061,
       "lang": "bash",
       "sha256": "2408d22a4c1447105dd1d0bfa88d96f7c0c78afc8c637409c5d5fbfcaf484142",
       "statements": 2,
@@ -236,7 +236,7 @@
     {
       "n": 13,
       "heading": "Task 5: Build and Verify Your Repeatable USE Checklist Script",
-      "line": 1134,
+      "line": 1133,
       "lang": "bash",
       "sha256": "1baf4580f843b4907c7dd10f78ea938f26b8a4acaa6e3fdcbc05e6ec9cf272f4",
       "statements": 1,
@@ -245,16 +245,16 @@
         "Task 5 check passed."
       ],
       "verify": [
-        "( bad=$(mktemp -d /tmp/use-lab.XXXXXXXX); trap 'rm -rf -- \"$bad\"' EXIT; cp \"$USE_LAB/.kubedojo-use51\" \"$USE_LAB/.ready\" \"$USE_LAB/use-check.sh\" \"$bad/\"; USE_LAB=\"$bad\"; ! . \"$__lp_out/b13s1.sh\" >/dev/null 2>&1 )",
-        "( bad=$(mktemp -d /tmp/use-lab.XXXXXXXX); trap 'rm -rf -- \"$bad\"' EXIT; cp \"$USE_LAB/.kubedojo-use51\" \"$USE_LAB/.ready\" \"$USE_LAB/use-check.sh\" \"$bad/\"; awk '/^[[:space:]]+RX:|^[[:space:]]+TX:/{print; getline; next} {print}' \"$USE_LAB/use-check.out\" > \"$bad/use-check.out\"; USE_LAB=\"$bad\"; ! . \"$__lp_out/b13s1.sh\" >/dev/null 2>&1 )",
-        "( bad=$(mktemp -d /tmp/use-lab.XXXXXXXX); trap 'rm -rf -- \"$bad\"' EXIT; cp \"$USE_LAB/.kubedojo-use51\" \"$USE_LAB/.ready\" \"$USE_LAB/use-check.out\" \"$bad/\"; awk '/^for cmd in /{skip=1; next} skip && /^done$/{skip=0; next} !skip {print}' \"$USE_LAB/use-check.sh\" > \"$bad/use-check.sh\"; chmod +x \"$bad/use-check.sh\"; USE_LAB=\"$bad\"; ! . \"$__lp_out/b13s1.sh\" >/dev/null 2>&1 )",
-        "( bad=$(mktemp -d /tmp/use-lab.XXXXXXXX); trap 'rm -rf -- \"$bad\"' EXIT; cp \"$USE_LAB/.kubedojo-use51\" \"$USE_LAB/.ready\" \"$USE_LAB/use-check.sh\" \"$bad/\"; awk '/^=== Recent Errors ===$/{print; exit} {print}' \"$USE_LAB/use-check.out\" > \"$bad/use-check.out\"; USE_LAB=\"$bad\"; ! . \"$__lp_out/b13s1.sh\" >/dev/null 2>&1 )"
+        "( set -euo pipefail; bad=$(mktemp -d /tmp/use-lab.XXXXXXXX); trap 'rm -rf -- \"$bad\"' EXIT; cp \"$USE_LAB/.kubedojo-use51\" \"$USE_LAB/.ready\" \"$USE_LAB/use-check.sh\" \"$bad/\"; set +e; out=$( USE_LAB=\"$bad\"; . \"$__lp_out/b13s1.sh\" 2>&1 ); rc=$?; set -e; [ \"$rc\" -ne 0 ] && ! grep -q 'check passed' <<< \"$out\" )",
+        "( set -euo pipefail; bad=$(mktemp -d /tmp/use-lab.XXXXXXXX); trap 'rm -rf -- \"$bad\"' EXIT; cp \"$USE_LAB/.kubedojo-use51\" \"$USE_LAB/.ready\" \"$USE_LAB/use-check.sh\" \"$bad/\"; awk '/^[[:space:]]+RX:|^[[:space:]]+TX:/{print; getline; next} {print}' \"$USE_LAB/use-check.out\" > \"$bad/use-check.out\"; set +e; out=$( USE_LAB=\"$bad\"; . \"$__lp_out/b13s1.sh\" 2>&1 ); rc=$?; set -e; [ \"$rc\" -ne 0 ] && ! grep -q 'check passed' <<< \"$out\" )",
+        "( set -euo pipefail; bad=$(mktemp -d /tmp/use-lab.XXXXXXXX); trap 'rm -rf -- \"$bad\"' EXIT; cp \"$USE_LAB/.kubedojo-use51\" \"$USE_LAB/.ready\" \"$USE_LAB/use-check.out\" \"$bad/\"; awk '/^for cmd in /{skip=1; next} skip && /^done$/{skip=0; next} !skip {print}' \"$USE_LAB/use-check.sh\" > \"$bad/use-check.sh\"; chmod +x \"$bad/use-check.sh\"; set +e; out=$( USE_LAB=\"$bad\"; . \"$__lp_out/b13s1.sh\" 2>&1 ); rc=$?; set -e; [ \"$rc\" -ne 0 ] && ! grep -q 'check passed' <<< \"$out\" )",
+        "( set -euo pipefail; bad=$(mktemp -d /tmp/use-lab.XXXXXXXX); trap 'rm -rf -- \"$bad\"' EXIT; cp \"$USE_LAB/.kubedojo-use51\" \"$USE_LAB/.ready\" \"$USE_LAB/use-check.sh\" \"$bad/\"; awk '/^=== Recent Errors ===$/{print; exit} {print}' \"$USE_LAB/use-check.out\" > \"$bad/use-check.out\"; set +e; out=$( USE_LAB=\"$bad\"; . \"$__lp_out/b13s1.sh\" 2>&1 ); rc=$?; set -e; [ \"$rc\" -ne 0 ] && ! grep -q 'check passed' <<< \"$out\" )"
       ]
     },
     {
       "n": 14,
       "heading": "Clean Up",
-      "line": 1209,
+      "line": 1208,
       "lang": "bash",
       "sha256": "fd48781213e60309d658ab180e18de55a22d015edd80d593986cc0d199308af1",
       "statements": 1,
