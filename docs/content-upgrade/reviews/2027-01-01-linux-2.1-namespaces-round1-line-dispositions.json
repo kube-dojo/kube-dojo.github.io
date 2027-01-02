@@ -1,0 +1,533 @@
+{
+ "page_digest": "sha256:eb9a385c5e899a2aa042a104a90be1ea6be5750b72a79b36e92d5432df1859a6",
+ "decisions": [
+  {
+   "line": 5,
+   "reason": "Mapping key"
+  },
+  {
+   "line": 7,
+   "reason": "Mapping key"
+  },
+  {
+   "line": 18,
+   "reason": "Blank quoted line in the metadata block"
+  },
+  {
+   "line": 21,
+   "reason": "Heading"
+  },
+  {
+   "line": 32,
+   "reason": "Heading"
+  },
+  {
+   "line": 34,
+   "reason": "Introduces the learning outcomes"
+  },
+  {
+   "line": 36,
+   "reason": "Learning outcome for the learner"
+  },
+  {
+   "line": 37,
+   "reason": "Learning outcome for the learner"
+  },
+  {
+   "line": 38,
+   "reason": "Learning outcome for the learner"
+  },
+  {
+   "line": 39,
+   "reason": "Learning outcome for the learner"
+  },
+  {
+   "line": 40,
+   "reason": "Learning outcome for the learner"
+  },
+  {
+   "line": 42,
+   "reason": "Heading"
+  },
+  {
+   "line": 50,
+   "reason": "Heading"
+  },
+  {
+   "line": 83,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 84,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 87,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 93,
+   "reason": "Table header row"
+  },
+  {
+   "line": 106,
+   "reason": "Heading"
+  },
+  {
+   "line": 143,
+   "reason": "Heading"
+  },
+  {
+   "line": 171,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 172,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 175,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 188,
+   "reason": "Heading"
+  },
+  {
+   "line": 200,
+   "reason": "Heading"
+  },
+  {
+   "line": 239,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 240,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 243,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 249,
+   "reason": "Heading"
+  },
+  {
+   "line": 284,
+   "reason": "Heading"
+  },
+  {
+   "line": 307,
+   "reason": "Heading"
+  },
+  {
+   "line": 348,
+   "reason": "Heading"
+  },
+  {
+   "line": 368,
+   "reason": "Heading"
+  },
+  {
+   "line": 435,
+   "reason": "Heading"
+  },
+  {
+   "line": 518,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 519,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 524,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 526,
+   "reason": "Heading"
+  },
+  {
+   "line": 528,
+   "reason": "Heading"
+  },
+  {
+   "line": 532,
+   "reason": "Heading"
+  },
+  {
+   "line": 536,
+   "reason": "Heading"
+  },
+  {
+   "line": 542,
+   "reason": "Heading"
+  },
+  {
+   "line": 546,
+   "reason": "Heading"
+  },
+  {
+   "line": 552,
+   "reason": "Heading"
+  },
+  {
+   "line": 558,
+   "reason": "Heading"
+  },
+  {
+   "line": 578,
+   "reason": "Heading"
+  },
+  {
+   "line": 584,
+   "reason": "Heading"
+  },
+  {
+   "line": 598,
+   "reason": "Heading"
+  },
+  {
+   "line": 600,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 606,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 608,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 612,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 614,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 620,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 622,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 628,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 630,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 638,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 640,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 646,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 648,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 656,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 658,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 664,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 666,
+   "reason": "Heading"
+  },
+  {
+   "line": 701,
+   "reason": "Heading"
+  },
+  {
+   "line": 705,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 713,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 717,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 718,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 721,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 723,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 724,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 739,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 749,
+   "reason": "Heading"
+  },
+  {
+   "line": 753,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 754,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 757,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 759,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 760,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 790,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 800,
+   "reason": "Heading"
+  },
+  {
+   "line": 804,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 805,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 808,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 810,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 811,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 841,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 852,
+   "reason": "Heading"
+  },
+  {
+   "line": 856,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 857,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 860,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 862,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 863,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 881,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 892,
+   "reason": "Heading"
+  },
+  {
+   "line": 896,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 897,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 900,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 902,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 903,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 920,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 930,
+   "reason": "Heading"
+  },
+  {
+   "line": 940,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 993,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 1003,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 1004,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 1007,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 1009,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 1010,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 1013,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 1015,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 1016,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 1034,
+   "reason": "Table header row"
+  },
+  {
+   "line": 1056,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 1066,
+   "reason": "Heading"
+  },
+  {
+   "line": 1085,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 1086,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 1089,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 1091,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 1092,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 1101,
+   "reason": "Disclosure markup or its title"
+  },
+  {
+   "line": 1105,
+   "reason": "Heading"
+  },
+  {
+   "line": 1131,
+   "reason": "Heading"
+  },
+  {
+   "line": 1133,
+   "reason": "Success criterion for the learner"
+  },
+  {
+   "line": 1134,
+   "reason": "Success criterion for the learner"
+  },
+  {
+   "line": 1135,
+   "reason": "Success criterion for the learner"
+  },
+  {
+   "line": 1136,
+   "reason": "Success criterion for the learner"
+  },
+  {
+   "line": 1137,
+   "reason": "Success criterion for the learner"
+  },
+  {
+   "line": 1138,
+   "reason": "Success criterion for the learner"
+  },
+  {
+   "line": 1139,
+   "reason": "Success criterion for the learner"
+  },
+  {
+   "line": 1141,
+   "reason": "Heading"
+  },
+  {
+   "line": 1155,
+   "reason": "Heading"
+  }
+ ]
+}
