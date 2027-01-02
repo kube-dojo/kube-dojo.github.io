@@ -7,21 +7,26 @@ sidebar:
 lab:
   id: ckad-0.1-ckad-overview
   url: https://killercoda.com/kubedojo/scenario/ckad-0.1-ckad-overview
-  duration: "30 min"
+  duration: "25 min"
   difficulty: intermediate
   environment: kubernetes
 ---
 > **Complexity**: `[MEDIUM]`
 >
-> **Time to Complete**: About 30 minutes, plus image downloads
+> **Time to Complete**: About 30 minutes for this lesson and its local exercise, plus image downloads. The 25-minute Killercoda lab above is a separate drill on kubectl shortcuts and timed resource creation.
 >
-> **Prerequisites**: Basic Bash, YAML, Pods and Services. The exercise needs a private Linux machine with local Docker, Bash 5, GNU coreutils, kind v0.33.0 and kubectl v1.37. <!-- exam-version-literal: example 1.37 -->
+> **Prerequisites**: Basic Bash, YAML, Pods and Services. The tested local setup uses a private Linux machine with local Docker, Bash 5, GNU coreutils, kind v0.33.0 and kubectl v1.37. <!-- exam-version-literal: example 1.37 -->
 
 ---
 
 **A client gets a refused connection from the orders Service. Both Pods are ready. Would you restart them or check where the Service sends traffic?**
 
+<details>
+<summary>Compare your first step</summary>
+
 Check the destination first. Suppose the Pods pass an HTTP check on port 80, but the Service forwards to 8080. Restarting healthy Pods leaves that mismatch in place.
+
+</details>
 
 ## Learning Outcomes
 
@@ -72,15 +77,26 @@ On the [remote desktop](https://docs.linuxfoundation.org/tc-docs/certification/l
 3. **Prove the requested result.** If the task says the web app must serve a value from a ConfigMap, reading the ConfigMap proves only that the value is stored. Fetch the page as a client.
 4. **Return to base.** End the SSH session before connecting to another host. Nested SSH isn't supported.
 
+Your context defaults to `checks`. The task asks for a ConfigMap in `shop`. If you specify `-n shop` when creating it, where should you look for it, and which namespace will the next command use?
+
+<details>
+<summary>Check your target choice</summary>
+
+Look in `shop`. The flag applies to one request, so the next namespaced request without a namespace still defaults to `checks`. Confirm the active context, then read the ConfigMap by name with the same explicit flag. You'll practise both checks below.
+
+</details>
+
 **Try three passes in practice.** Finish tasks you can verify quickly, revisit the ones that need investigation, then reserve a final pass for checks. If you're repeating the same edit without learning anything, note the last observation and move on. When you return, start with a test that could rule out a cause.
 
 ## Choose a workload and a health check
 
 For the orders app, a [Deployment](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/) maintains replicas of the web server. Within each Pod, a regular [init container](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/init-containers/) can write the page to a shared volume. It must finish successfully before the web server starts.
 
-What if a helper has to keep forwarding logs while the server runs? A [native sidecar](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/) goes in `initContainers` with its own `restartPolicy: Always`. Startup can proceed once the sidecar has started, including passing its startup probe if configured. That alone doesn't establish readiness. A sidecar's readiness probe also counts toward Pod readiness.
+For a helper that keeps forwarding logs while the server runs, use a [native sidecar](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/). It goes in `initContainers` with its own `restartPolicy: Always`. Startup can proceed once the sidecar has started, including passing its startup probe if configured. That alone doesn't establish readiness. A sidecar's readiness probe also counts toward Pod readiness.
 
 For a **one-off request**, use a [Job](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/job/) that runs to completion. For an **hourly request**, use a [CronJob](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/) to schedule Jobs. A Job can retry work and a scheduled run can be missed or duplicated. Make repeated requests safe.
+
+To test a schedule's workload now, you can [create a Job from the CronJob's template](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_job/). This tests what runs. Check the schedule separately to verify when it should run.
 
 Choose a [probe](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/) by deciding what should happen when it fails.
 
@@ -144,7 +160,7 @@ Build the orders app, break its traffic path and check it on a schedule. Use one
 
 Use a local Docker context backed by a Unix socket on a machine you control. Keep the engine, context and lab files unchanged while you work. Don't run other cluster management commands concurrently. The checks below and kind's actions are separate operations.
 
-This block creates a private directory under your home directory. Keep the printed name and path. The file inside contains cluster credentials. Each kubectl command names that file explicitly. Bash's `${ckad_cfg:?}` stops the command if setup hasn't set the variable.
+This block creates a private directory under your home directory. Keep the printed name and path. The file inside contains cluster credentials. Setup replaces any inherited `KUBECONFIG` in this shell and checks where an ordinary kubectl command goes. On Linux a colon separates paths in that variable, so setup refuses a home path containing one. The task commands also name the file explicitly. Bash's `${ckad_cfg:?}` stops them if setup hasn't set the variable.
 
 ```bash
 ckad_local() {
@@ -170,8 +186,10 @@ ckad_setup() {
   [[ ! ${ckad_dir+x} && ! ${ckad_cfg+x} ]] || { echo 'Setup already attempted'; return 1; }
   ckad_local || { echo 'Check your local Docker context'; return 1; }
   ckad_id=$(docker info --format '{{.ID}}') && [[ -n $ckad_id ]] || return 1
-  [[ $HOME == /* ]] || return 1
+  [[ $HOME == /* && $HOME != *:* ]] || { echo 'Use an absolute home path without colons'; return 1; }
   ckad_dir=$(mktemp -d "$HOME/ckad01.XXXXXXXXXX") || return 1
+  export KUBECONFIG="$ckad_dir/config" || return 1
+  [[ $KUBECONFIG == "$ckad_dir/config" ]] || return 1
   suffix=${ckad_dir##*.}
   ckad_name=ckad01-${suffix,,}
   readonly ckad_id ckad_dir ckad_name
@@ -194,6 +212,9 @@ ckad_setup() {
     "node/$ckad_name-control-plane" --timeout=120s || return 1
   current=$(kubectl --kubeconfig "$ckad_dir/config" config current-context) || return 1
   [[ $current == "kind-$ckad_name" ]] || return 1
+  current=$(kubectl config current-context) || return 1
+  [[ $current == "kind-$ckad_name" ]] || { echo 'Unexpected default context'; return 1; }
+  printf 'Private config %s\n' "$KUBECONFIG"
   echo "$current"
   readonly ckad_cfg="$ckad_dir/config"
   echo 'Lab ready'
@@ -201,20 +222,22 @@ ckad_setup() {
 ckad_setup
 ```
 
-Look for the node's `condition met`, the context `kind-` followed by the printed cluster name, and **Lab ready**. Otherwise **stop**. A repeat, a name collision or an unreadable inventory must stop setup. Leave existing clusters alone. The retain option prevents kind's automatic rollback on a creation failure, so an interrupted run may leave a node. Use Cleanup only if the original identity was recorded. Otherwise keep the output and inspect the engine and creation records before deciding what belongs to you. Never delete by name alone.
+Look for the node's `condition met`, the private config path under the printed directory, the context `kind-` followed by the printed cluster name, and **Lab ready**. A repeat, a name collision or an unreadable inventory must stop setup. Leave existing clusters alone. The retain option prevents kind's automatic rollback on a creation failure, so an interrupted run may leave a node. Use Cleanup only if the original identity was recorded. Otherwise keep the output and inspect the engine and creation records before deciding what belongs to you. Never delete by name alone.
 
 </details>
 
-For each task, try your own approach before opening the solution. If you already created an object, skip its creation step and go to the check. For a fresh attempt, finish Cleanup and start a new Bash session.
+**Stop if setup failed or you didn't see Lab ready.** Work in the same shell. Use `-n` on each namespaced command. Leave the context and kubeconfig unchanged, including the default namespace. Cleanup refuses a modified file.
+
+Try each task before opening its solution. If you already created an object, skip its creation step and go to the check. For a fresh attempt, finish Cleanup and start a new Bash session.
 
 ### 1. Prepare the value and the client
 
-Create namespaces `shop` and `checks`. In `shop`, preview a ConfigMap named `orders` with `MODE=practice`, then create it. In `checks`, start a BusyBox client that will stay available during the exercise.
+Create namespaces `shop` and `checks`. In `shop`, preview a ConfigMap named `orders` with `MODE=practice`, then create it. In `checks`, start a BusyBox Pod named `client` that will stay available during the exercise.
 
 <details>
 <summary>Hint</summary>
 
-Which object has to live alongside the server Pod? Which one should see the Service as a caller from outside its namespace?
+Which options let the client print a manifest without storing it? What two fields would tell you the preview has the right destination and value?
 
 </details>
 
@@ -365,7 +388,7 @@ Look for **`80 true true` and `orders practice`**. If the slice stays on 8080, c
 
 ### 4. Check the app hourly
 
-In `checks`, schedule a BusyBox request to the same URL at the start of each hour. Test the saved template now without waiting for the clock.
+In `checks`, create a CronJob named `hourly` that makes a BusyBox request to the same URL at the start of each hour. Test its template now with a Job named `sample` in `checks`.
 
 <details>
 <summary>Hint</summary>
@@ -408,8 +431,11 @@ Use the original Bash session. Cleanup checks the Docker engine, the full set of
 ```bash
 ckad_cleanup() {
   local current nodes stamp
-  [[ -n ${ckad_stamp-} && -n ${ckad_node-} && -n ${ckad_id-} ]] || return 1
-  ckad_local || return 1
+  [[ -n ${ckad_stamp-} && -n ${ckad_node-} && -n ${ckad_id-} ]] || {
+    echo 'Missing setup identity. Stop and check the original session.'
+    return 1
+  }
+  ckad_local || { echo 'Check your local Docker context'; return 1; }
   if ! current=$(docker info --format '{{.ID}}') || [[ $current != "$ckad_id" ]]; then
     echo 'Cannot confirm the original Docker engine'
     return 1
@@ -424,7 +450,9 @@ ckad_cleanup() {
 ckad_cleanup
 ```
 
-Look for **Cluster removed** and the path you recorded. Kind updates its kubeconfig. The folder and your own files stay in place. Close the dedicated shell. If the check stops without confirmation, keep the directory private and check what changed. A missing node, a different engine or a changed file needs investigation. Don't substitute a new ID or delete a cluster just because its name matches.
+Look for **Cluster removed** and the path you recorded. Kind updates its kubeconfig. The folder and your own files stay in place. Close the dedicated shell after success. You can remove the practice folder yourself once you've saved everything you need.
+
+If cleanup stops, keep the directory private and investigate. Even saving a default namespace can change the kubeconfig's contents or replace the file. Cleanup can no longer verify the original file, so it leaves the cluster alone. Don't substitute a new ID or delete a cluster just because its name matches.
 
 </details>
 
@@ -435,7 +463,7 @@ Before the next drill, write down the first check that surprised you and move so
 - Linux Foundation [CKAD FAQ](https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks), [exam instructions](https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad), [exam desktop](https://docs.linuxfoundation.org/tc-docs/certification/lf-handbook2/exam-user-interface/examui-performance-based-exams) and [allowed resources](https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed#certified-kubernetes-administrator-cka-and-certified-kubernetes-application-developer-ckad)
 - CNCF [CKAD curriculum and weights](https://github.com/cncf/curriculum/blob/main/ckad/README.md)
 - [kind quick start](https://kind.sigs.k8s.io/docs/user/quick-start/), [v0.33.0 node images](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0), [Docker node selection](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/providers/docker/provider.go#L113-L132) and [Docker container filters](https://docs.docker.com/reference/cli/docker/container/ls/)
-- Kubernetes v1.37 [kubectl commands](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/), [kubeconfig](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/) and [namespaces](https://v1-37.docs.kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/) <!-- exam-version-literal: example 1.37 -->
+- Versioned Kubernetes references for the tested cluster — [kubectl commands](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/), [kubeconfig](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/) and [namespaces](https://v1-37.docs.kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/)
 - [ConfigMaps](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/), [Pod lifecycle](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/), [Services](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/) and [EndpointSlices](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/)
 
 ## Next Module

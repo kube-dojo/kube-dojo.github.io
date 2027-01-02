@@ -1,16 +1,16 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckad/part0-environment/module-0.1-ckad-overview.md",
-  "page_sha256": "f157e1fbef6871246dd5cd34d2e41bbc743841795ee3e45a35ecb6bd3d1e473a",
+  "page_sha256": "c35cddeaa02913d6b5700280cffaaee2450fc1be484aa193753a6acac852d24a",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 150,
+      "line": 166,
       "lang": "bash",
-      "sha256": "6853a474cfffb09fb577d90f05d7da231667818319d68a30d0a772320f2a2f77",
+      "sha256": "d991465d3214e943f8b66c329d6abc7d062fa1963d944485ef7183eab6f10575",
       "statements": 5,
       "run": "required",
       "expect_output": [
@@ -22,13 +22,15 @@
         "[[ $(kubectl --kubeconfig \"$ckad_cfg\" config current-context) == \"kind-$ckad_name\" ]] && grep -Fxq \"kind-$ckad_name\" \"$__lp_out/b1s5.stdout\"",
         "set -o pipefail; kubectl --kubeconfig \"$ckad_cfg\" version -o json | jq -e '.serverVersion.gitVersion == \"v1.37.0\" and (.clientVersion.gitVersion | startswith(\"v1.37.\"))'",
         "kubectl --kubeconfig \"$ckad_cfg\" -n kube-system rollout status deployment/coredns --timeout=120s",
-        "set -C; printf 'my notes\\n' > \"$ckad_dir/draft.yaml\""
+        "set -C; printf 'my notes\\n' > \"$ckad_dir/draft.yaml\"",
+        "[[ $(printenv KUBECONFIG) == \"$ckad_cfg\" && $ckad_cfg != *:* && $(kubectl config current-context) == \"kind-$ckad_name\" ]] && grep -Fxq \"Private config $ckad_cfg\" \"$__lp_out/b1s5.stdout\"",
+        "explicit=$(kubectl --kubeconfig \"$ckad_cfg\" get node \"$ckad_name-control-plane\" -o jsonpath='{.metadata.uid}') && ambient=$(kubectl get node \"$ckad_name-control-plane\" -o jsonpath='{.metadata.uid}') && [[ -n $explicit && $ambient == \"$explicit\" ]]"
       ]
     },
     {
       "n": 2,
       "heading": "1. Prepare the value and the client",
-      "line": 227,
+      "line": 250,
       "lang": "bash",
       "sha256": "f6693d9c26c12f7f3a4cbfe9af7af43b1fd870cee39ddc5b04e0c2a831299e66",
       "statements": 3,
@@ -47,7 +49,7 @@
     {
       "n": 3,
       "heading": "1. Prepare the value and the client",
-      "line": 234,
+      "line": 257,
       "lang": "bash",
       "sha256": "36f2a486bacf82532f700c336d88bcea9e4fffbf272baabdac58aae7df9c0b07",
       "statements": 3,
@@ -61,7 +63,7 @@
     {
       "n": 4,
       "heading": "1. Prepare the value and the client",
-      "line": 245,
+      "line": 268,
       "lang": "bash",
       "sha256": "315d78eb438c8a117f244220bff744007d2c30d9925900e3eda81d2a61fa7e26",
       "statements": 2,
@@ -79,7 +81,7 @@
     {
       "n": 5,
       "heading": "2. Serve the value",
-      "line": 268,
+      "line": 291,
       "lang": "bash",
       "sha256": "2c14671325324529adeff51cf6fbe45314096669e81db4665f1b66025bb028cb",
       "statements": 3,
@@ -98,7 +100,7 @@
     {
       "n": 6,
       "heading": "2. Serve the value",
-      "line": 310,
+      "line": 333,
       "lang": "bash",
       "sha256": "9f7a584afc9d7861f872e529c9f5b8c732be780aa6bcf0ee2dcd3ee3896413a9",
       "statements": 2,
@@ -114,7 +116,7 @@
     {
       "n": 7,
       "heading": "3. Diagnose a refusal",
-      "line": 321,
+      "line": 344,
       "lang": "bash",
       "sha256": "dbe58621231287cd149579d9c7d0fda83d2ef9d07a7e468097c2a8c1373607ca",
       "statements": 1,
@@ -129,7 +131,7 @@
     {
       "n": 8,
       "heading": "3. Diagnose a refusal",
-      "line": 328,
+      "line": 351,
       "lang": "bash",
       "sha256": "7d7b6db9bd685eb30f1ed3f81628e614042552bd404b1b30da373e59307381ee",
       "statements": 2,
@@ -149,7 +151,7 @@
     {
       "n": 9,
       "heading": "3. Diagnose a refusal",
-      "line": 350,
+      "line": 373,
       "lang": "bash",
       "sha256": "c658b1f7619153c6b691ccb14925aa12c94b4e46f2ede560f870b8374e467068",
       "statements": 1,
@@ -164,7 +166,7 @@
     {
       "n": 10,
       "heading": "3. Diagnose a refusal",
-      "line": 359,
+      "line": 382,
       "lang": "bash",
       "sha256": "7d7b6db9bd685eb30f1ed3f81628e614042552bd404b1b30da373e59307381ee",
       "statements": 2,
@@ -176,7 +178,7 @@
     {
       "n": 11,
       "heading": "4. Check the app hourly",
-      "line": 383,
+      "line": 406,
       "lang": "bash",
       "sha256": "853a4f1b36a844185f12453bf0e65461485ef6167f88b68b3b357736fe3420b3",
       "statements": 3,
@@ -194,7 +196,7 @@
     {
       "n": 12,
       "heading": "4. Check the app hourly",
-      "line": 394,
+      "line": 417,
       "lang": "bash",
       "sha256": "af060172f6d3123ef846c104dc7719af1823b00ede04f91b96e825b9913bfcb0",
       "statements": 2,
@@ -206,9 +208,9 @@
     {
       "n": 13,
       "heading": "Cleanup",
-      "line": 409,
+      "line": 432,
       "lang": "bash",
-      "sha256": "ee3e132d064af4922aa1a707fd2417d895807dc02bba1eb9b37a879af79ff3f1",
+      "sha256": "2848cd9b8f50fff3a1c5d3bf4b3d9e8618e22bc1d2589f7eac0c681519125958",
       "statements": 2,
       "run": "required",
       "preconditions": [
