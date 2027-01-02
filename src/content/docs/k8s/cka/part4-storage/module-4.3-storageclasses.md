@@ -21,7 +21,7 @@ lab:
 
 ## What You'll Be Able to Do
 
-After this module, you will be able to make and verify the following storage decisions in a cluster:
+After this module, you will be able to make and verify the following storage decisions in a Kubernetes {{exam-version cka}} cluster:
 
 - **Design** StorageClasses for dynamic provisioning across local, AWS, GCP, and Azure-style clusters.
 - **Configure** default behavior, explicit opt-out behavior, reclaim policies, binding modes, parameters, and expansion settings.
@@ -30,21 +30,13 @@ After this module, you will be able to make and verify the following storage dec
 
 ---
 
-## Why This Module Matters
+## Why Dynamic Provisioning Exists
 
-Hypothetical scenario: a platform team has a cluster with three node pools, two availability zones, and several teams creating databases during release week. If every new database waits for an administrator to handcraft a PersistentVolume, the storage workflow becomes a ticket queue instead of a self-service platform. If dynamic provisioning is enabled without good defaults, the opposite problem appears: teams get volumes quickly, but they may land in the wrong zone, use the wrong disk class, delete data when a PVC is removed, or stay pending because the provisioner name does not match any controller.
+In Module 4.2, you used **static provisioning**: an administrator creates a backing disk or directory outside Kubernetes and then creates a `PersistentVolume` (`PV`) object before a `PersistentVolumeClaim` (`PVC`) can bind to it ([Persistent Volumes — Provisioning](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#provisioning)). Static provisioning gives an administrator full control over each volume, but every new database or stateful application waits for manual intervention.
 
-StorageClasses are the policy layer between a developer's storage request and the system that creates real storage. In Module 4.2, you saw how a PersistentVolumeClaim can bind to an existing PersistentVolume. This module adds the automation step: a PVC can point at a StorageClass, and Kubernetes can ask a provisioner to create a matching PV on demand. That sounds simple, but the details decide whether a stateful workload starts cleanly, survives an accidental PVC deletion, and grows when data pressure arrives.
+**Dynamic volume provisioning** creates storage on demand when a user creates a PVC ([Dynamic Volume Provisioning](https://v1-37.docs.kubernetes.io/docs/concepts/storage/dynamic-provisioning/)). Instead of pre-creating individual PVs, an administrator creates one or more **`StorageClass`** objects—cluster-scoped templates that describe classes (profiles) of storage such as general-purpose disks or high-IOPS SSDs ([Storage Classes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/)). When a PVC names a StorageClass, a **provisioner** (a controller that talks to the storage backend) creates the real volume and its matching PV automatically.
 
-Think of static provisioning like ordering custom furniture: somebody measures the room, buys material, builds the shelf, and only then can the user put books on it. Dynamic provisioning is closer to a vending machine with several labeled buttons. The StorageClass is the machine configuration, the PVC is the selection, the provisioner is the mechanism behind the panel, and the resulting PV is the storage that drops into the slot. Your job on the CKA exam is to choose the right button, read the events when the machine jams, and know which settings prevent common operational surprises.
-
----
-
-## StorageClasses Automate the PV Factory
-
-Static provisioning and dynamic provisioning solve the same binding problem at different levels of automation. With static provisioning, an administrator creates PV objects first, often after manually creating a disk, file share, export, or local path outside Kubernetes. With dynamic provisioning, the administrator creates a StorageClass once, and ordinary PVCs become enough information for the cluster to create new backing storage. The CKA distinction matters because many troubleshooting questions start with a PVC in `Pending`, and your first task is to decide whether Kubernetes is waiting for an existing PV or waiting for a provisioner to create one.
-
-```
+```text
 +----------------------------------------------------------------------+
 |               Static vs Dynamic Provisioning                         |
 |                                                                      |
@@ -54,22 +46,23 @@ Static provisioning and dynamic provisioning solve the same binding problem at d
 |   1. Admin creates PV               1. Admin creates StorageClass    |
 |      |                                 |                             |
 |      v                                 v                             |
-|   2. Dev creates PVC                2. Dev creates PVC               |
+|   2. User creates PVC               2. User creates PVC              |
 |      |                                 |                             |
 |      v                                 v                             |
-|   3. Kubernetes binds               3. Provisioner creates PV        |
+|   3. Control plane binds            3. Provisioner creates PV        |
 |      PVC to existing PV                |                             |
 |                                        v                             |
-|                                     4. Kubernetes binds PVC to new PV|
-|                                                                      |
-|   Pro: Full control                 Pro: Self-service, scalable      |
-|   Con: Admin bottleneck             Con: Less control per volume     |
+|                                     4. Control plane binds PVC to PV |
 +----------------------------------------------------------------------+
 ```
 
-The diagram hides one important implementation detail: Kubernetes itself does not know how to create every cloud disk or local directory. A StorageClass contains a `provisioner` string, and an external or in-tree-compatible controller watches for PVCs that reference that string. In modern Kubernetes, Container Storage Interface drivers are the normal path for production storage. Older in-tree provisioner names still appear in legacy material and older clusters, so you should recognize them, but new designs should prefer the CSI driver name that your platform actually installed.
+Kubernetes itself does not contain code to create every cloud disk or local folder. Each StorageClass specifies a `provisioner` string, and a matching external program—in modern clusters, almost always a **Container Storage Interface (`CSI`)** driver with its `external-provisioner` sidecar—watches for PVCs that request that class and calls the storage backend to create the volume ([Storage Classes — Provisioner](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#provisioner), [CSI external-provisioner](https://kubernetes-csi.github.io/docs/external-provisioner.html)).
 
-The central object is intentionally small. It does not define a particular volume name or a particular node. Instead, it defines how a future PV should be created, what backend parameters to send, what reclaim policy to copy onto the dynamically created PV, when binding should happen, and whether PVCs may later request more space. Read this example as a contract, not as a generic template to paste into every cloud.
+---
+
+## Inside a StorageClass Object
+
+A StorageClass uses the stable `storage.k8s.io/v1` API and is cluster-scoped, so PVCs in any namespace can reference it by name ([Storage Classes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/)). The name must be a valid DNS subdomain name ([Dynamic Volume Provisioning](https://v1-37.docs.kubernetes.io/docs/concepts/storage/dynamic-provisioning/#enabling-dynamic-provisioning)).
 
 ```yaml
 apiVersion: storage.k8s.io/v1
@@ -77,122 +70,136 @@ kind: StorageClass
 metadata:
   name: fast-ssd
   annotations:
-    storageclass.kubernetes.io/is-default-class: "true"  # Optional
-provisioner: kubernetes.io/aws-ebs    # Legacy in-tree name; prefer CSI in new clusters
-parameters:                            # Provisioner-specific settings
+    storageclass.kubernetes.io/is-default-class: "false"
+provisioner: ebs.csi.aws.com             # Required; immutable
+parameters:                              # Optional; immutable; values are strings
   type: gp3
-  iopsPerGB: "10"
-reclaimPolicy: Delete                  # What happens when PVC deleted
-volumeBindingMode: WaitForFirstConsumer  # When to provision
-allowVolumeExpansion: true             # Can resize later?
-mountOptions:                          # Mount options for volumes
+  csi.storage.k8s.io/fstype: ext4
+reclaimPolicy: Delete                    # Optional; default Delete; immutable
+volumeBindingMode: WaitForFirstConsumer  # Optional; default Immediate; immutable
+allowVolumeExpansion: true               # Optional; default unset (false); mutable
+mountOptions:                            # Optional; copied to new PVs
   - discard
 ```
 
-Each field has a different blast radius. `parameters` affect how the backend disk or share is created. `reclaimPolicy` becomes the deletion behavior of the PV, which can mean the difference between test cleanup and accidental production data loss. `volumeBindingMode` affects scheduling, especially when the storage can only attach to nodes in a particular zone. `allowVolumeExpansion` affects future recovery options, because a PVC can be expanded only when its class and driver support expansion.
+Every field has a specific default and mutability rule in Kubernetes {{exam-version cka}} ([StorageClass defaults](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/storage/v1/defaults.go), [StorageClass validation](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/storage/validation/validation.go)):
 
-| Provisioner | Cloud/Platform | Storage Type |
-|-------------|---------------|--------------|
-| kubernetes.io/aws-ebs | AWS | EBS volumes |
-| kubernetes.io/gce-pd | GCP | Persistent Disk |
-| kubernetes.io/azure-disk | Azure | Managed Disk |
-| kubernetes.io/azure-file | Azure | Azure Files |
-| ebs.csi.aws.com | AWS (CSI) | EBS via CSI |
-| pd.csi.storage.gke.io | GCP (CSI) | PD via CSI |
-| rancher.io/local-path | kind | Local path |
-| k8s.io/minikube-hostpath | minikube | Host path |
+| Field | Default if omitted | Mutable after creation? | What it controls |
+|-------|--------------------|-------------------------|------------------|
+| `provisioner` | None (required) | No | Which storage plugin or CSI driver creates PVs for this class ([Storage Classes — Provisioner](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#provisioner)). |
+| `parameters` | Empty map | No | Provisioner-specific key/value strings (at most 512 keys, at most 256 KiB total) ([Storage Classes — Parameters](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#parameters)). |
+| `reclaimPolicy` | `Delete` | No | `Delete` or `Retain`; copied onto each dynamically created PV ([Storage Classes — Reclaim policy](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#reclaim-policy)). |
+| `volumeBindingMode` | `Immediate` | No | `Immediate` or `WaitForFirstConsumer`; decides when binding and provisioning happen ([Storage Classes — Volume binding mode](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#volume-binding-mode)). |
+| `allowVolumeExpansion` | Unset (treated as `false`) | Yes | Allows bound PVCs of this class to request a larger size when the driver supports expansion ([Storage Classes — Volume expansion](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#allow-volume-expansion)). |
+| `mountOptions` | Empty list | Yes | Mount flags copied onto dynamically created PVs ([Storage Classes — Mount options](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#mount-options)). |
+| `allowedTopologies` | Unset | Yes | Restricts the topology labels (such as zones) where volumes may be provisioned ([Storage Classes — Allowed topologies](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#allowed-topologies)). |
 
-This table is useful for recognition, but it is not a substitute for checking the cluster. The CKA exam environment may use a local provisioner, while production clusters usually have a cloud or storage-vendor CSI driver. Always inspect `kubectl get storageclass` and the CSI controller pods before assuming a provisioner name. A single character mismatch in the `provisioner` field is enough to leave every matching PVC waiting forever.
+Because `provisioner`, `parameters`, `reclaimPolicy`, and `volumeBindingMode` are immutable, Kubernetes rejects any in-place patch to those fields ([StorageClass validation](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/storage/validation/validation.go)). Lesson advice. When you need a different binding mode, reclaim policy, or parameter set, create a new StorageClass with a clear name instead of trying to edit an existing one in place.
 
-**Pause and predict:** a PVC requests `storageClassName: fast-ssd`, but no running component watches `ebs.csi.aws.com`. What status and event category should you expect, and what must happen before a PV appears?
+### Common Provisioner Strings
+
+| Provisioner | Environment | Storage Type | Notes |
+|-------------|-------------|--------------|-------|
+| `ebs.csi.aws.com` | AWS | Amazon EBS (CSI) | Recommended AWS block driver ([AWS EBS CSI driver](https://github.com/kubernetes-sigs/aws-ebs-csi-driver/blob/master/docs/parameters.md)). |
+| `pd.csi.storage.gke.io` | GCP / GKE | Persistent Disk (CSI) | Recommended GCP block driver ([GKE Persistent Disk CSI](https://cloud.google.com/kubernetes-engine/docs/how-to/persistent-volumes/gce-pd-csi-driver)). |
+| `disk.csi.azure.com` | Azure / AKS | Azure Managed Disk (CSI) | Recommended Azure block driver ([Azure Disk CSI driver](https://github.com/kubernetes-sigs/azuredisk-csi-driver/blob/master/docs/driver-parameters.md)). |
+| `rancher.io/local-path` | `kind` and local clusters | Node-local directory (`hostPath` or `local` PV) | Installed in `local-path-storage` by default ([Rancher local-path-provisioner](https://github.com/rancher/local-path-provisioner)). |
+| `k8s.io/minikube-hostpath` | `minikube` | Node `hostPath` (non-CSI controller) | Built-in dynamic hostPath provisioner ([minikube Persistent Volumes](https://minikube.sigs.k8s.io/docs/handbook/persistent_volumes/)). |
+| `kubernetes.io/no-provisioner` | Any cluster with static `local` PVs | Static `local` volumes only | Used with `WaitForFirstConsumer` to delay binding for pre-created `local` PVs ([Storage Classes — Local](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#local)). |
+
+Old tutorials still show in-tree provisioner names such as `kubernetes.io/aws-ebs` and `kubernetes.io/azure-disk`. Kubernetes removed those in-tree drivers in v1.27, so Kubernetes {{exam-version cka}} clusters use CSI drivers instead ([Storage Classes — AWS EBS](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#aws-ebs), [Storage Classes — Azure Disk](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#azure-disk)). <!-- exam-version-literal: historical 1.27 -->
+
+Lesson advice. Never guess a provisioner string from memory during the CKA exam; always inspect `kubectl get storageclass` and running provisioner Pods across all namespaces first.
+
+**Pause and predict:** a PVC requests `storageClassName: fast-ssd` (from the manifest above, which uses `volumeBindingMode: WaitForFirstConsumer`). No Pod references the PVC yet, and no controller in the cluster watches `ebs.csi.aws.com`. What PVC status and event reason appear first, and when does an `ExternalProvisioning` event appear?
 
 <details>
 <summary>Reveal the prediction</summary>
 
-The PVC stays `Pending`, and its events typically report that it is waiting for external provisioning. Kubernetes records the request but cannot create the cloud disk itself; a matching external provisioner must perform the backend work. Inspect the class, PVC events, and provisioner deployment to find the missing link.
+The PVC stays `Pending` and first records a `WaitForFirstConsumer` event (`waiting for first consumer to be created before binding`), even though no provisioner is running ([pv_controller.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/volume/persistentvolume/pv_controller.go)). Only after a Pod uses the PVC and the scheduler selects a candidate node does the volume controller emit `ExternalProvisioning` waiting for `ebs.csi.aws.com` to create the volume.
 
 </details>
-
-Compare your prediction with the claim status and event category, then trace each observation to the object that can confirm it during an exam.
 
 ---
 
 ## Designing Classes for Real Provisioners
 
-A StorageClass should represent an operational choice that learners and application teams can understand. Names such as `fast`, `standard`, `encrypted-retain`, and `local-dev` are more useful than names that only repeat a driver string. The name is what a PVC author sees, so it should communicate cost, performance, durability, or intended use. Under the name, the platform team can hide the provider-specific settings that most developers should not need to memorize.
+Lesson advice. Name each StorageClass for the workload guarantee it offers—such as `standard`, `db-retain`, or `local-dev`—so application authors choose intent instead of memorizing vendor disk codes.
 
-The following basic example preserves the old in-tree AWS provisioner pattern because you may still see it in legacy practice material. For Kubernetes 1.35-era production clusters, prefer the CSI class shown after it when the EBS CSI driver is installed. The conceptual fields are still the same: choose the backend, set the policy, delay binding for zonal storage, and decide whether expansion is allowed.
+### AWS EBS CSI (`ebs.csi.aws.com`)
 
-```yaml
-apiVersion: storage.k8s.io/v1
-kind: StorageClass
-metadata:
-  name: standard
-provisioner: kubernetes.io/aws-ebs
-parameters:
-  type: gp2
-reclaimPolicy: Delete
-volumeBindingMode: WaitForFirstConsumer
-```
-
-For AWS EBS, the CSI driver provisioner is `ebs.csi.aws.com`. EBS volumes are zonal, so `WaitForFirstConsumer` is usually the safer binding mode because it lets the scheduler choose a node before the disk is created. The CSI example below uses `Retain` to protect data, but that choice is not universally correct. It is sensible for production databases and risky for throwaway environments because deleted PVCs can leave billable disks behind.
+Amazon EBS volumes belong to a single Availability Zone by default, so the EBS CSI driver recommends `WaitForFirstConsumer` ([AWS EBS CSI Parameters](https://github.com/kubernetes-sigs/aws-ebs-csi-driver/blob/master/docs/parameters.md#volume-availability-zone-and-topologies)). For `gp3` volumes, omit `iopsPerGB` unless your PVCs are large enough to meet the 3,000 IOPS minimum for `gp3` (or set `allowAutoIOPSPerGBIncrease: "true"`), because requesting `iopsPerGB * size < 3000` fails volume creation by default ([AWS EBS CSI Parameters — Restrictions](https://github.com/kubernetes-sigs/aws-ebs-csi-driver/blob/master/docs/parameters.md#restrictions)).
 
 ```yaml
 apiVersion: storage.k8s.io/v1
 kind: StorageClass
 metadata:
-  name: fast-ebs
+  name: ebs-db-retain
 provisioner: ebs.csi.aws.com
 parameters:
   type: gp3
-  iopsPerGB: "50"
   throughput: "125"
   encrypted: "true"
-  kmsKeyId: "arn:aws:kms:us-east-1:123456789:key/abc-123"
+  kmsKeyId: "arn:aws:kms:REGION:ACCOUNT-ID:key/KEY-ID"
+  csi.storage.k8s.io/fstype: ext4
 reclaimPolicy: Retain
 volumeBindingMode: WaitForFirstConsumer
 allowVolumeExpansion: true
 ```
 
-For GCP Persistent Disk, the CSI provisioner name commonly used by GKE is `pd.csi.storage.gke.io`. The `replication-type` parameter changes the durability and topology model, so it should be chosen deliberately rather than copied from a lab. Regional disks can improve availability for some designs, but they also have cost and scheduling implications. The exam usually cares less about the cloud-specific parameter names and more about whether you understand that parameters belong to the provisioner, not to the PVC.
+To restrict which Availability Zones a class may provision in, add `allowedTopologies` with `topology.kubernetes.io/zone` ([Storage Classes — Allowed topologies](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#allowed-topologies), [AWS EBS CSI Parameters](https://github.com/kubernetes-sigs/aws-ebs-csi-driver/blob/master/docs/parameters.md#volume-availability-zone-and-topologies)).
+
+### GCP Persistent Disk CSI (`pd.csi.storage.gke.io`)
+
+On GKE and GCP clusters, `pd.csi.storage.gke.io` provisions Persistent Disks ([GKE Persistent Disk CSI](https://cloud.google.com/kubernetes-engine/docs/how-to/persistent-volumes/gce-pd-csi-driver)). Always use the CSI-prefixed key `csi.storage.k8s.io/fstype` for the filesystem type; passing unprefixed `fsType` causes the driver to reject `CreateVolume` with `InvalidArgument: parameters contains invalid option "fsType"` ([GCP PD CSI parameters.go](https://github.com/kubernetes-sigs/gcp-compute-persistent-disk-csi-driver/blob/master/pkg/parameters/parameters.go)).
 
 ```yaml
 apiVersion: storage.k8s.io/v1
 kind: StorageClass
 metadata:
-  name: fast-ssd
+  name: gcp-ssd-regional
 provisioner: pd.csi.storage.gke.io
 parameters:
   type: pd-ssd
-  replication-type: regional-pd    # For HA
+  replication-type: regional-pd
+  csi.storage.k8s.io/fstype: ext4
 reclaimPolicy: Delete
 volumeBindingMode: WaitForFirstConsumer
 allowVolumeExpansion: true
 ```
 
-For Azure Disk, the CSI provisioner name is `disk.csi.azure.com`. Managed disks are also topology-sensitive, so delayed binding avoids the same wrong-zone class of problem you saw with EBS and Persistent Disk. The parameter names are different because Azure has different storage product names. This is why a StorageClass copied from one cloud rarely works on another without changing both the provisioner string and the parameter keys.
+### Azure Disk CSI (`disk.csi.azure.com`)
+
+On AKS and Azure clusters, `disk.csi.azure.com` provisions Azure Managed Disks ([Azure Disk CSI Driver Parameters](https://github.com/kubernetes-sigs/azuredisk-csi-driver/blob/master/docs/driver-parameters.md#dynamic-provisioning)). Leave `kind` omitted (it defaults to `managed`); legacy `dedicated` and `shared` values are deprecated and overridden to managed disks ([Azure Disk CSI Driver Parameters](https://github.com/kubernetes-sigs/azuredisk-csi-driver/blob/master/docs/driver-parameters.md#dynamic-provisioning)).
 
 ```yaml
 apiVersion: storage.k8s.io/v1
 kind: StorageClass
 metadata:
-  name: managed-premium
+  name: azure-managed-premium
 provisioner: disk.csi.azure.com
 parameters:
-  skuName: Premium_LRS          # Standard_LRS, Premium_LRS, StandardSSD_LRS
-  kind: managed                 # managed, dedicated, shared
+  skuName: Premium_LRS
+  cachingMode: ReadOnly
+  csi.storage.k8s.io/fstype: ext4
 reclaimPolicy: Delete
 volumeBindingMode: WaitForFirstConsumer
 allowVolumeExpansion: true
 ```
 
-Local development clusters also have provisioners, but their behavior is closer to local filesystem allocation than durable cloud storage. A kind cluster often uses Rancher's local-path provisioner, and minikube commonly exposes a hostPath-style provisioner. These are excellent for learning dynamic provisioning mechanics. They should not teach you that a host directory has the same availability or mobility as a cloud disk, because local storage ties data to the node that hosts it.
+### Local Development and Static Local Storage
+
+Local clusters such as `kind` and `minikube` ship local dynamic provisioners so you can test the full PVC-to-PV workflow without a cloud account.
+
+- **`kind` (`rancher.io/local-path`)**: Rancher's `local-path-provisioner` runs in the `local-path-storage` namespace and creates directories on the chosen node ([Rancher local-path-provisioner](https://github.com/rancher/local-path-provisioner#installation)). In its default node-path configuration, it **requires** `volumeBindingMode: WaitForFirstConsumer`; omitting `volumeBindingMode` defaults it to `Immediate` and fails every PVC with `configuration error, no node was specified` ([Rancher provisioner.go](https://github.com/rancher/local-path-provisioner/blob/master/provisioner.go)). It also ignores capacity limits and does not resize directories ([Rancher local-path-provisioner — Cons](https://github.com/rancher/local-path-provisioner#cons)).
+- **`minikube` (`k8s.io/minikube-hostpath`)**: `minikube` includes a built-in non-CSI `hostPath` provisioner that works with `Immediate` on its single-node cluster ([minikube Persistent Volumes](https://minikube.sigs.k8s.io/docs/handbook/persistent_volumes/)).
+- **Static `local` volumes (`kubernetes.io/no-provisioner`)**: Kubernetes `local` PersistentVolumes do not support dynamic provisioning, so you pair `provisioner: kubernetes.io/no-provisioner` with `volumeBindingMode: WaitForFirstConsumer` to delay binding until the scheduler selects the node that holds the disk ([Storage Classes — Local](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#local)).
 
 ```yaml
 apiVersion: storage.k8s.io/v1
 kind: StorageClass
 metadata:
-  name: local-path
+  name: local-path-example
 provisioner: rancher.io/local-path
 reclaimPolicy: Delete
 volumeBindingMode: WaitForFirstConsumer
@@ -202,537 +209,301 @@ volumeBindingMode: WaitForFirstConsumer
 apiVersion: storage.k8s.io/v1
 kind: StorageClass
 metadata:
-  name: standard
-provisioner: k8s.io/minikube-hostpath
-reclaimPolicy: Delete
-volumeBindingMode: Immediate
+  name: static-local-disks
+provisioner: kubernetes.io/no-provisioner
+volumeBindingMode: WaitForFirstConsumer
 ```
 
-The local examples are intentionally simple because they are usually used in one-node or small lab clusters. In a multi-node lab, local-path provisioning can still be useful, but it makes placement part of correctness. If the data lives on one node, a replacement pod must land where the data exists or the storage layer must recreate it elsewhere. That is not a Kubernetes bug; it is the natural consequence of local storage.
-
-Before running this, what output do you expect from `kubectl get storageclass` on your own cluster? Predict the provisioner names first, then run the command and compare your mental model with the actual cluster. This habit prevents a common exam mistake: writing a perfectly shaped StorageClass that references a provisioner the environment does not have.
+To inspect the StorageClasses in any cluster—including both the stable and legacy beta default annotations—run read-only queries first ([storageclass.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/util/storageclass.go)):
 
 ```bash
 kubectl get storageclass
-kubectl get storageclass -o custom-columns='NAME:.metadata.name,PROVISIONER:.provisioner,DEFAULT:.metadata.annotations.storageclass\.kubernetes\.io/is-default-class,VOLUME_BINDING:.volumeBindingMode'
+kubectl get storageclass -o custom-columns='NAME:.metadata.name,PROVISIONER:.provisioner,BINDING:.volumeBindingMode,DEFAULT:.metadata.annotations.storageclass\.kubernetes\.io/is-default-class,BETA_DEFAULT:.metadata.annotations.storageclass\.beta\.kubernetes\.io/is-default-class'
 ```
 
 ---
 
-## Defaults, Opt-Outs, and Binding Timing
+## Defaults, Opt-Outs, and Binding Modes
 
-A default StorageClass answers a specific question: what should happen when a PVC does not specify `storageClassName`? If exactly one default exists, Kubernetes can apply that class to a PVC that omits the field, and dynamic provisioning can begin. If no default exists, a PVC without a class cannot trigger default dynamic provisioning. If more than one default exists, Kubernetes uses the most recently created default class, which is deterministic but often surprising for operators.
+### Default StorageClass Rules
 
-Marking a class as default is done with an annotation. This makes default selection an administrative policy rather than a special object type. A class can be default for convenience, but it should be boring, broadly useful, and safe enough for most PVCs. A default class with aggressive cost settings or `Retain` behavior can create expensive cleanup work for every team that forgets to name a class explicitly.
+When the `DefaultStorageClass` admission plugin is enabled (the standard cluster default), an administrator can mark a StorageClass as the cluster default using the annotation `storageclass.kubernetes.io/is-default-class: "true"` ([Dynamic Volume Provisioning — Defaulting Behavior](https://v1-37.docs.kubernetes.io/docs/concepts/storage/dynamic-provisioning/#defaulting-behavior)). Kubernetes {{exam-version cka}} also still recognizes the legacy beta annotation `storageclass.beta.kubernetes.io/is-default-class: "true"` ([storageclass.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/util/storageclass.go)).
 
-```yaml
-apiVersion: storage.k8s.io/v1
-kind: StorageClass
-metadata:
-  name: standard
-  annotations:
-    storageclass.kubernetes.io/is-default-class: "true"  # The default annotation
-provisioner: kubernetes.io/aws-ebs
-parameters:
-  type: gp3
-```
+Three defaulting behaviors matter on the CKA exam:
+
+1. **Multiple defaults**: If more than one StorageClass carries a `"true"` default annotation, Kubernetes picks the **most recently created** default StorageClass (breaking identical timestamps alphabetically by name) ([Storage Classes — Default StorageClass](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#default-storageclass), [storageclass.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/util/storageclass.go)).
+2. **Hidden duplicates in `kubectl get storageclass`**: In Kubernetes {{exam-version cka}}, `kubectl get storageclass` appends `(default)` only to the single effective default, even when two classes have `is-default-class: "true"` ([printers.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/printers/internalversion/printers.go)). Always inspect the annotations of every StorageClass to confirm that only one default exists.
+3. **Retroactive default assignment**: Since Kubernetes v1.28, if you create a PVC with `storageClassName` omitted while no default StorageClass exists, `storageClassName` stays unset; as soon as a default StorageClass is added, the control plane retroactively sets `storageClassName` on that unbound PVC ([Retroactive default StorageClass assignment](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#retroactive-default-storageclass-assignment)). Because of retroactive assignment, clearing the old default first and then marking the new default is safe during migrations. <!-- exam-version-literal: historical 1.28 -->
+
+The preview commands below show the safe two-step default switch using uppercase placeholders and `--dry-run=client` ([Change the default StorageClass](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/change-default-storage-class/#changing-the-default-storageclass)). Lesson advice. Never change cluster-wide defaults on a shared cluster; run real switches only inside a disposable lab or an approved maintenance window.
 
 ```bash
-# Never change cluster-wide defaults on a shared cluster.
-# In a disposable lab, clear the old default first (if any), then mark the new one.
-# kubectl patch storageclass '<old-default>' -p '{"metadata":{"annotations":{"storageclass.kubernetes.io/is-default-class":"false"}}}'
-# kubectl patch storageclass '<new-default>' -p '{"metadata":{"annotations":{"storageclass.kubernetes.io/is-default-class":"true"}}}'
+# Preview only: clear the old default first, then mark the new default
+kubectl patch storageclass <OLD-DEFAULT-CLASS> --dry-run=client -o yaml \
+  -p '{"metadata":{"annotations":{"storageclass.kubernetes.io/is-default-class":"false"}}}'
+kubectl patch storageclass <NEW-DEFAULT-CLASS> --dry-run=client -o yaml \
+  -p '{"metadata":{"annotations":{"storageclass.kubernetes.io/is-default-class":"true"}}}'
 ```
 
-```bash
-kubectl get storageclass
-# NAME                 PROVISIONER             RECLAIMPOLICY   VOLUMEBINDINGMODE
-# standard (default)   kubernetes.io/aws-ebs   Delete          WaitForFirstConsumer
-# fast-ssd             kubernetes.io/aws-ebs   Delete          Immediate
+On a fresh Kubernetes {{exam-version cka}} `kind` cluster, `kubectl get storageclass` prints six columns (`NAME`, `PROVISIONER`, `RECLAIMPOLICY`, `VOLUMEBINDINGMODE`, `ALLOWVOLUMEEXPANSION`, `AGE`) ([printers.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/printers/internalversion/printers.go)):
+
+```text
+NAME                 PROVISIONER             RECLAIMPOLICY   VOLUMEBINDINGMODE      ALLOWVOLUMEEXPANSION   AGE
+standard (default)   rancher.io/local-path   Delete          WaitForFirstConsumer   false                  15s
 ```
 
-The opposite of defaulting is explicit opt-out. If a PVC leaves `storageClassName` absent, Kubernetes may apply the default class. If a PVC sets `storageClassName: ""`, Kubernetes treats that as an intentional request for no class, so the claim only matches PVs that also have no class. This tiny distinction is a common source of exam questions because an omitted field and an empty string look similar but behave differently.
+### Explicit Opt-Out and Static PV Binding
+
+Omitting `storageClassName` and setting `storageClassName: ""` mean different things ([Persistent Volumes — Class](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#class-1)):
+
+| PVC `spec.storageClassName` | Kubernetes behavior |
+|-----------------------------|---------------------|
+| Omitted | Receives the default StorageClass (or waits for retroactive default assignment if none exists yet). |
+| `""` (empty string) | Requests no StorageClass; binds only to static PVs that also have no class; never updated retroactively. |
+| `<CLASS-NAME>` | Requests PVs or dynamic provisioning for `<CLASS-NAME>`. |
+
+To bind a PVC to a **static PV**, match the static PV's `storageClassName` on the PVC—use `storageClassName: ""` only when the static PV itself has no class ([Persistent Volumes — Class](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#class)). To bind to one specific PV, also set `spec.volumeName` on the PVC (and `spec.claimRef` on the PV if you need to reserve it exclusively) ([Reserving a PersistentVolume](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#reserving-a-persistentvolume)).
+
+Note one more rule: a PVC with a non-empty `spec.selector` cannot be dynamically provisioned; it only matches pre-existing PVs whose labels satisfy the selector ([Persistent Volumes — Class](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#class-1)).
 
 ```yaml
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: my-claim
+  name: static-classless-claim
 spec:
   accessModes:
     - ReadWriteOnce
   resources:
     requests:
       storage: 10Gi
-  # No storageClassName specified - uses default if one exists
+  storageClassName: ""    # Opts out of dynamic provisioning; matches only classless PVs
 ```
 
-```yaml
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: static-only-claim
-spec:
-  accessModes:
-    - ReadWriteOnce
-  resources:
-    requests:
-      storage: 10Gi
-  storageClassName: ""    # Empty string means no dynamic provisioning
-```
+### Volume Binding Modes: `Immediate` vs `WaitForFirstConsumer`
 
-Binding mode controls when Kubernetes should bind or provision the PV. `Immediate` means the claim can bind or provision as soon as the PVC exists. `WaitForFirstConsumer` means Kubernetes delays binding or provisioning until the scheduler selects a candidate node for a pod that uses the claim. That delay is not just a performance detail; it gives the scheduler a chance to consider node topology, zone labels, pod constraints, and volume placement at the same time.
+`volumeBindingMode` controls when binding and dynamic provisioning occur ([Storage Classes — Volume binding mode](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#volume-binding-mode)):
 
-```
+- **`Immediate`** (the default when omitted): Kubernetes binds or dynamically provisions the PV as soon as the PVC is created, without knowing which node will run the Pod.
+- **`WaitForFirstConsumer`**: Kubernetes leaves the PVC `Pending` until a Pod references it. The scheduler selects a candidate node that satisfies the Pod's scheduling constraints (node selectors, affinity, taints/tolerations, resources), triggers PV binding or dynamic provisioning in that node's topology during `PreBind`, and completes the final Pod-to-Node binding once the volume is bound ([binder.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/scheduler/framework/plugins/volumebinding/binder.go)).
+
+```text
 +----------------------------------------------------------------------+
 |                    Volume Binding Modes                              |
 |                                                                      |
 |   IMMEDIATE                         WAITFORFIRSTCONSUMER             |
 |   ---------                         --------------------             |
 |                                                                      |
-|   PVC Created                       PVC Created                      |
-|       |                                 |                            |
-|       v                                 v                            |
-|   PV Provisioned                    PVC stays Pending                |
-|   immediately                           |                            |
-|       |                                 |                            |
-|       |                             Candidate node selected          |
-|       |                                 |                            |
-|       |                                 v                            |
-|       |                             PV Provisioned                   |
-|       |                             (on same zone as pod)            |
-|       |                                 |                            |
-|       v                                 v                            |
-|   Scheduler checks PV affinity      Pod can use storage              |
-|   (no matching node: Pending)                                        |
-|                                                                      |
+|   1. PVC created                    1. PVC created (Pending)         |
+|      |                                 |                             |
+|      v                                 v                             |
+|   2. PV provisioned immediately     2. Pod created; scheduler picks  |
+|      (arbitrary zone)                  candidate node                |
+|      |                                 |                             |
+|      v                                 v                             |
+|   3. Pod scheduled later            3. PV provisioned in that node's |
+|      (if PV nodeAffinity conflicts     zone/topology (PreBind)       |
+|       with Pod rules: Pod Pending)     |                             |
+|                                        v                             |
+|                                     4. Pod bound to candidate node   |
 +----------------------------------------------------------------------+
 ```
 
-Suppose `Immediate` provisioning creates an EBS volume in `us-east-1a`, but the pod's `nodeSelector` requires `us-east-1b`. The PV's `spec.nodeAffinity` restricts it to `us-east-1a`. The scheduler rules out nodes in `us-east-1b` before attachment, so the PVC is `Bound` while the pod stays `Pending` with a `FailedScheduling` event.
+Why `Immediate` breaks zonal workloads: suppose `Immediate` creates an EBS PV in `us-east-1a`. The external provisioner writes `us-east-1a` into `pv.spec.nodeAffinity` ([Persistent Volumes — Node Affinity](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#node-affinity)). If the consuming Pod's `nodeSelector` requires `us-east-1b`, `kube-scheduler` enforces the PV's node affinity and rejects every node: the PVC is `Bound`, while the Pod remains `Pending` with a `FailedScheduling` event (`node(s) didn't match PersistentVolume's node affinity`) ([binder.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/scheduler/framework/plugins/volumebinding/binder.go)).
 
-```
-Node in us-east-1a        Node in us-east-1b
-PV affinity matches       Pod selector matches
-Pod selector fails        PV affinity fails
+**`spec.nodeName` pitfall with `WaitForFirstConsumer`**: Never set `spec.nodeName` on a Pod that uses a `WaitForFirstConsumer` PVC. Setting `spec.nodeName` bypasses `kube-scheduler`, so the volume binding plugin never runs and the PVC remains `Pending` forever; use `nodeSelector` on `kubernetes.io/hostname` instead ([Storage Classes — Volume binding mode](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#volume-binding-mode)).
 
-Neither node qualifies -> Pod Pending
-```
+| Binding Mode | Typical Backend | Why |
+|--------------|-----------------|-----|
+| `WaitForFirstConsumer` | Zonal block storage (EBS, GCE PD, Azure Disk), `local`, `rancher.io/local-path` | Coordinates volume topology with Pod scheduling constraints. |
+| `Immediate` | Cluster-wide network storage (NFS, zone-less distributed filesystems) | Every node can reach the storage endpoint regardless of zone. |
 
-`WaitForFirstConsumer` changes the order. The PVC can exist without a PV, the scheduler selects a feasible node, and provisioning happens in that topology before the pod is bound to the node. This mode is a strong default for zonal block storage and local storage. It is less important for truly networked storage, such as NFS-style backends, because the storage endpoint is reachable from many nodes without zone-specific attachment.
-
-```
-Node: us-east-1a          Node: us-east-1b
-+-------------+           +-------------+
-|             |           |    Pod      |  <- Scheduler puts pod here
-|             |           |   (needs    |
-|             |           |   storage)  |
-+-------------+           +-------------+
-                                ^
-                                |
-                          EBS Volume      OK Volume in correct zone
-                          (provisioned    OK Pod starts successfully
-                           in 1b after
-                           node selection)
-```
-
-| Mode | Use Case |
-|------|----------|
-| Immediate | NFS, distributed storage, zone-less storage |
-| WaitForFirstConsumer | Zone-specific storage (EBS, GCE PD, Azure Disk), local storage |
-
-**Pause and predict:** a StorageClass uses `volumeBindingMode: Immediate` for AWS EBS, while the consuming pod requires a node in `us-east-1b`. Predict the PVC and pod states, then choose the first evidence you would inspect if the pod cannot start.
+**Pause and predict:** a StorageClass uses `volumeBindingMode: Immediate` for zonal cloud disks. A PVC binds to a PV in `us-east-1a`, and a new Pod has `nodeSelector` requiring `us-east-1b`. What status do the PVC and Pod show, and what fix works for future claims versus this existing claim?
 
 <details>
 <summary>Reveal the prediction</summary>
 
-Immediate binding can provision a zonal volume before the scheduler knows where the pod must run. The PVC may be `Bound` to a PV in another zone while the pod remains `Pending` because its required node cannot use that PV. Compare the PV node affinity with the pod's node constraints and events. `WaitForFirstConsumer` coordinates placement for future claims; changing the class later does not relocate an existing volume.
+The PVC shows `Bound`, while the Pod stays `Pending` with a `FailedScheduling` event because `kube-scheduler` rejects nodes that do not match both the Pod's `nodeSelector` and the PV's `nodeAffinity`. For future claims, create a new StorageClass with `volumeBindingMode: WaitForFirstConsumer` (`volumeBindingMode` is immutable on an existing class). For the existing claim, either adjust the Pod's placement constraints to allow `us-east-1a` or create a new PVC in `us-east-1b` and migrate the data.
 
 </details>
 
-Compare the predicted claim and pod states with the events you would inspect, and decide which observation would justify changing the class for future requests.
+### Reclaim Policy on Existing PVs
 
-One more defaulting detail is worth memorizing for the exam. The `reclaimPolicy` on a StorageClass is copied to dynamically created PVs at creation time. Changing or recreating the StorageClass later does not rewrite existing PVs. If a production class accidentally used `Delete`, fixing the class only protects future volumes; existing PVs need direct review and, if appropriate, a direct PV reclaim-policy patch.
+`reclaimPolicy` on a StorageClass defaults to `Delete` and can be set to `Delete` or `Retain` ([Storage Classes — Reclaim policy](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#reclaim-policy)). The value is copied onto each dynamically created PV at creation time. Creating a new StorageClass—or deleting and recreating one with the same name—does **not** change `persistentVolumeReclaimPolicy` on PVs that already exist.
+
+To protect an existing dynamically provisioned PV from deletion when its PVC is removed, look up its generated volume name from the PVC and patch the PV directly (preview below; never hardcode a PV name such as `pv-001`):
 
 ```bash
-pv=$(kubectl get pvc my-claim -o jsonpath='{.spec.volumeName}') && test -n "$pv" && kubectl patch pv "$pv" -p '{"spec":{"persistentVolumeReclaimPolicy":"Retain"}}'
+# Preview only: look up the bound PV name from <CLAIM-NAME> before patching
+pv=$(kubectl get pvc <CLAIM-NAME> -o jsonpath='{.spec.volumeName}') &&
+  test -n "$pv" &&
+  kubectl patch pv "$pv" --dry-run=client -o yaml \
+    -p '{"spec":{"persistentVolumeReclaimPolicy":"Retain"}}'
 ```
 
 ---
 
-## Expansion, Parameters, and Mount Behavior
+## Volume Expansion, Parameters, and Mount Options
 
-Volume expansion is a recovery feature as much as a convenience feature. Databases, build caches, artifact repositories, and logging components grow over time, and recreating a PVC during an incident is usually the last thing you want. A StorageClass with `allowVolumeExpansion: true` gives you the option to increase a PVC request later, as long as the driver and volume type support expansion. Kubernetes does not support shrinking PVCs, so capacity planning still matters.
+### Expanding a Bound PVC
 
-```yaml
-apiVersion: storage.k8s.io/v1
-kind: StorageClass
-metadata:
-  name: expandable
-provisioner: kubernetes.io/aws-ebs
-allowVolumeExpansion: true    # Must be true to resize PVCs
-parameters:
-  type: gp3
-```
+Volume expansion for CSI volumes has been stable since Kubernetes v1.24 ([Expanding Persistent Volumes Claims](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#expanding-persistent-volumes-claims)). <!-- exam-version-literal: historical 1.24 --> Three requirements must all hold:
 
-Expanding a PVC starts with increasing the requested storage. The request must move upward, not downward, and the StorageClass must allow expansion. The backend controller then resizes the real disk or share, and the node side may need to grow the filesystem when the volume is mounted. Different drivers vary in online expansion behavior, so do not assume every filesystem grows at the exact moment the PVC object changes.
+1. The PVC must already be `Bound` ([resize admission.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/plugin/pkg/admission/storage/persistentvolume/resize/admission.go)).
+2. The PVC's StorageClass must currently have `allowVolumeExpansion: true` ([resize admission.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/plugin/pkg/admission/storage/persistentvolume/resize/admission.go)). Because `allowVolumeExpansion` is **mutable**, an administrator can patch `allowVolumeExpansion: true` on an existing StorageClass and then resize already-bound PVCs of that class ([StorageClass validation](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/storage/validation/validation.go)).
+3. The underlying CSI driver and volume type must support expansion (for filesystem volumes, Kubernetes supports resizing XFS, Ext3, and Ext4 filesystems) ([Resizing a volume containing a file system](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#resizing-a-volume-containing-a-file-system)).
+
+Increase `.spec.resources.requests.storage` on the PVC (preview below). **Never** edit `.spec.capacity` on the PV manually—if the PV capacity matches the new PVC request, the control plane assumes the backing volume was already resized and skips automatic expansion ([Expanding Persistent Volumes Claims](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#expanding-persistent-volumes-claims)).
 
 ```bash
-# Original PVC with 10Gi
-kubectl get persistentvolumeclaim my-claim
-# NAME       STATUS   VOLUME   CAPACITY   ACCESS MODES   STORAGECLASS
-# my-claim   Bound    pv-001   10Gi       RWO            expandable
-
-# Edit to request more space
-kubectl patch persistentvolumeclaim my-claim -p '{"spec":{"resources":{"requests":{"storage":"20Gi"}}}}'
-
-# Or edit manually
-kubectl edit persistentvolumeclaim my-claim
-# Change spec.resources.requests.storage to 20Gi
+# Preview only: request a larger size on a bound PVC named <CLAIM-NAME>
+kubectl patch pvc <CLAIM-NAME> --dry-run=client -o yaml \
+  -p '{"spec":{"resources":{"requests":{"storage":"20Gi"}}}}'
 ```
 
-```
-+---------------------------------------------------------------------+
-|                    PVC Expansion Process                            |
-|                                                                     |
-|   1. Edit PVC --> 2. Controller resizes      --> 3. Filesystem      |
-|      (increase       underlying storage             expansion       |
-|       size)          (for example, EBS volume)      (when mounted)  |
-|                                                                     |
-|   Status shows:                                                     |
-|   - "Resizing" - storage backend being resized                      |
-|   - "FileSystemResizePending" - waiting for pod to mount            |
-|                                                                     |
-|   Note: expansion may require remount or restart for some drivers   |
-+---------------------------------------------------------------------+
+In Kubernetes {{exam-version cka}}, `kubectl get pvc` includes the `VOLUMEATTRIBUTESCLASS` column (showing `<unset>` unless a `VolumeAttributesClass` is used to modify mutable volume properties such as IOPS or throughput) ([printers.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/printers/internalversion/printers.go), [Volume Attributes Classes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volume-attributes-classes/)):
+
+```text
+NAME          STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+dynamic-pvc   Bound    pvc-00000000-0000-0000-0000-000000000000   1Gi        RWO            fast-local     <unset>                 12s
 ```
 
-When expansion appears stuck, read the PVC conditions before changing more objects. `Resizing` usually points at backend work, while `FileSystemResizePending` means the backend capacity has changed but the mounted filesystem still needs to grow. That second condition is not automatically a failure. It may clear when a pod mounts the volume, or it may require a restart depending on the driver and filesystem.
+### Reading Expansion Conditions and Recovering from Failed Expansion
 
-```bash
-kubectl describe persistentvolumeclaim my-claim
+Volume expansion happens in two phases: the CSI `external-resizer` controller expands the backend disk, and then the node (`kubelet` + CSI node plugin) expands the filesystem when a Pod uses the PVC in `ReadWrite` mode ([CSI external-resizer](https://kubernetes-csi.github.io/docs/external-resizer.html), [Resizing an in-use PersistentVolumeClaim](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#resizing-an-in-use-persistentvolumeclaim)).
 
-# Look for conditions:
-# Conditions:
-#   Type                      Status
-#   ----                      ------
-#   FileSystemResizePending   True     # Waiting for filesystem resize
-#   Resizing                  True     # Backend resize in progress
-```
+Inspect expansion progress with `kubectl describe pvc <CLAIM-NAME>` and `.status.allocatedResourceStatuses` ([Recovering from Failure when Expanding Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#recovering-from-failure-when-expanding-volumes)):
 
-Parameters are where provider-specific behavior lives. The Kubernetes API stores them as strings and passes them to the provisioner; Kubernetes does not understand every storage product knob. That means invalid keys may fail only when the provisioner tries to act. When a PVC remains pending after a StorageClass change, compare the parameter names with the driver documentation and the controller logs rather than assuming YAML syntax is the problem.
+- **`Resizing=True` alone**: The backend controller resize is in progress.
+- **`FileSystemResizePending=True`** (Kubernetes may keep `Resizing=True` alongside it): The controller resize has **already finished**, and node-side filesystem expansion is waiting for a Pod to mount the volume or for the node plugin to complete online/offline resize ([resize_util.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/util/resize_util.go)).
 
-```yaml
-parameters:
-  type: gp3                    # gp2, gp3, io1, io2, st1, sc1
-  iopsPerGB: "50"              # For gp3/io1/io2
-  throughput: "250"            # For gp3 (MiB/s)
-  encrypted: "true"
-  kmsKeyId: "arn:aws:kms:..."
-  fsType: ext4                 # ext4, xfs
-```
+Kubernetes does **not** support shrinking a PVC below its current `.status.capacity` ([Recovering from Failure when Expanding Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#recovering-from-failure-when-expanding-volumes)). However, if an expansion request **failed** (for example, you requested a size above backend quota), Kubernetes {{exam-version cka}} allows you to lower `.spec.resources.requests.storage` to a smaller target that is still **greater than `.status.capacity`** so the resizer retries with a valid size ([Recovering from Failure when Expanding Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#recovering-from-failure-when-expanding-volumes)).
 
-```yaml
-parameters:
-  type: pd-ssd                 # pd-standard, pd-ssd, pd-balanced
-  replication-type: none       # none, regional-pd
-  disk-encryption-kms-key: "projects/..."
-  fsType: ext4
-```
+If a cluster administrator must cancel a stuck resize manually instead, the documented recovery sequence protects data first: patch the bound PV's `persistentVolumeReclaimPolicy` to `Retain`, delete the PVC, remove `spec.claimRef` from the PV so it returns to `Available`, recreate the PVC with `spec.volumeName` pointing to that PV, and restore the PV's original reclaim policy ([Recovering from Failure when Expanding Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#recovering-from-failure-when-expanding-volumes)).
 
-```yaml
-parameters:
-  skuName: Premium_LRS               # Standard_LRS, Premium_LRS, StandardSSD_LRS
-  kind: managed                      # managed, dedicated, shared
-  cachingMode: ReadOnly
-  fsType: ext4
-```
+### Parameters and Mount Options
 
-Mount options are copied into the resulting PV and used when the volume is mounted. They are powerful because they can affect filesystem semantics, performance, and debuggability. They are also easy to misuse because Kubernetes does not validate every option against every filesystem. Treat mount options as a storage-driver and operating-system decision, not as a harmless place to experiment in a shared class.
-
-```yaml
-apiVersion: storage.k8s.io/v1
-kind: StorageClass
-metadata:
-  name: with-mount-options
-provisioner: kubernetes.io/aws-ebs
-mountOptions:
-  - discard
-  - noatime
-  - nodiratime
-parameters:
-  type: gp3
-  fsType: ext4
-```
-
-Stop and think: a PVC was created from a StorageClass that has `allowVolumeExpansion: false`, and the database is running out of space. Can you change the StorageClass to `allowVolumeExpansion: true` and then expand that PVC?
-
-Yes. An administrator can enable expansion on the current StorageClass. Kubernetes checks that setting when you request more space for a bound PVC. The driver and volume type must also support expansion. Set `allowVolumeExpansion: true` for classes where future growth is plausible, especially database and stateful-service classes. Use quotas, admission controls, and cost review to control abuse. Do not remove expansion capability just because you want people to plan better; incidents often arrive after the original estimate stops being useful.
+- **CSI parameter prefix**: `external-provisioner` intercepts keys prefixed with `csi.storage.k8s.io/` (such as `csi.storage.k8s.io/fstype` and secret references) instead of passing them as opaque vendor parameters ([CSI external-provisioner — StorageClass Parameters](https://kubernetes-csi.github.io/docs/external-provisioner.html#storageclass-parameters)). Always prefer `csi.storage.k8s.io/fstype: ext4` over legacy unprefixed `fsType`.
+- **Mount options**: `mountOptions` are copied onto dynamically created PVs and are **not** validated on the StorageClass or PV. If the volume plugin does not support mount options, provisioning fails; if a mount option is invalid for the filesystem, mounting fails when a Pod starts ([Storage Classes — Mount options](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#mount-options)).
 
 ---
 
-## Troubleshooting Dynamic Provisioning Failures
+## Troubleshooting Dynamic Provisioning
 
-When dynamic provisioning fails, the PVC usually remains `Pending`. That is not enough information by itself because `Pending` can mean the PVC is intentionally waiting for the first consumer, waiting for a static PV, waiting for an external provisioner, or failing repeatedly because the backend rejected the request. Your first move should be to read events on the PVC, then inspect the StorageClass, then inspect the provisioner controller. That sequence follows the request path from claim to policy to actor.
+A `Pending` PVC is a symptom, not a diagnosis. Follow the request chain in four steps so you isolate the failing layer before changing any object:
+
+```text
++-------+     +--------------+     +------------------+     +------------+
+| 1.PVC | --> | 2.Storage    | --> | 3.Pod /          | --> | 4.CSI /    |
+| event |     |   Class      |     |   Scheduler      |     |   Driver   |
++-------+     +--------------+     +------------------+     +------------+
+```
+
+1. **Check the PVC and its events**: Is `storageClassName` what you intended? Does `kubectl describe pvc` report `WaitForFirstConsumer`, `ExternalProvisioning`, `ProvisioningFailed`, or `FailedBinding`?
+2. **Check the StorageClass**: Does the named class exist? Does its `provisioner` match a running controller? Are multiple defaults hiding behind `kubectl get storageclass`?
+3. **Check the consuming Pod**: If the class uses `WaitForFirstConsumer`, does a Pod reference the PVC? Does `kubectl describe pod` show `FailedScheduling` (such as a zone conflict) or did the Pod set `spec.nodeName` and bypass the scheduler?
+4. **Check provisioner Pods and logs across all namespaces**: Provisioners do not always live in `kube-system` (for example, `rancher.io/local-path` runs in `local-path-storage`) ([Rancher local-path-provisioner](https://github.com/rancher/local-path-provisioner#installation)). For multi-replica CSI deployments that use leader election (such as AWS EBS CSI's 2-replica `ebs-csi-controller`), pass `--all-pods=true` to `kubectl logs` so you do not read only the standby replica ([AWS EBS CSI controller.yaml](https://github.com/kubernetes-sigs/aws-ebs-csi-driver/blob/master/deploy/kubernetes/base/controller.yaml)).
 
 ```bash
-kubectl describe persistentvolumeclaim dynamic-pvc
+# Layer 1: PVC class, status, and events (prefer describe over --sort-by=.lastTimestamp)
+kubectl get pvc <CLAIM-NAME>
+kubectl describe pvc <CLAIM-NAME>
+
+# Layer 2: StorageClass policy and all default annotations
+kubectl get storageclass <STORAGECLASS-NAME> -o yaml
+
+# Layer 3: Consuming Pod scheduling and mount events
+kubectl describe pod <POD-NAME>
+
+# Layer 4: Find provisioner Pods in every namespace, then read all replicas' logs
+kubectl get pods -A
+kubectl logs -n <PROVISIONER-NS> deploy/<PROVISIONER-DEPLOY> -c <CONTAINER-NAME> --all-pods=true
 ```
 
-The events section often tells you whether the problem is structural or backend-specific. A message about waiting for the first consumer may be healthy when the class uses `WaitForFirstConsumer`. A message about an unknown provisioner points at the StorageClass or missing controller. A cloud API error, quota error, permission error, or invalid parameter points at the CSI controller logs and the provider-side configuration.
+Avoid `kubectl get events --sort-by=.lastTimestamp`: newer Kubernetes event producers write `eventTime` and `series.lastObservedTime` instead of legacy `lastTimestamp`, so sorting by `.lastTimestamp` can misorder events or exit with `couldn't find any field with path` ([event_recorder.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/client-go/tools/events/event_recorder.go)). Use `kubectl describe pvc <CLAIM-NAME>` and `kubectl describe pod <POD-NAME>` instead.
 
-```bash
-kubectl get storageclass fast -o yaml
-kubectl get pods -n kube-system
-```
+### Quick Decision Table
 
-If the PVC event lacks detail, check the controller logs for the relevant CSI driver. The namespace and deployment name vary by installation, so list the system pods rather than memorizing one deployment name. The command below preserves the original AWS EBS example, but the same method applies to other drivers. Look for failed create-volume calls, invalid parameters, permission denials, topology errors, and quota messages.
+| Decision | Prefer This | Avoid This | Why |
+|----------|-------------|------------|-----|
+| Unknown cluster provisioner | Inspect `kubectl get storageclass` and `kubectl get pods -A` | Guessing a provisioner string | A one-character mismatch leaves PVCs `Pending` forever. |
+| Zonal block or node-local storage | `WaitForFirstConsumer` | `Immediate` | Prevents `FailedScheduling` zone conflicts and `no node was specified` errors ([Storage Classes — Volume binding mode](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#volume-binding-mode)). |
+| Static PV binding | Match the PV's `storageClassName` (`""` only if PV is classless) | Omitting `storageClassName` | Omission invokes the default StorageClass ([Persistent Volumes — Class](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#class-1)). |
+| Production stateful data | Lesson advice. `reclaimPolicy: Retain` plus a retirement runbook | `Delete` by habit | Accidental PVC deletion does not destroy the backing disk. |
+| Disposable lab or preview storage | Lesson advice. `reclaimPolicy: Delete` plus quotas | `Retain` everywhere | Automatic cleanup avoids orphaned disks and surprise bills. |
+| Future storage growth | `allowVolumeExpansion: true` where driver supports it | Leaving it off or editing PV capacity manually | Allows in-place PVC growth without migration ([Expanding Persistent Volumes Claims](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#expanding-persistent-volumes-claims)). |
 
-```bash
-# Example for AWS EBS CSI driver
-kubectl logs -n kube-system deploy/ebs-csi-controller -c csi-provisioner
-```
+### Common Mistakes
 
-You should also verify whether delayed binding is the expected state. With `WaitForFirstConsumer`, a PVC can remain pending until a pod uses it, and that may be correct. If a learner sees `Pending` and immediately changes the StorageClass to `Immediate`, they may create the wrong-zone problem the delayed mode was designed to prevent. Instead, create or inspect the consuming pod and read scheduler events together with PVC events.
-
-```bash
-kubectl describe pod dynamic-pod
-kubectl get events --sort-by=.lastTimestamp
-```
-
-A compact diagnostic path keeps you from chasing noise. First, check whether the PVC names a class or relies on a default. Second, check whether that class exists and has the expected provisioner string. Third, check whether binding should wait for a consumer. Fourth, check whether a controller pod is running for that provisioner. Fifth, read controller logs only after you know which driver should be acting.
-
-```bash
-kubectl get persistentvolumeclaim dynamic-pvc -o jsonpath='{.spec.storageClassName}{"\n"}'
-kubectl get storageclass
-kubectl describe storageclass fast
-kubectl get persistentvolume
-```
-
-Exercise scenario: a PVC has no `storageClassName`, the cluster has two default StorageClasses, and the resulting PV uses the slower backend. The fix is not to patch the PVC after provisioning and hope the disk changes. Review the default annotations, remove the unintended default, and create a new claim if the workload needs a different class. Dynamic provisioning chooses the class at claim time, not after the volume has already been created.
-
-### Worked Failure Walkthroughs
-
-The fastest way to diagnose StorageClass issues is to separate control-plane intent from backend execution. The PVC tells you what the workload requested, the StorageClass tells you which policy Kubernetes applied, and the provisioner logs tell you what happened when the backend was contacted. Those are three different layers, and mixing them together leads to bad fixes. For example, changing a pod spec cannot repair an invalid StorageClass parameter, and changing a StorageClass cannot move a volume that was already created in the wrong zone.
-
-```
-+-------+     +--------------+     +------------------+     +------+
-| PVC   | --> | StorageClass | --> | CSI provisioner  | --> | PV   |
-+-------+     +--------------+     +------------------+     +------+
-```
-
-Consider a PVC that remains pending in a class using `WaitForFirstConsumer`. If no pod references the claim, the pending state is evidence that the class is doing what it was told to do. If a pod does reference the claim and the pod cannot schedule, the issue may be node selectors, taints, resource pressure, or topology constraints. If the pod schedules and provisioning still fails, then the evidence moves toward the provisioner and backend. That progression keeps you from "fixing" delayed binding when the actual problem is scheduling.
-
-A bound PVC and a `Pending` pod can signal a zone conflict. Check the pod's `FailedScheduling` events and compare the PV's node affinity with the pod's constraints and node labels. If the volume is already bound to a zone that cannot serve the pod, switching the StorageClass to `WaitForFirstConsumer` only protects future claims. The existing claim usually needs a new volume, a data migration, or a deliberate rescheduling strategy that places the pod where the volume can attach.
-
-```
-+----------+     +-------------+     +-----------------+
-| PV zone  | --> | Node zone   | --> | Affinity check  |
-+----------+     +-------------+     +-----------------+
-| 1a       |     | 1a          |     | matches         |
-| 1a       |     | 1b          |     | node rejected   |
-+----------+     +-------------+     +-----------------+
-```
-
-Parameter failures often look like ordinary pending PVCs until you inspect events. A typo in a storage account type, disk type, encryption parameter, or filesystem option can pass Kubernetes API validation because the parameter map is mostly opaque to Kubernetes. The CSI driver is the component that knows whether the backend accepts the option. That is why a valid YAML file can still produce a failed provisioning event, and why vendor documentation belongs in the troubleshooting loop.
-
-Default-class surprises are especially common during migrations. A platform team may introduce a new default class while the older one still has the default annotation, or a lab may patch a temporary class to default and forget to remove it. PVC authors who omit `storageClassName` have delegated the choice to the cluster. If that delegation is not intentional, write the class explicitly. For a static PV, match the PV's `storageClassName` on the claim. Use `storageClassName: ""` only for a classless PV. To request a specific PV, also set `spec.volumeName` on the claim to the PV's name.
-
-```
-+---------------------+     +-------------------------+
-| PVC field           |     | Kubernetes behavior     |
-+---------------------+     +-------------------------+
-| omitted             | --> | may use default class   |
-| storageClassName:"" | --> | no dynamic provisioning |
-| storageClassName:X  | --> | request class X         |
-+---------------------+     +-------------------------+
-```
-
-Expansion failures require a calm read of conditions. A claim that still reports the old capacity is not automatically broken after a resize patch. The backend may be resizing, or the filesystem may be waiting for a mount operation. Read `kubectl describe persistentvolumeclaim` before restarting workloads or replacing the claim. If `allowVolumeExpansion` is false or unset, an administrator can set it to `true` on the existing StorageClass, then you can increase the bound PVC's request. Plan a controlled migration if the driver or volume type cannot expand the volume.
-
-Reclaim-policy mistakes demand a different kind of caution because they affect deletion. If a production class used `Delete`, the dangerous moment is not claim creation; it is claim deletion. A direct PV reclaim-policy patch can protect already created PVs, but it should be done after confirming which volumes contain data that must be retained. Conversely, a development class using `Retain` is not immediately dangerous to data, but it can quietly accumulate orphaned disks and cost.
-
-```
-+------------+     +----------------+     +--------------------+
-| PVC action | --> | PV policy      | --> | Backend result     |
-+------------+     +----------------+     +--------------------+
-| delete     |     | Delete         |     | remove storage     |
-| delete     |     | Retain         |     | keep storage       |
-+------------+     +----------------+     +--------------------+
-```
-
-The CKA exam often rewards exact observation over broad theory. If you can show the claim's class, describe the class, inspect events, and read the right controller logs, you can usually locate the failing layer quickly. Avoid changing multiple objects at once during diagnosis. Make one change that corresponds to one hypothesis, then re-check events. This discipline matters because storage objects can create real backend resources, and careless retries can leave volumes behind.
-
-There is also a design lesson hiding inside every failure. Pending PVCs teach you to name classes clearly and install the right provisioner. Wrong-zone volumes teach you to delay binding for topology-aware storage. Expansion incidents teach you to enable growth before pressure arrives. Reclaim-policy accidents teach you to separate disposable and protected data. A good module exercise is not just a way to pass the lab; it is a rehearsal for reading those production signals in order.
-
-### Provider-Aware Design Notes
-
-Cloud block storage is convenient because it feels like a disk, but that simplicity is scoped by topology and attachment rules. EBS, Persistent Disk, and Azure Disk classes should make zone behavior explicit through delayed binding unless your platform has a specific reason to choose otherwise. Their performance settings should be tied to workload expectations, not to a generic idea of "fast." A cache, a relational database, and a build workspace may all use block storage, yet they have different retention and expansion needs.
-
-Network file storage has a different shape. It may be reachable from many nodes, and it may support access modes that block disks cannot. That can make `Immediate` acceptable because the storage is not created in a single attach zone, but it does not remove the need to understand backend limits. Shared filesystems can have their own quotas, permissions, latency patterns, and failure modes. The StorageClass still represents a policy contract, even when zone placement is less central.
-
-Local-path and hostPath-style dynamic provisioning are excellent teaching tools because they make PV creation visible in a small cluster. They are also the easiest place to learn the wrong lesson. A local path is not magically replicated because Kubernetes created a PV object for it. If the node is lost, drained, or unavailable, the data path can be unavailable too. Use local provisioners for labs, edge cases, and deliberate local-storage designs, not as a casual substitute for durable storage.
-
-CSI sidecars explain why StorageClass troubleshooting often requires more than one controller log. The external provisioner watches PVCs and creates volumes, the external resizer reacts to expansion requests, and other sidecars handle attachment, snapshots, or registration depending on the driver. You do not need to memorize every sidecar for the CKA exam, but you should know that a storage failure may occur after the PVC is accepted. Kubernetes stores desired state; CSI components reconcile that state with the backend.
-
-For a production platform, class names should be part of the user interface. A developer should not need to know that `gp3` is a disk type just to choose safe default storage, but the platform team should document what `standard`, `database-retain`, or `shared-rwx` means. Good names reduce support tickets because they guide behavior before anyone writes YAML. Bad names force users to read provider parameters and guess which class protects their workload.
-
-Admission policy can make StorageClasses safer without making them mysterious. A cluster can require explicit classes in production namespaces, restrict expensive classes to approved teams, or prevent `Retain` classes in disposable environments. Those policies sit outside the StorageClass object, but they reinforce the same design goals. The module focuses on Kubernetes objects because that is what the exam tests, while real platforms often add policy around those objects to keep choices consistent.
-
-Monitoring completes the design. Dynamic provisioning hides manual disk creation, so operators need visibility into PVC counts, pending claims, orphaned retained volumes, expansion events, quota pressure, and provisioner errors. A class that works during a lab may still be operationally weak if nobody can see failed backend calls or abandoned volumes. When you design a class, also decide how you will notice that it is being misused or failing.
-
-The practical rule is simple: treat StorageClasses as durable platform APIs. Once teams put them in manifests, changing semantics can break assumptions about cost, deletion, scheduling, and recovery. Create a small set, document them, test them with real PVCs and pods, and avoid changing existing classes casually. When semantics must change, create a new class name and migrate users deliberately instead of silently changing the meaning of an old name.
-
-### Exam-Speed Command Reading
-
-The CKA exam does not require you to remember every provider parameter, but it does require you to read Kubernetes state efficiently. Build the habit of pairing a short command with a question. `kubectl get storageclass` answers "what policies exist?" `kubectl describe persistentvolumeclaim` answers "what is Kubernetes waiting for?" `kubectl get persistentvolume` answers "what was created?" `kubectl logs` on the provisioner answers "what did the backend reject?"
-
-When time is short, do not start by editing YAML. Observe first, because storage edits can create or delete backend resources. A single `kubectl describe` may show that the PVC is only waiting for a first consumer, which means the correct next step is to create the pod, not to change the class. Another describe may show a provisioner error, which means editing a pod would waste time. Observation protects both your score and your data.
-
-The same command-reading habit applies to cleanup. If a class uses `Delete`, deleting the claim may remove the backing volume. If a class uses `Retain`, deleting the claim may leave a released PV and backend storage that needs manual handling. Before deleting storage objects in a shared environment, read the reclaim policy and confirm whether the data is disposable. In the exam lab, cleanup is usually safe, but the habit should still be deliberate.
-
-Finally, remember that StorageClass problems are rarely solved by one universal command. The correct command depends on which layer is suspect. PVC events point at claim and provisioning status, StorageClass YAML points at policy, pod events point at scheduling and mounting, and controller logs point at backend calls. If you can explain which layer a command tests, you are already thinking like an operator rather than a command memorizer.
-
----
-
-## Patterns & Anti-Patterns
-
-Patterns for StorageClasses are mostly about making safe choices easy. A good platform exposes a small set of named classes that map to real workload needs, then documents which class to use for development, production databases, shared files, local labs, and high-performance workloads. Too many classes push provider-specific complexity back onto application teams. Too few classes force critical workloads and disposable workloads through the same policy.
-
-| Pattern | When to Use It | Why It Works | Scaling Consideration |
-|---------|----------------|--------------|-----------------------|
-| Default general-purpose class | Most namespaces need ordinary RWO storage | Developers can omit `storageClassName` safely | Keep cost and reclaim behavior conservative |
-| Retain class for production data | Databases and stateful systems with recovery needs | Accidental PVC deletion does not delete the backend volume | Requires cleanup process for retired volumes |
-| WaitForFirstConsumer for topology-aware storage | Zonal cloud disks and local storage | Scheduler and provisioner agree on node or zone placement | Pair with node labels and pod scheduling constraints |
-| Expandable classes for growing data | Logs, databases, registries, and caches | Operators can increase capacity without replacing the claim | Monitor quota and cost so growth remains visible |
-
-Anti-patterns usually come from copying a StorageClass without understanding the environment. The YAML may be valid, but the cluster may lack the driver, the backend may reject a parameter, or the chosen policy may conflict with the data lifecycle. Treat StorageClasses like API-facing platform contracts. Once teams depend on them, changing semantics can affect many workloads even though the object itself looks small.
-
-| Anti-Pattern | What Goes Wrong | Better Alternative |
-|--------------|-----------------|--------------------|
-| One class named `fast` for every workload | Teams cannot tell cost, durability, or reclaim behavior from the name | Use names that describe intent, such as `standard-delete` or `prod-retain` |
-| `Immediate` for zonal disks | Volumes can be created in a zone the consuming pod cannot use | Use `WaitForFirstConsumer` for topology-sensitive storage |
-| Multiple default classes | PVCs without a class may use a surprising backend | Keep exactly one default and audit annotations after changes |
-| `Retain` everywhere | Deleted test PVCs leave billable volumes behind | Use `Delete` for disposable classes and `Retain` for protected data |
-| Provider parameters copied across clouds | Provisioning fails because driver keys differ | Read the installed driver docs and verify with a small PVC |
-| Expansion disabled by habit | Resize requests are rejected until the class allows expansion | Enable expansion where the driver supports it and control growth with quota |
-
-The strongest pattern is to design StorageClasses from workload intent backward. Ask what the workload needs for availability, performance, deletion safety, expansion, topology, and cost. Then choose the driver and parameters that express that intent. This approach is slower than copying the first example from documentation, but it produces classes that survive real operational pressure.
-
----
-
-## Decision Framework
-
-Use the decision process below when you need to design or debug a class. Start with topology because the wrong binding mode can stop a pod before the application even runs. Then choose lifecycle behavior because deletion policy affects data safety. Finally choose provider parameters because they tune the storage product after the bigger operational choices are already correct.
-
-```
-+--------------------------------------------------------------+
-|                 StorageClass Decision Path                   |
-+--------------------------------------------------------------+
-| Does storage attach only in one zone or on one node?          |
-|   yes -> use WaitForFirstConsumer                            |
-|   no  -> Immediate may be acceptable for network storage     |
-|                                                              |
-| Is the data disposable after PVC deletion?                    |
-|   yes -> reclaimPolicy: Delete                               |
-|   no  -> reclaimPolicy: Retain                               |
-|                                                              |
-| Can the workload grow over time?                             |
-|   yes -> allowVolumeExpansion: true if the driver supports it|
-|   no  -> document why expansion is intentionally disabled    |
-|                                                              |
-| Do teams need different cost or performance tiers?            |
-|   yes -> create a small named set of classes                  |
-|   no  -> keep one clear default class                        |
-+--------------------------------------------------------------+
-```
-
-| Decision | Prefer This | Avoid This | Reason |
-|----------|-------------|------------|--------|
-| Unknown cluster provisioner | Inspect existing classes and CSI pods | Guessing a driver name | Provisioner names are installation-specific |
-| Zonal block storage | `WaitForFirstConsumer` | `Immediate` | Delayed binding prevents wrong-zone volumes |
-| Static PV binding | Match the PV's class on the PVC. Use `""` only for a classless PV | Omitting the field on the PVC | Omission may invoke the default class |
-| Production data deletion | `Retain` plus cleanup runbook | `Delete` by habit | Human review protects data during mistakes |
-| Lab or preview environments | `Delete` plus quotas | `Retain` everywhere | Automatic cleanup prevents leaked disks |
-| Database growth | Expansion enabled and monitored | Recreating PVCs during pressure | Expansion is safer than migration during incidents |
-
-Which approach would you choose here and why: a two-node local lab needs quick PVCs for exercises, while a multi-zone production cluster needs disks for databases. The lab can accept a local-path class with `Delete` because the data is disposable. The production cluster should use the installed CSI driver, delayed binding, expansion enabled, encryption if required, and a reclaim policy chosen by the data-retention standard.
-
-The framework also helps during failure analysis. If a PVC is pending, classify the wait: defaulting, static binding, delayed binding, missing provisioner, invalid backend request, or scheduler conflict. Each category has a different next command. Good troubleshooting is not running every command you know; it is choosing the command that tests the next most likely link in the chain.
+| Mistake | Why It Breaks | How to Fix It |
+|---------|---------------|---------------|
+| Trusting `(default)` in `kubectl get storageclass` to rule out duplicate defaults | Kubernetes {{exam-version cka}} prints `(default)` only on the single newest default ([printers.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/printers/internalversion/printers.go)) | Check both `storageclass.kubernetes.io/is-default-class` and `storageclass.beta.kubernetes.io/is-default-class` across every class. |
+| Trying to patch `volumeBindingMode` or `reclaimPolicy` on an existing StorageClass | Both fields are immutable in Kubernetes {{exam-version cka}} ([StorageClass validation](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/storage/validation/validation.go)) | Create a new StorageClass for future PVCs; patch existing PVs directly to change their reclaim policy. |
+| Setting `spec.nodeName` on a Pod with a `WaitForFirstConsumer` PVC | `nodeName` bypasses `kube-scheduler`, so binding never runs ([Storage Classes — Volume binding mode](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#volume-binding-mode)) | Use `nodeSelector` (`kubernetes.io/hostname`) instead of `spec.nodeName`. |
+| Using unprefixed `fsType` with CSI drivers | Deprecated in AWS EBS CSI and rejected with `InvalidArgument` in GCP PD CSI ([GCP PD CSI parameters.go](https://github.com/kubernetes-sigs/gcp-compute-persistent-disk-csi-driver/blob/master/pkg/parameters/parameters.go)) | Use `csi.storage.k8s.io/fstype: ext4`. |
+| Assuming `Pending` alone proves `WaitForFirstConsumer` | A missing StorageClass or broken provisioner also leaves the PVC `Pending` | Confirm the `WaitForFirstConsumer` event in `kubectl describe pvc <CLAIM-NAME>`. |
+| Checking only `-n kube-system` for provisioner Pods | Provisioners often run in their own namespace, such as `local-path-storage` | Search all namespaces with `kubectl get pods -A`. |
+| Trying to shrink a bound PVC below `.status.capacity` | Kubernetes never shrinks allocated capacity ([Recovering from Failure when Expanding Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#recovering-from-failure-when-expanding-volumes)) | Migrate data to a smaller PVC; lower `.spec.resources.requests.storage` only to retry a failed expansion above `.status.capacity`. |
 
 ---
 
 ## Did You Know?
 
-- Kubernetes has supported the `storage.k8s.io/v1` StorageClass API as the stable API for years, which is why modern examples should not use the old beta API group. The in-tree `kubernetes.io/aws-ebs` provisioner was removed in Kubernetes 1.27, so new clusters should use the EBS CSI driver (`ebs.csi.aws.com`) instead.
-- The `storageclass.kubernetes.io/is-default-class` annotation can exist on more than one class, and Kubernetes chooses the most recently created default for a PVC that omits `storageClassName`.
-- `WaitForFirstConsumer` became a stable StorageClass behavior so topology-aware provisioning could wait for a pod scheduling decision instead of guessing a zone too early.
-- PVC expansion can increase requested storage, but Kubernetes does not support shrinking a PVC, so a mistaken oversized request needs a migration plan rather than a reverse patch.
-
----
-
-## Common Mistakes
-
-| Mistake | Why It Happens | How to Fix It |
-|---------|----------------|---------------|
-| Multiple default StorageClasses | Teams patch defaults during migrations and forget to remove the older annotation | Keep exactly one default and verify `kubectl get storageclass` after changes |
-| Wrong provisioner for platform | Examples are copied from another cloud or from legacy in-tree documentation | Inspect installed CSI drivers and use the exact provisioner string they watch |
-| `Immediate` mode with zonal storage | The class is copied from a network-storage example without considering topology | Use `WaitForFirstConsumer` for EBS, Persistent Disk, Azure Disk, and local storage |
-| Forgetting `allowVolumeExpansion` | The first PVC works, so future growth is ignored until an incident | Enable expansion where the driver supports it and govern growth with quotas |
-| Wrong parameters for the provisioner | Parameter names look portable but are driver-specific strings | Check vendor documentation and read provisioner logs for backend rejection messages |
-| Trying to shrink a PVC | Operators assume storage requests behave like CPU and memory requests | Migrate data to a smaller PVC because Kubernetes supports expansion, not shrink |
-| Omitting `storageClassName` for static binding | The empty field is confused with the empty string | Set the PVC's `storageClassName` to the PV's class name or `""` for a classless PV |
+- `StorageClass` reached `storage.k8s.io/v1` in Kubernetes v1.6, and the old beta API **version** (`storage.k8s.io/v1beta1`) was removed in Kubernetes v1.22 ([API Deprecation Guide — Storage resources v1.22](https://v1-37.docs.kubernetes.io/docs/reference/using-api/deprecation-guide/#storage-resources-v122)). <!-- exam-version-literal: historical 1.22 -->
+- In-tree `kubernetes.io/aws-ebs` and `kubernetes.io/azure-disk` drivers were removed in Kubernetes v1.27; modern clusters rely on out-of-tree CSI drivers ([Storage Classes — AWS EBS](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#aws-ebs), [Storage Classes — Azure Disk](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#azure-disk)). <!-- exam-version-literal: historical 1.27 -->
+- Retroactive default StorageClass assignment became stable in Kubernetes v1.28, making it safe to clear an old default annotation before setting the new one ([Retroactive default StorageClass assignment](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#retroactive-default-storageclass-assignment)). <!-- exam-version-literal: historical 1.28 -->
+- If an oversized PVC expansion fails, you do not have to abandon the PVC: Kubernetes {{exam-version cka}} lets you reduce `.spec.resources.requests.storage` below the failed request as long as it remains above `.status.capacity` ([Recovering from Failure when Expanding Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#recovering-from-failure-when-expanding-volumes)).
 
 ---
 
 ## Quiz
 
 <details>
-<summary>Q1: A developer creates a PVC in a cluster with a default StorageClass named <code>gp3-standard</code>, but they expected it to bind to a manually created PV. A new dynamic PV appears instead. What happened, and how should the claim be written?</summary>
+<summary>Q1: A cluster has a default StorageClass named <code>gp3-standard</code>. A developer omits <code>storageClassName</code> on a PVC expecting it to bind to a classless static PV, but Kubernetes dynamically provisions a new PV instead. Why, and how should the PVC be written?</summary>
 
-When `storageClassName` is omitted, Kubernetes can apply the default StorageClass, so the PVC requested dynamic provisioning through `gp3-standard`. The manual PV was not ignored randomly; the claim asked for the default class by omission. To bind only to a classless static PV, set `storageClassName: ""` on the PVC and ensure the PV also has no class. This distinction is why omitted and empty are different in PVC specs.
-
-</details>
-
-<details>
-<summary>Q2: A class with <code>volumeBindingMode: Immediate</code> provisions an EBS volume in <code>us-east-1a</code>. A pod restricted to <code>us-east-1b</code> stays Pending. Why can’t the scheduler place it, and which setting prevents this conflict for new claims?</summary>
-
-`Immediate` allowed provisioning before the scheduler knew the pod's constraints. The PV's node affinity excludes every node in `us-east-1b`, and the pod cannot run in `us-east-1a`. `WaitForFirstConsumer` delays provisioning so the driver can create the volume in the selected node's zone.
+When `storageClassName` is omitted, the `DefaultStorageClass` admission controller assigns the cluster default (`gp3-standard`), triggering dynamic provisioning ([Persistent Volumes — Class](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#class-1)). To bind only to a classless static PV, set `storageClassName: ""` on the PVC (and match the PV's class name instead if the static PV belongs to a named class).
 
 </details>
 
 <details>
-<summary>Q3: A database PVC is patched from <code>50Gi</code> to <code>100Gi</code>, and <code>kubectl describe</code> shows <code>FileSystemResizePending</code>. Should the operator recreate the PVC?</summary>
+<summary>Q2: A StorageClass uses <code>volumeBindingMode: Immediate</code> for zonal EBS volumes. A PVC binds to a PV in <code>us-east-1a</code>, and a Pod with <code>nodeSelector</code> requiring <code>us-east-1b</code> stays Pending. What is the exact failure mechanism, and how do you prevent it for future claims?</summary>
 
-Recreating the PVC is the wrong first reaction because `FileSystemResizePending` can be part of a normal expansion flow. It means the backend capacity has been handled, but the filesystem inside the mounted volume still needs to grow. The operator should check whether the pod is running, whether the driver supports online filesystem expansion, and whether a remount or restart is needed. Check the Pod events for node-side resize errors. If recovery requires deleting the PVC, first verify a database backup and confirm that the bound PV's reclaim policy is `Retain`. With `Delete`, removing the claim can delete the backing disk.
-
-</details>
-
-<details>
-<summary>Q4: An administrator finds two classes annotated as default, <code>gp3-fast</code> and <code>standard-hdd</code>. A PVC without <code>storageClassName</code> used the slower class. How should the admin fix the cluster policy?</summary>
-
-Kubernetes resolves multiple defaults by choosing the most recently created default class, but that behavior is confusing for users. The admin should remove the default annotation from the unintended class and verify that only one class shows as default. Existing PVs already provisioned from the wrong class will not change just because the annotation is fixed. Workloads that need the other backend should receive new PVCs using the intended class.
+`Immediate` provisioned the PV before the scheduler saw the Pod, and the CSI provisioner wrote `us-east-1a` into `pv.spec.nodeAffinity`. Because `kube-scheduler` enforces PV node affinity, no node satisfies both the Pod's `nodeSelector` (`us-east-1b`) and the PV's `nodeAffinity` (`us-east-1a`), so the Pod stays `Pending` with `FailedScheduling` (`node(s) didn't match PersistentVolume's node affinity`) ([binder.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/scheduler/framework/plugins/volumebinding/binder.go)). Prevent this for future claims by creating a StorageClass with `volumeBindingMode: WaitForFirstConsumer`.
 
 </details>
 
 <details>
-<summary>Q5: A production StorageClass used <code>reclaimPolicy: Delete</code>, and several PVs were already created from it. Can recreating the StorageClass protect those existing PVs?</summary>
+<summary>Q3: A database PVC is resized from <code>50Gi</code> to <code>100Gi</code>, and <code>kubectl describe pvc</code> shows both <code>Resizing=True</code> and <code>FileSystemResizePending=True</code>. What stage is the resize in, and should you delete the PVC?</summary>
 
-Recreating the StorageClass only changes behavior for future dynamically created PVs. Existing PVs keep the reclaim policy they received when they were created. To protect those volumes, the admin must inspect and patch the PVs directly if the organization decides they should be retained. This is why reclaim policy is a high-impact setting even though it is only one line in the class.
-
-</details>
-
-<details>
-<summary>Q6: A PVC is pending, the class uses <code>WaitForFirstConsumer</code>, and no pod currently references the claim. Is the pending state a failure?</summary>
-
-Not necessarily. With `WaitForFirstConsumer`, provisioning and binding can be intentionally delayed until a pod uses the claim. The next step is to create or inspect the consuming pod and read its scheduling events. If the pod exists and scheduling still cannot proceed, then investigate topology constraints, provisioner logs, and StorageClass parameters. Treating every pending PVC as a provisioner failure can lead to unnecessary class changes.
+Do not delete the PVC. When `FileSystemResizePending=True` appears (even alongside a retained `Resizing=True`), the backend controller resize has already finished and the node is waiting to expand the filesystem when a Pod mounts or restarts with the volume ([resize_util.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/util/resize_util.go)). Check Pod events and `.status.allocatedResourceStatuses`. If an expansion failed due to an oversized request, first try lowering `.spec.resources.requests.storage` to a value still above `.status.capacity`; if admin recovery via PVC deletion is ever required, verify a backup and patch the bound PV's reclaim policy to `Retain` before deleting the claim ([Recovering from Failure when Expanding Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#recovering-from-failure-when-expanding-volumes)).
 
 </details>
 
 <details>
-<summary>Q7: You need one class for disposable preview environments and one class for production databases. How would you compare the reclaim policy, binding mode, and expansion choices?</summary>
+<summary>Q4: An operator notices a PVC without <code>storageClassName</code> used the wrong StorageClass, even though <code>kubectl get storageclass</code> only shows <code>(default)</code> on one row. How could two defaults exist, and how do you audit and fix them?</summary>
 
-For previews, `Delete` is usually appropriate because the data is disposable and automatic cleanup prevents leaked volumes. For production databases, `Retain` is often safer because PVC deletion should not immediately delete the backend disk. Both classes should usually use `WaitForFirstConsumer` for zonal block storage, and the production class should enable expansion when the driver supports it. The preview class may also enable expansion, but quota and cost controls should keep temporary environments bounded.
+In Kubernetes {{exam-version cka}}, `kubectl get storageclass` prints `(default)` only on the single effective default (the most recently created class with a `"true"` default annotation), hiding any older class that still carries `is-default-class: "true"` ([printers.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/printers/internalversion/printers.go)). Audit both `storageclass.kubernetes.io/is-default-class` and `storageclass.beta.kubernetes.io/is-default-class` on every StorageClass, set the unintended default annotation(s) to `"false"`, and keep exactly one `"true"`. Already-provisioned PVs do not move to another class; workloads needing the other tier require a new PVC.
+
+</details>
+
+<details>
+<summary>Q5: A production StorageClass had <code>reclaimPolicy: Delete</code>, and several PVs were already created from it. Can you patch <code>reclaimPolicy</code> on the StorageClass to protect those PVs?</summary>
+
+No—for two reasons. First, `reclaimPolicy` is immutable on a StorageClass, so Kubernetes rejects an in-place patch ([StorageClass validation](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/storage/validation/validation.go)). Second, even creating a new StorageClass with `Retain` only affects future PVs. To protect existing PVs, patch `spec.persistentVolumeReclaimPolicy` to `Retain` directly on each bound PV.
+
+</details>
+
+<details>
+<summary>Q6: A PVC references a <code>WaitForFirstConsumer</code> StorageClass and stays <code>Pending</code>. A developer created a Pod that uses the PVC and set <code>spec.nodeName: worker-1</code> so it would land on a specific node. Why is the PVC still <code>Pending</code>?</summary>
+
+Setting `spec.nodeName` bypasses `kube-scheduler`, so the volume binding plugin never runs to trigger provisioning or binding for a `WaitForFirstConsumer` PVC ([Storage Classes — Volume binding mode](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#volume-binding-mode)). Replace `spec.nodeName` with `nodeSelector: { kubernetes.io/hostname: worker-1 }` so the scheduler places the Pod and triggers volume binding.
+
+</details>
+
+<details>
+<summary>Q7: A bound PVC uses a StorageClass whose <code>allowVolumeExpansion</code> was omitted (treated as <code>false</code>), and its CSI driver supports expansion. Must you recreate the PVC and migrate data to grow the volume?</summary>
+
+No. `allowVolumeExpansion` is mutable on a live StorageClass, and the `PersistentVolumeClaimResize` admission plugin checks the live StorageClass when you resize a bound PVC ([resize admission.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/plugin/pkg/admission/storage/persistentvolume/resize/admission.go)). Patch `allowVolumeExpansion: true` on the existing StorageClass, then increase `.spec.resources.requests.storage` on the bound PVC.
 
 </details>
 
@@ -740,59 +511,113 @@ For previews, `Delete` is usually appropriate because the data is disposable and
 
 ## Hands-On Exercise: Dynamic Provisioning
 
-Exercise scenario: you will create a StorageClass, create a PVC that uses it, attach that claim to a pod, and verify that a PV appears dynamically. The lab works best on a cluster with a local provisioner, such as kind with Rancher's local-path provisioner or minikube with its hostPath provisioner. If your cluster uses a different provisioner, adapt only the `provisioner` field and keep the diagnostic flow the same.
+This exercise runs inside a disposable, single-node `kind` cluster (`v0.33.0`) with the pinned Kubernetes `v1.37.0` node image and `kubectl` `1.36`–`1.38`. It creates its own kubeconfig, kubectl cache, cluster name, and namespace (`sc-lab`) under `/tmp`, so it never modifies your existing kubeconfig or clusters.
 
-### Task 1: Check Existing StorageClasses
+Cloud provider StorageClasses (AWS EBS, GCP Persistent Disk, Azure Disk) cannot run in a local `kind` cluster and are verified against their official documentation instead. Every command below uses `kind`'s built-in `rancher.io/local-path` provisioner and `busybox:1.36.1`.
 
-Start by reading the cluster rather than guessing. The first command shows the names users can request, and the second command exposes the provisioner string and default annotation. Note which class, if any, is the default for comparison in Task 6.
+### Setup
+
+You need a running Docker daemon, `kind` `v0.33.0`, and `kubectl` (`1.36`–`1.38`) in one Bash session.
+
+The Setup block refuses to run if this shell already records a lab cluster, checks your `kubectl` client minor and Docker daemon, writes the Docker daemon ID into `$SCLAB_DIR/docker-id` before creating the cluster, creates a unique `kind` cluster with a private kubeconfig, defines the guarded `sclab` wrapper function, creates namespace `sc-lab`, and waits until `local-path-provisioner` and the default `standard` StorageClass really answer.
 
 ```bash
-# See what's available
-kubectl get storageclass
-
-# Check if there's a default
-kubectl get storageclass -o custom-columns='NAME:.metadata.name,PROVISIONER:.provisioner,DEFAULT:.metadata.annotations.storageclass\.kubernetes\.io/is-default-class'
+sclab() {
+  command kubectl --kubeconfig "${SCLAB_DIR:?run the Setup block first}/kubeconfig" \
+    --cache-dir "$SCLAB_DIR/cache" \
+    --context "kind-${SCLAB_CLUSTER:?run the Setup block first}" --namespace sc-lab "$@"
+}
+sclab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
+if [[ -n ${SCLAB_CREATED:-} || -n ${SCLAB_DIR:-} ]]; then
+  echo "This shell already records lab cluster '${SCLAB_CLUSTER:-unknown}'; run Cleanup first." >&2; false
+elif [[ -z $sclab_minor || $sclab_minor -lt 36 || $sclab_minor -gt 38 ]]; then
+  echo "kubectl client minor '${sclab_minor:-unknown}' is outside 1.36-1.38; install a supported client first." >&2; false
+elif ! docker info >/dev/null 2>&1; then
+  echo 'This lab needs a running Docker daemon; start it first.' >&2; false
+elif ! SCLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $SCLAB_DOCKER_ID ]]; then
+  echo 'Docker reported no daemon ID; this lab needs it so Cleanup can refuse another daemon.' >&2
+  unset SCLAB_DOCKER_ID; false
+else
+  SCLAB_DIR=$(mktemp -d /tmp/cka-sclab.XXXXXXXX) &&
+    SCLAB_CLUSTER=cka-sclab-$(printf %s "${SCLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
+    printf '%s\n' "$SCLAB_DOCKER_ID" > "$SCLAB_DIR/docker-id" &&
+    printf 'SCLAB_DIR=%s\nSCLAB_CLUSTER=%s\nSCLAB_DOCKER_ID=%s\n' "$SCLAB_DIR" "$SCLAB_CLUSTER" "$SCLAB_DOCKER_ID" &&
+    KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$SCLAB_CLUSTER" \
+      --kubeconfig "$SCLAB_DIR/kubeconfig" --wait 120s \
+      --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
+    SCLAB_CREATED=true &&
+    command kubectl --kubeconfig "$SCLAB_DIR/kubeconfig" --cache-dir "$SCLAB_DIR/cache" \
+      --context "kind-$SCLAB_CLUSTER" create namespace sc-lab &&
+    sclab -n local-path-storage rollout status deployment/local-path-provisioner --timeout=120s &&
+    for _ in $(seq 1 30); do
+      sclab get storageclass standard >/dev/null 2>&1 &&
+        sclab get namespace sc-lab >/dev/null 2>&1 &&
+        break
+      sleep 2
+    done &&
+    sclab get storageclass standard >/dev/null &&
+    sclab version
+fi
 ```
 
+Continue only when Setup printed `SCLAB_DIR=...`, `SCLAB_CLUSTER=...`, `SCLAB_DOCKER_ID=...`, `namespace/sc-lab created`, `deployment "local-path-provisioner" successfully rolled out`, and `Server Version: v1.37.0`.
+
+If you copy any `sclab` command into another terminal without running Setup there, Bash stops immediately (`SCLAB_DIR: run the Setup block first` or `sclab: command not found`) and never touches your real kubeconfig.
+
+If `kind create cluster` fails because a cluster with that name already exists, do not delete it; remove the empty directory with `kept_id=$(<"$SCLAB_DIR/docker-id"); rm -f "$SCLAB_DIR/docker-id" && rmdir "$SCLAB_DIR" && unset SCLAB_DIR SCLAB_CLUSTER SCLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$SCLAB_DIR/docker-id"; false; }` and run Setup again. For any other creation failure, confirm `docker info --format '{{.ID}}'` still prints `$SCLAB_DOCKER_ID`, then check `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters`. If `$SCLAB_CLUSTER` appears there, run `SCLAB_CREATED=true` and run the Cleanup block below. If the listing succeeds and does not show `$SCLAB_CLUSTER`, remove the directory with `rm -f "$SCLAB_DIR/kubeconfig"; kept_id=$(<"$SCLAB_DIR/docker-id"); rm -f "$SCLAB_DIR/docker-id" && rmdir "$SCLAB_DIR" && unset SCLAB_DIR SCLAB_CLUSTER SCLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$SCLAB_DIR/docker-id"; false; }`.
+
+### Exercise 1: Inspect StorageClasses and Create `fast-local`
+
+**Goal:** Inspect the cluster's existing StorageClasses (checking both stable and beta default annotations) and provisioner Pods, then create a StorageClass named `fast-local` with provisioner `rancher.io/local-path`, `reclaimPolicy: Delete`, `volumeBindingMode: WaitForFirstConsumer`, and `allowVolumeExpansion: true`.
+
+Note: `rancher.io/local-path` accepts `allowVolumeExpansion: true` on the StorageClass object so you can practice the field, even though the local-path provisioner does not resize directories.
+
+**Hint:** Use `sclab get storageclass` with `-o custom-columns=...` and `sclab get pods -A` to locate `local-path-provisioner` in `local-path-storage`. Set `volumeBindingMode: WaitForFirstConsumer` explicitly so `rancher.io/local-path` receives the scheduled node.
+
 <details>
-<summary>Solution guidance</summary>
-
-You should see at least one StorageClass if your cluster has dynamic provisioning configured. In kind, the provisioner is often `rancher.io/local-path`; in minikube, it is often `k8s.io/minikube-hostpath`. If the list is empty, you can still study the YAML, but the dynamic provisioning tasks will not succeed until a provisioner is installed.
-
-</details>
-
-### Task 2: Create a StorageClass
-
-This example uses the local-path provisioner because it is common in kind-based practice clusters. Do not copy this provisioner string into a cloud cluster unless that driver is actually installed. The important behavior to observe is `WaitForFirstConsumer`: the PVC can exist before a PV is created, and the pod will trigger the final provisioning decision.
+<summary>Show solution</summary>
 
 ```bash
-cat <<EOF | kubectl apply -f -
+sclab get storageclass
+sclab get storageclass -o custom-columns='NAME:.metadata.name,PROVISIONER:.provisioner,BINDING:.volumeBindingMode,DEFAULT:.metadata.annotations.storageclass\.kubernetes\.io/is-default-class,BETA_DEFAULT:.metadata.annotations.storageclass\.beta\.kubernetes\.io/is-default-class'
+sclab -n local-path-storage get pods
+
+sclab create -f - <<'EOF'
 apiVersion: storage.k8s.io/v1
 kind: StorageClass
 metadata:
-  name: fast
-provisioner: rancher.io/local-path    # For kind; change for your cluster
+  name: fast-local
+provisioner: rancher.io/local-path
 reclaimPolicy: Delete
 volumeBindingMode: WaitForFirstConsumer
 allowVolumeExpansion: true
 EOF
 ```
 
-Volume expansion is primarily a cloud-CSI feature; on `rancher.io/local-path` installs the field may be accepted but silently ignored.
-
-<details>
-<summary>Solution guidance</summary>
-
-`kubectl get storageclass fast -o yaml` should show the class with the provisioner, reclaim policy, binding mode, and expansion setting you applied. If the API rejects the object, check indentation and field names first. If the object is accepted but later claims do not bind, the next likely problem is that no controller is watching the provisioner string.
-
 </details>
 
-### Task 3: Create a PVC Using the StorageClass
-
-Create a small PVC that names the class explicitly. Because the class uses `WaitForFirstConsumer`, a healthy claim may remain pending until a pod uses it. That pending state is the behavior you want to observe; it proves that the binding mode is influencing the workflow.
+**Check Exercise 1:** This check fails if `fast-local` is missing or if any of its four policy fields differ from the goal.
 
 ```bash
-cat <<EOF | kubectl apply -f -
+got=$(sclab get storageclass fast-local -o jsonpath='{.provisioner}|{.reclaimPolicy}|{.volumeBindingMode}|{.allowVolumeExpansion}') &&
+  [[ $got == "rancher.io/local-path|Delete|WaitForFirstConsumer|true" ]] &&
+  echo "PASS Exercise 1: fast-local = $got" || {
+    echo "FAIL Exercise 1: expected rancher.io/local-path|Delete|WaitForFirstConsumer|true, got '${got:-missing}'" >&2
+    false
+  }
+```
+
+### Exercise 2: Confirm `WaitForFirstConsumer` Delays Provisioning
+
+**Goal:** Create a `1Gi` `ReadWriteOnce` PVC named `dynamic-pvc` in namespace `sc-lab` requesting `storageClassName: fast-local`. Confirm both that its status is `Pending` (with no bound PV yet) and that `kubectl describe pvc` records a `WaitForFirstConsumer` event.
+
+**Hint:** Checking `Pending` alone is not enough because a broken StorageClass also leaves a PVC `Pending`. Poll for the `WaitForFirstConsumer` event on `dynamic-pvc` and read `sclab describe pvc dynamic-pvc`.
+
+<details>
+<summary>Show solution</summary>
+
+```bash
+sclab create -f - <<'EOF'
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -803,26 +628,44 @@ spec:
   resources:
     requests:
       storage: 1Gi
-  storageClassName: fast
+  storageClassName: fast-local
 EOF
 
-# Check status - should be Pending when waiting for a consumer
-kubectl get persistentvolumeclaim dynamic-pvc
+for _ in $(seq 1 15); do
+  sclab get events --field-selector involvedObject.name=dynamic-pvc,reason=WaitForFirstConsumer -o name | grep -q . && break
+  sleep 1
+done
+sclab get pvc dynamic-pvc
+sclab describe pvc dynamic-pvc
 ```
-
-<details>
-<summary>Solution guidance</summary>
-
-If the PVC is pending with an event about waiting for the first consumer, that is expected. If it binds immediately, your provisioner or cluster may implement different local behavior, or the class was not applied as expected. If it is pending with provisioning errors, read the events and verify that `fast` names a provisioner that exists in your cluster.
 
 </details>
 
-### Task 4: Create a Pod to Trigger Provisioning
-
-The pod is the first consumer. When the scheduler places this pod, the storage system has enough topology context to provision the backing volume. The container writes a small message into the mounted path so you can verify that the mounted PVC is usable, not merely bound.
+**Check Exercise 2:** This check fails if `dynamic-pvc` is not `Pending`, already bound, referencing the wrong class, or missing the `WaitForFirstConsumer` event.
 
 ```bash
-cat <<EOF | kubectl apply -f -
+phase=$(sclab get pvc dynamic-pvc -o jsonpath='{.status.phase}') &&
+  sc=$(sclab get pvc dynamic-pvc -o jsonpath='{.spec.storageClassName}') &&
+  vol=$(sclab get pvc dynamic-pvc -o jsonpath='{.spec.volumeName}') &&
+  ev=$(sclab get events --field-selector involvedObject.name=dynamic-pvc,reason=WaitForFirstConsumer -o jsonpath='{.items[0].reason}') &&
+  [[ $phase == Pending && $sc == fast-local && -z $vol && $ev == WaitForFirstConsumer ]] &&
+  echo "PASS Exercise 2: dynamic-pvc Pending with WaitForFirstConsumer" || {
+    echo "FAIL Exercise 2: phase=${phase:-?} sc=${sc:-?} vol=${vol:-empty} event=${ev:-none}" >&2
+    false
+  }
+```
+
+### Exercise 3: Attach a Pod and Verify End-to-End Dynamic Provisioning
+
+**Goal:** Create a Pod named `dynamic-pod` (`busybox:1.36.1`) that mounts `dynamic-pvc` at `/data`, writes `Dynamically provisioned!` to `/data/message`, and sleeps. Verify that `dynamic-pvc` transitions to `Bound`, a dynamic PV is created with `storageClassName: fast-local` and `reclaimPolicy: Delete`, and `dynamic-pod` reads back `/data/message`.
+
+**Hint:** Wait for `pod/dynamic-pod` to become `Ready`, read `.spec.volumeName` from `dynamic-pvc` into a shell variable instead of guessing the PV name, inspect that PV, and run `sclab exec dynamic-pod -- cat /data/message`.
+
+<details>
+<summary>Show solution</summary>
+
+```bash
+sclab create -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -830,8 +673,8 @@ metadata:
 spec:
   containers:
   - name: app
-    image: busybox:1.36
-    command: ['sh', '-c', 'echo "Dynamically provisioned!" > /data/message; sleep 3600']
+    image: busybox:1.36.1
+    command: ['sh', '-c', 'echo "Dynamically provisioned!" > /data/message && sleep 3600']
     volumeMounts:
     - name: storage
       mountPath: /data
@@ -840,57 +683,53 @@ spec:
     persistentVolumeClaim:
       claimName: dynamic-pvc
 EOF
+
+sclab wait --for=condition=Ready pod/dynamic-pod --timeout=120s
+sclab get pvc dynamic-pvc
+SCLAB_DYNAMIC_PV=$(sclab get pvc dynamic-pvc -o jsonpath='{.spec.volumeName}')
+sclab get pv "$SCLAB_DYNAMIC_PV"
+sclab exec dynamic-pod -- cat /data/message
 ```
-
-<details>
-<summary>Solution guidance</summary>
-
-After the pod is created, the PVC should move toward `Bound`, and a PV with a generated name should appear. If the pod cannot schedule, describe the pod and check node, taint, and topology messages. If the pod schedules but the claim stays pending, describe the PVC and inspect the provisioner logs.
 
 </details>
 
-### Task 5: Verify Dynamic Provisioning
-
-Verification should follow the object chain. Wait for the pod, check the PVC, identify the generated PV, confirm that the PV records the expected class, and then read the message from the mounted path. This sequence proves the class, claim, volume, and pod are connected.
+**Check Exercise 3:** This check fails unless `dynamic-pod` is Ready, `dynamic-pvc` is `Bound`, the dynamically created PV belongs to `fast-local` with `Delete` reclaim policy, and `/data/message` holds `Dynamically provisioned!`.
 
 ```bash
-# Wait for pod to trigger provisioning and become ready
-kubectl wait --for=condition=Ready pod/dynamic-pod --timeout=60s
-
-# PVC should now be Bound
-kubectl get persistentvolumeclaim dynamic-pvc
-# STATUS: Bound
-
-# A PV was automatically created
-kubectl get persistentvolume
-# Should see a dynamically named PV like pvc-xxxxx
-
-# Check the PV details accurately
-PV_NAME=$(kubectl get persistentvolumeclaim dynamic-pvc -o jsonpath='{.spec.volumeName}')
-kubectl get persistentvolume "$PV_NAME" -o jsonpath='{.spec.storageClassName}{"\n"}'
-# Should show: fast
-
-# Verify pod can read the dynamically provisioned storage
-kubectl exec dynamic-pod -- cat /data/message
+phase=$(sclab get pvc dynamic-pvc -o jsonpath='{.status.phase}') &&
+  pv=$(sclab get pvc dynamic-pvc -o jsonpath='{.spec.volumeName}') &&
+  [[ $phase == Bound && -n $pv ]] &&
+  pv_info=$(sclab get pv "$pv" -o jsonpath='{.spec.storageClassName}|{.spec.persistentVolumeReclaimPolicy}') &&
+  msg=$(sclab exec dynamic-pod -- cat /data/message) &&
+  [[ $pv_info == "fast-local|Delete" && $msg == "Dynamically provisioned!" ]] &&
+  echo "PASS Exercise 3: PV=$pv ($pv_info), message=$msg" || {
+    echo "FAIL Exercise 3: phase=${phase:-?} pv=${pv:-none} pv_info=${pv_info:-?} msg=${msg:-?}" >&2
+    false
+  }
 ```
 
+### Exercise 4: Test Default StorageClass, Duplicate Defaults, and Explicit Opt-Out
+
+**Goal:** In this isolated practice cluster:
+
+1. Add `storageclass.kubernetes.io/is-default-class: "true"` to `fast-local` while `standard` is still marked default, and observe that `sclab get storageclass` shows `(default)` only on `fast-local` (the newer class) while custom-columns exposes both `"true"` annotations.
+2. Create PVC `default-pvc` with `storageClassName` omitted and confirm it receives `fast-local`.
+3. Create PVC `static-optout-pvc` with `storageClassName: ""` and confirm it stays classless (`""`) and `Pending`.
+4. Clear `is-default-class` on `fast-local` back to `"false"` so `standard` is once again the only default StorageClass.
+
+**Hint:** Use `sclab patch storageclass fast-local -p ...` to toggle the annotation, and check both stable and beta default annotations across all StorageClasses when restoring the single default.
+
 <details>
-<summary>Solution guidance</summary>
-
-The PVC should be `Bound`, the PV should name the `fast` StorageClass, and the pod should print `Dynamically provisioned!`. If the `PV_NAME` variable is empty, the claim has not bound yet. Use `kubectl describe persistentvolumeclaim dynamic-pvc` and `kubectl describe pod dynamic-pod` to decide whether the delay is scheduler-related, provisioner-related, or backend-related.
-
-</details>
-
-### Task 6: Test Default StorageClass
-
-Skip this optional task on shared clusters. In a disposable lab, preview marking `fast` as default, then check which class a PVC without `storageClassName` would actually receive. Neither server-side dry run saves a change.
+<summary>Show solution</summary>
 
 ```bash
-# Disposable lab only. Preview the annotation without changing the cluster.
-kubectl patch storageclass fast --dry-run=server -o yaml -p '{"metadata":{"annotations":{"storageclass.kubernetes.io/is-default-class":"true"}}}'
+sclab patch storageclass fast-local -p '{"metadata":{"annotations":{"storageclass.kubernetes.io/is-default-class":"true"}}}'
 
-# This independent dry run shows the CURRENT default, which may differ from fast.
-kubectl create --dry-run=server -f - -o jsonpath='{.spec.storageClassName}{"\n"}' <<'EOF'
+# Notice that only fast-local shows (default), while custom-columns reveals BOTH true annotations
+sclab get storageclass
+sclab get storageclass -o custom-columns='NAME:.metadata.name,DEFAULT:.metadata.annotations.storageclass\.kubernetes\.io/is-default-class,BETA_DEFAULT:.metadata.annotations.storageclass\.beta\.kubernetes\.io/is-default-class'
+
+sclab create -f - <<'EOF'
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -901,147 +740,396 @@ spec:
   resources:
     requests:
       storage: 500Mi
-  # No storageClassName - uses default
 EOF
+
+sclab create -f - <<'EOF'
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: static-optout-pvc
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 500Mi
+  storageClassName: ""
+EOF
+
+sclab get pvc default-pvc static-optout-pvc
+sclab patch storageclass fast-local -p '{"metadata":{"annotations":{"storageclass.kubernetes.io/is-default-class":"false"}}}'
+sclab get storageclass
 ```
 
-<details>
-<summary>Solution guidance</summary>
-
-The first response should show the default annotation set to `"true"` on `fast`. The second request sees the live cluster policy from Task 1. Expect the current default's name, or a blank line if there is no default.
-
 </details>
 
-### Card A — Kubernetes creates the cloud disk itself when no provisioner is running.
-
-<details>
-<summary>Reveal the failure layer and next action</summary>
-
-**False. Failure layer:** the API records the claim, but an external provisioner must create the backing disk; without one, the PVC remains pending. **Next action:** describe the PVC and check that its StorageClass provisioner matches a running CSI controller.
-
-</details>
-
-### Card B — volumeBindingMode Immediate is safe for a zonal disk because the scheduler can move the volume later.
-
-<details>
-<summary>Reveal the failure layer and next action</summary>
-
-**False. Failure layer:** Immediate provisioning can select a zone before the pod's placement is known, and the scheduler cannot move an existing disk between zones. **Next action:** compare PV node affinity with pod constraints and use `WaitForFirstConsumer` for future zonal claims.
-
-</details>
-
-### Card C — A missing provisioner means the API server rejected the PVC.
-
-<details>
-<summary>Reveal the failure layer and next action</summary>
-
-**False. Failure layer:** an accepted PVC can remain `Pending` because no matching external provisioner completes the storage request. **Next action:** inspect PVC events, the StorageClass provisioner string, and the corresponding controller pods.
-
-</details>
-
-### Card D — Changing the binding mode after the volume exists moves it to the pod's zone.
-
-<details>
-<summary>Reveal the failure layer and next action</summary>
-
-**False. Failure layer:** a StorageClass change does not relocate a previously provisioned PV or rewrite its node affinity. **Next action:** place the pod where the volume can attach, or create a suitable new volume and migrate the data deliberately.
-
-</details>
-
-**Success Criteria**: Confirm each result with cluster state before considering the exercise complete, especially the transition from a pending claim to usable storage.
-
-- [ ] StorageClass created successfully.
-- [ ] PVC stays pending until pod creation when `WaitForFirstConsumer` is active.
-- [ ] PV is automatically created when the pod is scheduled.
-- [ ] Pod can write to and read from dynamically provisioned storage.
-- [ ] Default StorageClass behavior is verified or intentionally skipped in a shared cluster.
-- [ ] Diagnose pending PVCs, zone scheduling conflicts, failed expansion, invalid parameters, and provisioner-controller failures using events and logs.
-- [ ] You can explain the link between StorageClass, PVC, PV, provisioner, and pod scheduling.
-
-### Cleanup
-
-Cleanup should remove the pod before the PVC so the volume is not mounted while the claim is deleted. With `reclaimPolicy: Delete`, deleting the PVC should also remove the dynamically provisioned PV and its backend storage.
+**Check Exercise 4:** This check fails if `default-pvc` did not receive `fast-local`, if `static-optout-pvc` got a class instead of `""`, or if more than one default annotation remains active.
 
 ```bash
-kubectl delete pod dynamic-pod
-kubectl delete persistentvolumeclaim dynamic-pvc
-kubectl delete storageclass fast
+def_sc=$(sclab get pvc default-pvc -o jsonpath='{.spec.storageClassName}') &&
+  opt_sc=$(sclab get pvc static-optout-pvc -o jsonpath='{.spec.storageClassName}') &&
+  opt_phase=$(sclab get pvc static-optout-pvc -o jsonpath='{.status.phase}') &&
+  defaults=$(sclab get storageclass -o jsonpath='{range .items[*]}{.metadata.name}:{.metadata.annotations.storageclass\.kubernetes\.io/is-default-class}:{.metadata.annotations.storageclass\.beta\.kubernetes\.io/is-default-class}{"\n"}{end}' | grep ':true' | cut -d: -f1) &&
+  [[ $def_sc == fast-local && -z $opt_sc && $opt_phase == Pending && $defaults == standard ]] &&
+  echo "PASS Exercise 4: default-pvc=$def_sc, optout='', single default=$defaults" || {
+    echo "FAIL Exercise 4: def_sc=${def_sc:-?} opt_sc=${opt_sc:-empty} opt_phase=${opt_phase:-?} defaults=${defaults:-none}" >&2
+    false
+  }
+```
+
+### Exercise 5: Diagnose a Broken StorageClass, Confirm Immutability, and Retain a Live PV
+
+**Goal:**
+
+1. Create a StorageClass named `bad-immediate-local` using `rancher.io/local-path` without specifying `volumeBindingMode` (so Kubernetes defaults it to `Immediate`).
+2. Create PVC `broken-pvc` using `bad-immediate-local`, and diagnose the `ProvisioningFailed` error (`configuration error, no node was specified`) from PVC events and `local-path-provisioner` logs.
+3. Attempt to patch `volumeBindingMode` on `bad-immediate-local` to `WaitForFirstConsumer` and confirm the API server rejects it as an immutable field.
+4. Patch the dynamically created PV currently bound to `dynamic-pvc` to `persistentVolumeReclaimPolicy: Retain`, delete `dynamic-pod` and then `dynamic-pvc`, and verify the PV survives in phase `Released`.
+
+**Hint:** Read the bound PV name from `dynamic-pvc` before deleting `dynamic-pvc`, and delete `dynamic-pod` before `dynamic-pvc` so the PVC protection finalizer does not hold the PVC in `Terminating`.
+
+<details>
+<summary>Show solution</summary>
+
+```bash
+sclab create -f - <<'EOF'
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: bad-immediate-local
+provisioner: rancher.io/local-path
+reclaimPolicy: Delete
+EOF
+
+sclab get storageclass bad-immediate-local
+sclab create -f - <<'EOF'
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: broken-pvc
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+  storageClassName: bad-immediate-local
+EOF
+
+for _ in $(seq 1 20); do
+  sclab get events --field-selector involvedObject.name=broken-pvc,reason=ProvisioningFailed -o jsonpath='{.items[*].message}' | grep -q 'no node was specified' && break
+  sleep 1
+done
+sclab describe pvc broken-pvc
+sclab -n local-path-storage logs deploy/local-path-provisioner --all-pods=true --tail=20
+```
+
+Confirm that Kubernetes rejects an in-place change to the immutable `volumeBindingMode` field (this command is expected to fail with `field is immutable`):
+
+```bash
+sclab patch storageclass bad-immediate-local -p '{"volumeBindingMode":"WaitForFirstConsumer"}'
+```
+
+Protect the bound PV of `dynamic-pvc` with `Retain`, remove the Pod and PVC, and wait until the PV transitions to `Released`:
+
+```bash
+SCLAB_RETAINED_PV=$(sclab get pvc dynamic-pvc -o jsonpath='{.spec.volumeName}') &&
+  test -n "$SCLAB_RETAINED_PV" &&
+  sclab patch pv "$SCLAB_RETAINED_PV" -p '{"spec":{"persistentVolumeReclaimPolicy":"Retain"}}'
+sclab delete pod dynamic-pod --timeout=60s
+sclab delete pvc dynamic-pvc --timeout=60s
+sclab wait --for='jsonpath={.status.phase}=Released' "pv/$SCLAB_RETAINED_PV" --timeout=60s
+sclab get pv "$SCLAB_RETAINED_PV"
+```
+
+</details>
+
+**Check Exercise 5:** This check fails unless `bad-immediate-local` defaulted to `Immediate`, `broken-pvc` recorded the `no node was specified` `ProvisioningFailed` event, `dynamic-pvc` is gone, and `$SCLAB_RETAINED_PV` still exists with `Retain` and phase `Released`.
+
+```bash
+mode=$(sclab get storageclass bad-immediate-local -o jsonpath='{.volumeBindingMode}') &&
+  err=$(sclab get events --field-selector involvedObject.name=broken-pvc,reason=ProvisioningFailed -o jsonpath='{.items[*].message}') &&
+  ! sclab get pvc dynamic-pvc >/dev/null 2>&1 &&
+  pv_state=$(sclab get pv "${SCLAB_RETAINED_PV:?run Exercise 5 solution first}" -o jsonpath='{.spec.persistentVolumeReclaimPolicy}|{.status.phase}') &&
+  [[ $mode == Immediate && $err == *"no node was specified"* && $pv_state == "Retain|Released" ]] &&
+  echo "PASS Exercise 5: mode=$mode, ProvisioningFailed verified, PV $SCLAB_RETAINED_PV = $pv_state" || {
+    echo "FAIL Exercise 5: mode=${mode:-?} pv_state=${pv_state:-?} err=${err:-none}" >&2
+    false
+  }
 ```
 
 ### Practice Drills
 
-Use these short drills after the main lab to build speed. They preserve the same actions from the original module, but the commands are written with full `kubectl` so they work when copied into a non-interactive shell. For each drill, say the expected result before running the command.
+Run these four short CKA-style drills inside the same practice cluster before Cleanup. Each drill states its goal, hides its solution, and ends with a check.
+
+#### Drill 1: Create a `Retain` Class with Delayed Binding
+
+**Goal:** Create StorageClass `archive-retain` using `rancher.io/local-path`, `reclaimPolicy: Retain`, `volumeBindingMode: WaitForFirstConsumer`, and `allowVolumeExpansion: true`.
+
+**Hint:** Set all four fields explicitly so Kubernetes does not default `reclaimPolicy` to `Delete` or `volumeBindingMode` to `Immediate`.
+
+<details>
+<summary>Show solution</summary>
 
 ```bash
-# Drill 1: List all StorageClasses and identify the default
-kubectl get storageclass
-```
-
-```bash
-# Drill 2: Create StorageClass "slow" with provisioner rancher.io/local-path
-cat <<EOF | kubectl apply -f -
+sclab create -f - <<'EOF'
 apiVersion: storage.k8s.io/v1
 kind: StorageClass
 metadata:
-  name: slow
+  name: archive-retain
 provisioner: rancher.io/local-path
 reclaimPolicy: Retain
+volumeBindingMode: WaitForFirstConsumer
+allowVolumeExpansion: true
 EOF
 ```
 
-```bash
-# Drill 3: Describe how to switch defaults in a disposable lab only.
-# Set storageclass.kubernetes.io/is-default-class to "false" on the old class, then "true" on the new one.
-```
+</details>
 
 ```bash
-# Drill 4: Create PVC "data-pvc" requesting 5Gi with StorageClass "fast"
+got=$(sclab get storageclass archive-retain -o jsonpath='{.provisioner}|{.reclaimPolicy}|{.volumeBindingMode}|{.allowVolumeExpansion}') &&
+  [[ $got == "rancher.io/local-path|Retain|WaitForFirstConsumer|true" ]] &&
+  echo "PASS Drill 1: archive-retain = $got" || {
+    echo "FAIL Drill 1: got '${got:-missing}'" >&2
+    false
+  }
 ```
 
-```bash
-# Drill 5: Create PVC that will not use any StorageClass
-# Hint: storageClassName: ""
-```
+#### Drill 2: Request a PVC Against `archive-retain` and Verify Delayed Binding
+
+**Goal:** Create PVC `drill-data-pvc` requesting `2Gi` (`ReadWriteOnce`) from `archive-retain` and verify it records `WaitForFirstConsumer`.
+
+**Hint:** Poll for the `WaitForFirstConsumer` event on `drill-data-pvc` after `sclab create`.
+
+<details>
+<summary>Show solution</summary>
 
 ```bash
-# Drill 6: Diagnose why a PVC is stuck in Pending
-kubectl describe persistentvolumeclaim <name>
-# Check Events section for errors
+sclab create -f - <<'EOF'
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: drill-data-pvc
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 2Gi
+  storageClassName: archive-retain
+EOF
+for _ in $(seq 1 15); do
+  sclab get events --field-selector involvedObject.name=drill-data-pvc,reason=WaitForFirstConsumer -o name | grep -q . && break
+  sleep 1
+done
 ```
 
-```bash
-# Drill 7: Create StorageClass with volume expansion enabled
-# Key field: allowVolumeExpansion: true
-```
+</details>
 
 ```bash
-# Drill 8: Check the volumeBindingMode of StorageClass "standard"
-kubectl get storageclass standard -o jsonpath='{.volumeBindingMode}{"\n"}'
+info=$(sclab get pvc drill-data-pvc -o jsonpath='{.status.phase}|{.spec.storageClassName}|{.spec.resources.requests.storage}') &&
+  ev=$(sclab get events --field-selector involvedObject.name=drill-data-pvc,reason=WaitForFirstConsumer -o jsonpath='{.items[0].reason}') &&
+  [[ $info == "Pending|archive-retain|2Gi" && $ev == WaitForFirstConsumer ]] &&
+  echo "PASS Drill 2: $info ($ev)" || {
+    echo "FAIL Drill 2: info=${info:-?} event=${ev:-none}" >&2
+    false
+  }
 ```
+
+#### Drill 3: Mutate `allowVolumeExpansion` In Place on an Existing StorageClass
+
+**Goal:** Create StorageClass `expand-toggle` with `allowVolumeExpansion: false`, then patch it in place to `allowVolumeExpansion: true` to prove that `allowVolumeExpansion` is mutable on a live StorageClass.
+
+**Hint:** Use `sclab patch storageclass expand-toggle -p '{"allowVolumeExpansion":true}'`.
+
+<details>
+<summary>Show solution</summary>
+
+```bash
+sclab create -f - <<'EOF'
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: expand-toggle
+provisioner: rancher.io/local-path
+reclaimPolicy: Delete
+volumeBindingMode: WaitForFirstConsumer
+allowVolumeExpansion: false
+EOF
+
+sclab patch storageclass expand-toggle -p '{"allowVolumeExpansion":true}'
+```
+
+</details>
+
+```bash
+got=$(sclab get storageclass expand-toggle -o jsonpath='{.allowVolumeExpansion}') &&
+  [[ $got == true ]] &&
+  echo "PASS Drill 3: expand-toggle allowVolumeExpansion=$got" || {
+    echo "FAIL Drill 3: expected true, got '${got:-missing}'" >&2
+    false
+  }
+```
+
+#### Drill 4: Verify a PVC with `spec.selector` Does Not Dynamically Provision
+
+**Goal:** Create PVC `selector-pvc` referencing `bad-immediate-local` (which uses `Immediate` binding) with a `spec.selector.matchLabels` requirement (`tier: gold`), and verify that Kubernetes does not dynamically provision a PV for a PVC that specifies a selector.
+
+**Hint:** A StorageClass with `Immediate` binding evaluates binding as soon as the PVC is created. Check `sclab describe pvc selector-pvc` after creation to confirm it stays `Pending` with no bound PV and an event explaining why binding/provisioning cannot proceed.
+
+<details>
+<summary>Show solution</summary>
+
+```bash
+sclab create -f - <<'EOF'
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: selector-pvc
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+  storageClassName: bad-immediate-local
+  selector:
+    matchLabels:
+      tier: gold
+EOF
+
+for _ in $(seq 1 15); do
+  sclab get events --field-selector involvedObject.name=selector-pvc -o name | grep -q . && break
+  sleep 1
+done
+sclab describe pvc selector-pvc
+```
+
+</details>
+
+```bash
+phase=$(sclab get pvc selector-pvc -o jsonpath='{.status.phase}') &&
+  vol=$(sclab get pvc selector-pvc -o jsonpath='{.spec.volumeName}') &&
+  msgs=$(sclab get events --field-selector involvedObject.name=selector-pvc -o jsonpath='{.items[*].message}') &&
+  [[ $phase == Pending && -z $vol && -n $msgs ]] &&
+  echo "PASS Drill 4: selector-pvc stayed Pending without dynamic PV ($msgs)" || {
+    echo "FAIL Drill 4: phase=${phase:-?} vol=${vol:-empty} msgs=${msgs:-none}" >&2
+    false
+  }
+```
+
+### Quick Concept Checks
+
+#### Card A — Kubernetes creates the cloud disk itself when no provisioner is running.
+
+<details>
+<summary>Reveal the failure layer and next action</summary>
+
+**False. Failure layer:** the API server records the PVC, but a matching external provisioner must call the storage backend; without one, the PVC remains `Pending` (showing `WaitForFirstConsumer` before Pod scheduling or `ExternalProvisioning` afterward). **Next action:** describe the PVC, inspect the StorageClass `provisioner` field, and search all namespaces for the controller Pod.
+
+</details>
+
+#### Card B — `volumeBindingMode: Immediate` is safe for a zonal disk because the scheduler can move the volume later.
+
+<details>
+<summary>Reveal the failure layer and next action</summary>
+
+**False. Failure layer:** `Immediate` provisions the disk before Pod scheduling and writes the chosen zone into `pv.spec.nodeAffinity`; the scheduler cannot relocate an existing disk, so a Pod constrained to another zone stays `Pending` with `FailedScheduling`. **Next action:** compare PV `nodeAffinity` with Pod constraints and create a `WaitForFirstConsumer` class for future claims.
+
+</details>
+
+#### Card C — A missing provisioner means the API server rejected the PVC.
+
+<details>
+<summary>Reveal the failure layer and next action</summary>
+
+**False. Failure layer:** the API server accepts the PVC object even when no controller watches its StorageClass `provisioner`; provisioning fails or stalls asynchronously afterward. **Next action:** check PVC events, the StorageClass `provisioner` string, and `kubectl get pods -A`.
+
+</details>
+
+#### Card D — Patching `volumeBindingMode` on an existing StorageClass moves an already-provisioned PV to the Pod's zone.
+
+<details>
+<summary>Reveal the failure layer and next action</summary>
+
+**False. Failure layer:** `volumeBindingMode` is immutable on an existing StorageClass (the API server rejects the patch), and creating a new StorageClass never relocates an existing PV. **Next action:** place the Pod in the PV's zone, or create a new PVC in the desired zone and migrate the data.
+
+</details>
+
+**Success Criteria:** Confirm each result from cluster state before running Cleanup:
+
+- [ ] `fast-local` created with `rancher.io/local-path`, `Delete`, `WaitForFirstConsumer`, and `allowVolumeExpansion: true`.
+- [ ] `dynamic-pvc` stayed `Pending` with a `WaitForFirstConsumer` event until `dynamic-pod` was created.
+- [ ] `dynamic-pod` triggered dynamic PV creation and read back `Dynamically provisioned!`.
+- [ ] Duplicate default behavior, `storageClassName: ""` opt-out, and clean single-default restoration verified.
+- [ ] `bad-immediate-local` failure diagnosed (`no node was specified`), `volumeBindingMode` immutability confirmed, and live PV retained in `Released` phase after PVC deletion.
+- [ ] All four Practice Drills passed before Cleanup.
+
+### Cleanup
+
+Remove only what Setup created: this run's `kind` cluster (which deletes every namespace, Pod, PVC, PV, and StorageClass created during the lab) and its private directory under `/tmp`. The function refuses to run unless this session created the cluster, `$SCLAB_CLUSTER` matches `$SCLAB_DIR`, and Docker still answers from the daemon ID Setup recorded in `$SCLAB_DIR/docker-id`.
+
+```bash
+sclab_cleanup() {
+  local clusters daemon recorded extra
+  [[ ${SCLAB_CREATED:-} == true && -n ${SCLAB_CLUSTER:-} && -d ${SCLAB_DIR:-} && -n ${SCLAB_DOCKER_ID:-} ]] || {
+    echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;
+  }
+  if [[ ! $SCLAB_DIR =~ ^/tmp/cka-sclab\.[[:alnum:]]{8}$ ||
+    $SCLAB_CLUSTER != "cka-sclab-$(printf %s "${SCLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
+    echo "$SCLAB_DIR and $SCLAB_CLUSTER are not a run directory and cluster name Setup made together; nothing removed." >&2; return 1
+  fi
+  if ! recorded=$(<"$SCLAB_DIR/docker-id") || [[ -z $recorded || $recorded != "$SCLAB_DOCKER_ID" ]]; then
+    echo "The daemon record $SCLAB_DIR/docker-id is missing or differs from SCLAB_DOCKER_ID; nothing removed." >&2; return 1
+  fi
+  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
+    echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run sclab_cleanup again." >&2; return 1
+  fi
+  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$SCLAB_CLUSTER" --kubeconfig "$SCLAB_DIR/kubeconfig" || return
+  if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
+    echo "Cannot list kind clusters; kept $SCLAB_DIR until deletion of $SCLAB_CLUSTER is confirmed." >&2; return 1
+  fi
+  if grep -qx -- "$SCLAB_CLUSTER" <<<"$clusters"; then
+    echo "kind still lists $SCLAB_CLUSTER; run sclab_cleanup again." >&2; return 1
+  fi
+  rm -rf -- "$SCLAB_DIR/cache" &&
+    rm -f -- "$SCLAB_DIR/kubeconfig" &&
+    if ! extra=$(find "$SCLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $SCLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$SCLAB_DIR/docker-id" && rmdir -- "$SCLAB_DIR" || { printf '%s\n' "$recorded" > "$SCLAB_DIR/docker-id"; false; } || return
+  echo "Removed kind cluster $SCLAB_CLUSTER and $SCLAB_DIR."
+  unset SCLAB_CREATED SCLAB_CLUSTER SCLAB_DIR SCLAB_DOCKER_ID SCLAB_DYNAMIC_PV SCLAB_RETAINED_PV sclab_minor
+  unset -f sclab
+}
+if ! sclab_cleanup; then
+  echo "sclab_cleanup stopped before it finished; this shell keeps the run variables, so fix the reason above and run the Cleanup block again." >&2
+fi
+```
+
+If you lose the Bash session before running Cleanup, recover in a new shell with the `SCLAB_DIR=...`, `SCLAB_CLUSTER=...`, and `SCLAB_DOCKER_ID=...` lines Setup printed (or list `/tmp/cka-sclab.*`, derive `SCLAB_CLUSTER` as `cka-sclab-` plus the directory suffix in lower case, and read `SCLAB_DOCKER_ID=$(<"$SCLAB_DIR/docker-id")`). Confirm `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists `$SCLAB_CLUSTER`, set `SCLAB_CREATED=true`, and run the Cleanup block above.
 
 ---
 
 ## Sources
 
-- https://kubernetes.io/docs/concepts/storage/storage-classes/
-- https://kubernetes.io/docs/concepts/storage/dynamic-provisioning/
-- https://kubernetes.io/docs/concepts/storage/persistent-volumes/
-- https://kubernetes.io/docs/concepts/storage/volumes/
-- https://kubernetes.io/docs/tasks/administer-cluster/change-default-storage-class/
-- https://kubernetes-csi.github.io/docs/
-- https://kubernetes-csi.github.io/docs/external-provisioner.html
-- https://kubernetes-csi.github.io/docs/external-resizer.html
-- https://docs.aws.amazon.com/eks/latest/userguide/create-storage-class.html
-- https://cloud.google.com/kubernetes-engine/docs/how-to/persistent-volumes/gce-pd-csi-driver
-- https://learn.microsoft.com/en-us/azure/aks/azure-disk-csi
-- https://minikube.sigs.k8s.io/docs/handbook/persistent_volumes/
-- https://github.com/rancher/local-path-provisioner
+- [Storage Classes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/)
+- [Dynamic Volume Provisioning](https://v1-37.docs.kubernetes.io/docs/concepts/storage/dynamic-provisioning/)
+- [Persistent Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/)
+- [Change the default StorageClass](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/change-default-storage-class/)
+- [Volume Attributes Classes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volume-attributes-classes/)
+- [Deprecated API Migration Guide](https://v1-37.docs.kubernetes.io/docs/reference/using-api/deprecation-guide/#storage-resources-v122)
+- [Kubernetes source (`v1.37.0`) — StorageClass defaults, validation, resize admission, volume binding, printers, and events](https://github.com/kubernetes/kubernetes/tree/v1.37.0)
+- [Kubernetes CSI — external-provisioner](https://kubernetes-csi.github.io/docs/external-provisioner.html)
+- [Kubernetes CSI — external-resizer](https://kubernetes-csi.github.io/docs/external-resizer.html)
+- [AWS EBS CSI Driver — Parameters](https://github.com/kubernetes-sigs/aws-ebs-csi-driver/blob/master/docs/parameters.md)
+- [GKE — Persistent Disk CSI Driver](https://cloud.google.com/kubernetes-engine/docs/how-to/persistent-volumes/gce-pd-csi-driver) and [GCP PD CSI parameters.go](https://github.com/kubernetes-sigs/gcp-compute-persistent-disk-csi-driver/blob/master/pkg/parameters/parameters.go)
+- [Azure Disk CSI Driver — Parameters](https://github.com/kubernetes-sigs/azuredisk-csi-driver/blob/master/docs/driver-parameters.md)
+- [Rancher local-path-provisioner](https://github.com/rancher/local-path-provisioner) and [provisioner.go](https://github.com/rancher/local-path-provisioner/blob/master/provisioner.go)
+- [minikube — Persistent Volumes](https://minikube.sigs.k8s.io/docs/handbook/persistent_volumes/)
 
 ## Learner check
 
-> Volume expansion is primarily a cloud-CSI feature; on `rancher.io/local-path` installs the field may be accepted but silently ignored.
+> `rancher.io/local-path` accepts `allowVolumeExpansion: true` on the StorageClass object so you can practice the field, even though the local-path provisioner does not resize directories.
 
-Why should you verify expansion behavior on your cluster instead of trusting `allowVolumeExpansion: true` alone? Which observable result confirms that the backend volume and filesystem actually grew?
+Why should you verify expansion behavior on your cluster instead of trusting `allowVolumeExpansion: true` alone? Which observable fields on the PVC confirm that both the backend volume and the mounted filesystem actually grew?
 
 ## Next Module
 

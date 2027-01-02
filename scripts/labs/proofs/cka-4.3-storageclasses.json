@@ -1,0 +1,353 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/cka/part4-storage/module-4.3-storageclasses.md",
+  "page_sha256": "97b0793af6c7626b93a91aa7c88ce07ace67caad78b4d69d4aafb3575edfdc20",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 900,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 525,
+      "lang": "bash",
+      "sha256": "3ad1485482c9bceb6c358ba0f999025b3e92f4ec494a1d00815df73de86d1f99",
+      "statements": 3,
+      "run": "required",
+      "preconditions": [
+        "version=$(kind version) && echo \"$version\" && [[ $version == 'kind v0.33.0 '* ]]",
+        "[[ -z ${SCLAB_DIR:-} && -z ${SCLAB_CREATED:-} ]]"
+      ],
+      "expect_output": [
+        "SCLAB_DIR=/tmp/cka-sclab.",
+        "namespace/sc-lab created",
+        "successfully rolled out",
+        "Server Version: v1.37.0"
+      ],
+      "verify": [
+        "[[ $SCLAB_CREATED == true && -s $SCLAB_DIR/kubeconfig && -n $SCLAB_DOCKER_ID && $(<\"$SCLAB_DIR/docker-id\") == \"$SCLAB_DOCKER_ID\" ]]",
+        "sclab version -o json | jq -e '.serverVersion.gitVersion == \"v1.37.0\"'",
+        "sclab get storageclass standard -o jsonpath='{.provisioner}|{.volumeBindingMode}|{.metadata.annotations.storageclass\\.kubernetes\\.io/is-default-class}' | grep -Fx 'rancher.io/local-path|WaitForFirstConsumer|true'",
+        "out=$( (unset SCLAB_DIR; sclab get storageclass) 2>&1 ) && { echo 'guard failed to stop'; exit 1; } || [[ $out == *'run the Setup block first'* ]]"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Exercise 1: Inspect StorageClasses and Create `fast-local`",
+      "line": 581,
+      "lang": "bash",
+      "sha256": "432e2501213b387efad9cc7ee1b66d749cd6ea4f248146eb584767b94ffebafb",
+      "statements": 4,
+      "run": "required",
+      "preconditions": [
+        "! sclab get storageclass fast-local >/dev/null 2>&1",
+        "set -e; trap 'sclab delete storageclass fast-local --ignore-not-found >/dev/null 2>&1 || true' EXIT; sclab create -f - <<'EOF'\napiVersion: storage.k8s.io/v1\nkind: StorageClass\nmetadata:\n  name: fast-local\nprovisioner: rancher.io/local-path\nreclaimPolicy: Retain\nvolumeBindingMode: WaitForFirstConsumer\nallowVolumeExpansion: true\nEOF\ngot=$(sclab get storageclass fast-local -o jsonpath='{.provisioner}|{.reclaimPolicy}|{.volumeBindingMode}|{.allowVolumeExpansion}'); if [[ $got == 'rancher.io/local-path|Delete|WaitForFirstConsumer|true' ]]; then echo 'UNEXPECTED_PASS'; exit 1; fi; echo \"Wrong-answer check 1 failed as expected: got $got\""
+      ],
+      "expect_output": [
+        "standard (default)",
+        "rancher.io/local-path",
+        "local-path-provisioner",
+        "storageclass.storage.k8s.io/fast-local created"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Exercise 1: Inspect StorageClasses and Create `fast-local`",
+      "line": 602,
+      "lang": "bash",
+      "sha256": "df68ce77bf33b9f422a416ae4bc38207e33525a8171df6b09553143ba90855eb",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS Exercise 1: fast-local = rancher.io/local-path|Delete|WaitForFirstConsumer|true"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Exercise 2: Confirm `WaitForFirstConsumer` Delays Provisioning",
+      "line": 620,
+      "lang": "bash",
+      "sha256": "43f13af76c96aaa96da11e34a6775a263e22640567eb956da83b887e28545b00",
+      "statements": 4,
+      "run": "required",
+      "preconditions": [
+        "set -e; trap 'sclab delete pvc dynamic-pvc --ignore-not-found --wait=true >/dev/null 2>&1 || true' EXIT; sclab create -f - <<'EOF'\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: dynamic-pvc\nspec:\n  accessModes: [ReadWriteOnce]\n  resources:\n    requests:\n      storage: 1Gi\n  storageClassName: nonexistent-sc\nEOF\nphase=$(sclab get pvc dynamic-pvc -o jsonpath='{.status.phase}'); sc=$(sclab get pvc dynamic-pvc -o jsonpath='{.spec.storageClassName}'); ev=$(sclab get events --field-selector involvedObject.name=dynamic-pvc,reason=WaitForFirstConsumer -o jsonpath='{.items[0].reason}'); if [[ $phase == Pending && $sc == fast-local && $ev == WaitForFirstConsumer ]]; then exit 1; fi; echo \"Wrong-answer check 2 failed as expected: phase=$phase sc=$sc ev=${ev:-none}\""
+      ],
+      "expect_output": [
+        "persistentvolumeclaim/dynamic-pvc created",
+        "Pending",
+        "WaitForFirstConsumer"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Exercise 2: Confirm `WaitForFirstConsumer` Delays Provisioning",
+      "line": 647,
+      "lang": "bash",
+      "sha256": "6970d66d92dee931d1ea3e930d52cfc9f7696de4ff84ee66926f80c0fd254012",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS Exercise 2: dynamic-pvc Pending with WaitForFirstConsumer"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Exercise 3: Attach a Pod and Verify End-to-End Dynamic Provisioning",
+      "line": 668,
+      "lang": "bash",
+      "sha256": "f0f40ef65e9dc70937dd8d72977b911c797b405bc223444627e396b99243a524",
+      "statements": 6,
+      "run": "required",
+      "preconditions": [
+        "phase=$(sclab get pvc dynamic-pvc -o jsonpath='{.status.phase}'); pv=$(sclab get pvc dynamic-pvc -o jsonpath='{.spec.volumeName}'); if [[ $phase == Bound && -n $pv ]]; then exit 1; fi; echo \"Wrong-answer check 3 failed as expected before Pod: phase=$phase pv=${pv:-empty}\""
+      ],
+      "expect_output": [
+        "pod/dynamic-pod created",
+        "condition met",
+        "Bound",
+        "Dynamically provisioned!"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Exercise 3: Attach a Pod and Verify End-to-End Dynamic Provisioning",
+      "line": 699,
+      "lang": "bash",
+      "sha256": "ee25f26f265e6d86cc4fd9586ca95257a3cc173b51973cfe4039146a99aec1a3",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS Exercise 3: PV=pvc-",
+        "fast-local|Delete",
+        "message=Dynamically provisioned!"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Exercise 4: Test Default StorageClass, Duplicate Defaults, and Explicit Opt-Out",
+      "line": 726,
+      "lang": "bash",
+      "sha256": "4a542fe8d1ac977a0cded42c4f4a2e379f6c44763d466b048bbca8c974cd34ac",
+      "statements": 8,
+      "run": "required",
+      "preconditions": [
+        "! sclab get pvc default-pvc >/dev/null 2>&1"
+      ],
+      "expect_output": [
+        "storageclass.storage.k8s.io/fast-local patched",
+        "fast-local (default)",
+        "persistentvolumeclaim/default-pvc created",
+        "persistentvolumeclaim/static-optout-pvc created",
+        "standard (default)"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Exercise 4: Test Default StorageClass, Duplicate Defaults, and Explicit Opt-Out",
+      "line": 769,
+      "lang": "bash",
+      "sha256": "0f2ff6c438f8363c3cd4cb0a35095bdd7cc03416897453b02c8ff93838bef4c2",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS Exercise 4: default-pvc=fast-local, optout='', single default=standard"
+      ],
+      "verify": [
+        "set -e; trap 'sclab patch storageclass fast-local -p '''{\"metadata\":{\"annotations\":{\"storageclass.kubernetes.io/is-default-class\":\"false\"}}}''' >/dev/null 2>&1 || true' EXIT; sclab patch storageclass fast-local -p '{\"metadata\":{\"annotations\":{\"storageclass.kubernetes.io/is-default-class\":\"true\"}}}' >/dev/null; defaults=$(sclab get storageclass -o jsonpath='{range .items[*]}{.metadata.name}:{.metadata.annotations.storageclass\\.kubernetes\\.io/is-default-class}:{.metadata.annotations.storageclass\\.beta\\.kubernetes\\.io/is-default-class}{\"\\n\"}{end}' | grep ':true' | cut -d: -f1); if [[ $defaults == standard ]]; then exit 1; fi; echo \"Wrong-answer check 4 failed as expected with duplicate defaults: $(echo $defaults)\""
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Exercise 5: Diagnose a Broken StorageClass, Confirm Immutability, and Retain a Live PV",
+      "line": 795,
+      "lang": "bash",
+      "sha256": "ed038ac23f8366990919f7fb27db041c0a780121d7293ee65c322a494180a4bf",
+      "statements": 6,
+      "run": "required",
+      "preconditions": [
+        "! sclab get storageclass bad-immediate-local >/dev/null 2>&1"
+      ],
+      "expect_output": [
+        "storageclass.storage.k8s.io/bad-immediate-local created",
+        "Immediate",
+        "persistentvolumeclaim/broken-pvc created",
+        "no node was specified"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Exercise 5: Diagnose a Broken StorageClass, Confirm Immutability, and Retain a Live PV",
+      "line": 830,
+      "lang": "bash",
+      "sha256": "25ef9c95f42cf54f54c8ed934950eef376518ed2496a0ca5e7dfb50981c8f720",
+      "statements": 1,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 1,
+          "output": [
+            "field is immutable"
+          ]
+        }
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Exercise 5: Diagnose a Broken StorageClass, Confirm Immutability, and Retain a Live PV",
+      "line": 836,
+      "lang": "bash",
+      "sha256": "af8d642b2b07d23c15afe8cfffe1283881eaba1c0d928ae9a35bd2af0572a613",
+      "statements": 5,
+      "run": "required",
+      "preconditions": [
+        "pv=$(sclab get pvc dynamic-pvc -o jsonpath='{.spec.volumeName}'); pv_state=$(sclab get pv \"$pv\" -o jsonpath='{.spec.persistentVolumeReclaimPolicy}|{.status.phase}'); if [[ $pv_state == 'Retain|Released' ]]; then exit 1; fi; echo \"Wrong-answer check 5 failed as expected before Retain/delete: $pv_state\""
+      ],
+      "expect_output": [
+        "patched",
+        "deleted",
+        "condition met",
+        "Released"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Exercise 5: Diagnose a Broken StorageClass, Confirm Immutability, and Retain a Live PV",
+      "line": 850,
+      "lang": "bash",
+      "sha256": "5cb7ef392cfc23b4237cb23b99a0ce8bdf3e4bc3c300378d7fe7902f6b9f1bc8",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS Exercise 5: mode=Immediate, ProvisioningFailed verified, PV pvc-",
+        "Retain|Released"
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Practice Drills",
+      "line": 875,
+      "lang": "bash",
+      "sha256": "f9b9abccb7e32a28c0862961f81a82bcaa4b53ce2822981fd59b2eba7d3d9c06",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "! sclab get storageclass archive-retain >/dev/null 2>&1"
+      ],
+      "expect_output": [
+        "storageclass.storage.k8s.io/archive-retain created"
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Practice Drills",
+      "line": 890,
+      "lang": "bash",
+      "sha256": "5e78db5353cb8b7731a0fd3e40eb6bc580d69ee54d46442803925cd9238c3191",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS Drill 1: archive-retain = rancher.io/local-path|Retain|WaitForFirstConsumer|true"
+      ]
+    },
+    {
+      "n": 16,
+      "heading": "Practice Drills",
+      "line": 908,
+      "lang": "bash",
+      "sha256": "d70fa9093209c6b2eeb5f1d3a6c34d2c7bd6e07ae3833765c3933e8597fa329a",
+      "statements": 2,
+      "run": "required",
+      "preconditions": [
+        "! sclab get pvc drill-data-pvc >/dev/null 2>&1"
+      ],
+      "expect_output": [
+        "persistentvolumeclaim/drill-data-pvc created"
+      ]
+    },
+    {
+      "n": 17,
+      "heading": "Practice Drills",
+      "line": 930,
+      "lang": "bash",
+      "sha256": "769569043b6dd3038691fbee8ced6bfa6e4297995c84941e6f4476f3980fcb04",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS Drill 2: Pending|archive-retain|2Gi (WaitForFirstConsumer)"
+      ]
+    },
+    {
+      "n": 18,
+      "heading": "Practice Drills",
+      "line": 949,
+      "lang": "bash",
+      "sha256": "21f1dbe1f154ed0addb0004694c8b6f368346aa0188782fa75ec7e8de6f3f042",
+      "statements": 2,
+      "run": "required",
+      "preconditions": [
+        "! sclab get storageclass expand-toggle >/dev/null 2>&1"
+      ],
+      "expect_output": [
+        "storageclass.storage.k8s.io/expand-toggle created",
+        "storageclass.storage.k8s.io/expand-toggle patched"
+      ]
+    },
+    {
+      "n": 19,
+      "heading": "Practice Drills",
+      "line": 966,
+      "lang": "bash",
+      "sha256": "2f74af87e67cf58e14b4d85dd9d61a0280c4cf3baf89903fe21b8ed2fbdc3982",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS Drill 3: expand-toggle allowVolumeExpansion=true"
+      ],
+      "verify": [
+        "got=$(sclab get storageclass standard -o jsonpath='{.allowVolumeExpansion}'); [[ $got != true ]] && echo \"Wrong-answer drill 3 failed as expected on standard: ${got:-false}\""
+      ]
+    },
+    {
+      "n": 20,
+      "heading": "Practice Drills",
+      "line": 984,
+      "lang": "bash",
+      "sha256": "e846ec300bb2558eb37852a942bc788b92df65da45bcf8cb12072e11d5cf548f",
+      "statements": 3,
+      "run": "required",
+      "preconditions": [
+        "! sclab get pvc selector-pvc >/dev/null 2>&1"
+      ],
+      "expect_output": [
+        "persistentvolumeclaim/selector-pvc created"
+      ]
+    },
+    {
+      "n": 21,
+      "heading": "Practice Drills",
+      "line": 1011,
+      "lang": "bash",
+      "sha256": "ad5b65e026eab13f2286eade3e21f11dbfdb3ffc52dce15ef97fc6a2dd6cf209",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS Drill 4: selector-pvc stayed Pending without dynamic PV"
+      ]
+    },
+    {
+      "n": 22,
+      "heading": "Cleanup",
+      "line": 1073,
+      "lang": "bash",
+      "sha256": "0ff325cc0436934556d01fa267663a53201ab9bf96ed0ba8f24ff38e9caf38a0",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Removed kind cluster cka-sclab-"
+      ],
+      "verify": [
+        "[[ ! -v SCLAB_CREATED && ! -v SCLAB_CLUSTER && ! -v SCLAB_DIR && ! -v SCLAB_DOCKER_ID && ! -v SCLAB_DYNAMIC_PV && ! -v SCLAB_RETAINED_PV ]] && ! declare -F sclab"
+      ]
+    }
+  ]
+}
