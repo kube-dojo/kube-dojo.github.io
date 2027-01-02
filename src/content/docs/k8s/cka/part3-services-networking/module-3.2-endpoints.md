@@ -120,7 +120,7 @@ When everything is healthy, the lifecycle follows a predictable sequence ([Endpo
 2. The EndpointSlice controller adds the Pod's IP to an EndpointSlice for that Service with `ready: false`, `serving: false`, and `terminating: false` until the Pod's `Ready` condition becomes `True`.
 3. Once the Pod becomes `Ready`, the controller sets `ready: true` and `serving: true`.
 4. If the Pod's readiness check later fails, the endpoint stays in the slice with `ready: false` and `serving: false`.
-5. When the Pod is deleted and receives a deletion timestamp, the controller marks `terminating: true` and `ready: false` (unless `publishNotReadyAddresses: true` is set on the Service) while the Pod drains, then removes the endpoint once the Pod object is gone ([EndpointSlice helpers, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/endpointslice/utils.go)). <!-- exam-version-literal: example 1.37 -->
+5. When the Pod is deleted and receives a deletion timestamp, the controller marks `terminating: true` and `ready: false` (unless `publishNotReadyAddresses: true` is set on the Service) while the Pod drains; it retains eligible terminating Pods and removes their endpoints once the Pod enters a terminal phase (`Succeeded` or `Failed`) or disappears ([EndpointSlice helpers, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/endpointslice/utils.go), [controller utils, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/endpointslice/util/controller_utils.go)). <!-- exam-version-literal: example 1.37 -->
 
 <details>
 <summary>View original ASCII lifecycle diagram</summary>
@@ -169,7 +169,7 @@ sequenceDiagram
     P-->>C: Readiness probe fails
     C->>E: Set ready: false, serving: false (endpoint stays listed)
     P-->>C: Pod deleted (deletionTimestamp set)
-    C->>E: Set terminating: true, ready: false; remove when Pod is gone
+    C->>E: Set terminating: true, ready: false; remove when terminal or gone
 ```
 
 Lesson advice. Treat endpoint generation as a chain rather than a single status line: the Service must exist in the target namespace, its type must use endpoints (not `ExternalName`), its selector must match the Pods' actual labels, the Pods must have IP addresses, and readiness must allow traffic. When any link breaks, `kubectl get svc` still looks normal while `kubectl get endpointslices` exposes the missing or unready backends.
@@ -199,7 +199,7 @@ kubectl describe endpoints SERVICE_NAME
 kubectl get endpoints SERVICE_NAME -o yaml
 ```
 
-The `ENDPOINTS` column of `kubectl get endpoints` prints only ready addresses in `ip:port` form, up to three entries followed by ` + N more...` ([kubectl printers, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/printers/internalversion/printers.go)). <!-- exam-version-literal: example 1.37 --> When `subsets` is empty it prints `<none>`; when `subsets` exists with only `notReadyAddresses` and zero ready `addresses`, the `ENDPOINTS` column prints blank. Not-ready addresses appear only in `describe` or `-o yaml`. The short name `ep` is registered on the API server itself ([Endpoints storage, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/registry/core/endpoint/storage/storage.go)), not a shell alias. <!-- exam-version-literal: example 1.37 --> Lesson advice. Write `kubectl` in full inside runbooks and scripts rather than shell aliases like `k`, because shell aliases do not expand by default in non-interactive shells.
+The `ENDPOINTS` column of `kubectl get endpoints` prints only ready addresses (as `ip:port` when ports are present, or bare IPs when a subset defines no ports), up to three entries followed by ` + N more...` ([kubectl printers, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/printers/internalversion/printers.go)). <!-- exam-version-literal: example 1.37 --> When `subsets` is empty it prints `<none>`; when `subsets` exists with only `notReadyAddresses` and zero ready `addresses`, the `ENDPOINTS` column prints blank. Not-ready addresses appear in `describe` or structured output (`-o yaml`, `-o json`, or JSONPath). The short name `ep` is registered on the API server itself ([Endpoints storage, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/registry/core/endpoint/storage/storage.go)), not a shell alias. <!-- exam-version-literal: example 1.37 --> Lesson advice. Write `kubectl` in full inside runbooks and scripts rather than shell aliases like `k`, because shell aliases do not expand by default in non-interactive shells.
 
 ### 1.4 Legacy Endpoints Structure
 
@@ -238,7 +238,7 @@ subsets:
     protocol: TCP
 ```
 
-The legacy `Endpoints` object cannot represent a terminating Pod separately from a removed one: the Endpoints controller drops a Pod from the object as soon as the Pod has a deletion timestamp (unless `publishNotReadyAddresses: true` is set on the Service), whereas its EndpointSlice keeps the Pod with `terminating: true` until the Pod is gone ([Endpoints controller, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/endpoint/endpoints_controller.go)). <!-- exam-version-literal: example 1.37 -->
+The legacy `Endpoints` object cannot represent a terminating Pod separately from a removed one: the Endpoints controller drops a Pod from the object as soon as the Pod has a deletion timestamp (unless `publishNotReadyAddresses: true` is set on the Service), whereas its EndpointSlice keeps eligible terminating Pods with `terminating: true` until they enter a terminal phase (`Succeeded`/`Failed`) or disappear ([Endpoints controller, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/endpoint/endpoints_controller.go)). <!-- exam-version-literal: example 1.37 -->
 
 **Pause and predict:** a ClusterIP Service selects three running Pods, and a broken readiness probe causes all three to fail readiness (`ready: false`, `serving: false`, `terminating: false`). What happens when a client Pod resolves the Service name and tries to open a TCP connection to the Service port? Decide before opening the answer.
 
@@ -312,11 +312,11 @@ By default, the EndpointSlice controller keeps each slice at no more than 100 en
 
 - **Unique port combinations:** each EndpointSlice holds one `ports` list for all endpoints in that slice. If a Service uses a named `targetPort` that resolves to different container port numbers on different Pods, the controller places those Pods into separate slices.
 - **Limiting watch churn over packing:** the controller does not actively rebalance slices. If 10 new endpoints arrive and two existing slices each have 5 free slots, the controller creates one new slice instead of modifying two existing slices, because one slice creation causes less network traffic to every watching node than multiple slice updates.
-- **One `addressType` per slice:** each slice holds either `IPv4` or `IPv6` addresses, so a dual-stack Service has **at least two** EndpointSlices (one or more per IP family) ([Address types](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/#address-types)). A third value, `FQDN` (fully qualified domain name), is deprecated in the API types and ignored by both the EndpointSlice controller and kube-proxy ([EndpointSlice API types, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/api/discovery/v1/types.go)). <!-- exam-version-literal: example 1.37 -->
+- **One `addressType` per slice:** each slice holds either `IPv4` or `IPv6` addresses, so a reconciled selector-based dual-stack Service has **at least two** EndpointSlices (one or more per IP family); for a selectorless dual-stack Service, create manual slices for each family you want to serve ([Address types](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/#address-types)). A third value, `FQDN` (fully qualified domain name), is deprecated in the API types and ignored by both the EndpointSlice controller and kube-proxy ([EndpointSlice API types, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/api/discovery/v1/types.go)). <!-- exam-version-literal: example 1.37 -->
 
 > **Stop and think**: Imagine a Service backed by 5,000 Pods. If a single Endpoints object had to hold all 5,000 IPs (instead of capping at 1,000) and resend the entire object to every node on each Pod change, what bottleneck would appear, and how do slices avoid it?
 
-The bottleneck is API server serialization, write load on `etcd` (the cluster's key-value store), network bandwidth, and kube-proxy CPU across every node. Splitting endpoints into bounded slices means a Pod update rewrites and broadcasts only the single affected slice.
+The bottleneck is API server serialization, write load on `etcd` (the cluster's key-value store), network bandwidth, and kube-proxy CPU across every node. Splitting endpoints into bounded slices means a Pod update rewrites and broadcasts only the affected slice(s) rather than rewriting a single object containing every backend.
 
 ### 2.2 EndpointSlice Structure
 
@@ -366,7 +366,7 @@ endpoints:
 Two controller details prevent debugging surprises:
 
 - **Empty placeholder slices:** when a selector-based Service matches no Pods, the EndpointSlice controller still creates one empty placeholder slice (with no ports and no endpoints) **for each configured IP family** on the Service—one slice for a single-stack Service, two slices (`IPv4` and `IPv6`) for a dual-stack Service ([EndpointSlice reconciler, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/endpointslice/reconciler.go)). <!-- exam-version-literal: example 1.37 -->
-- **Transient duplicates:** because watch events for separate slices can arrive at different times, the same endpoint IP can briefly appear in two slices at once. Clients reading EndpointSlices directly must iterate across all slices for a Service and deduplicate addresses ([Duplicate endpoints](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/#duplicate-endpoints)).
+- **Transient duplicates:** because watch events for separate slices can arrive at different times, the same endpoint can briefly appear in two slices at once. Clients reading EndpointSlices directly must iterate across all slices for a Service and deduplicate identical endpoints per Service port and protocol (by backend IP and target port, not by IP alone) ([Duplicate endpoints](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/#duplicate-endpoints)).
 
 ### 2.3 Viewing EndpointSlices
 
@@ -384,15 +384,15 @@ kubectl get endpointslices -l kubernetes.io/service-name=SERVICE_NAME
 # NAME                 ADDRESSTYPE   PORTS   ENDPOINTS                 AGE
 # SERVICE_NAME-abc12   IPv4          8080    10.244.1.5,10.244.2.8     5m
 
-# Syntax: inspect conditions and ports for every slice of the Service
+# Syntax: inspect endpoints, ports, and Ready status for every slice of the Service
 kubectl describe endpointslices -l kubernetes.io/service-name=SERVICE_NAME
 
-# Syntax: print one line per endpoint with its ready condition
+# Syntax: print one line per endpoint with all three conditions (describe shows Ready only)
 kubectl get endpointslices -l kubernetes.io/service-name=SERVICE_NAME \
-  -o jsonpath='{range .items[*].endpoints[*]}{.addresses[0]} {.targetRef.name} ready={.conditions.ready}{"\n"}{end}'
+  -o jsonpath='{range .items[*].endpoints[*]}{.addresses[0]} {.targetRef.name} ready={.conditions.ready} serving={.conditions.serving} terminating={.conditions.terminating}{"\n"}{end}'
 ```
 
-Read the table carefully: the `ENDPOINTS` column of `kubectl get endpointslices` lists ready and not-ready addresses alike—up to three entries followed by ` + N more...`, and `<unset>` when the slice is empty; `PORTS` prints `<unset>` when the slice has no ports ([kubectl printers, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/printers/internalversion/printers.go)). <!-- exam-version-literal: example 1.37 --> Seeing IPs in that column does not prove any backend is ready; always confirm conditions with `describe`, `-o yaml`, or JSONPath.
+Read the table carefully: the `ENDPOINTS` column of `kubectl get endpointslices` lists ready and not-ready addresses alike—up to three entries followed by ` + N more...`, and `<unset>` when the slice is empty; `PORTS` prints `<unset>` when the slice has no ports ([kubectl printers, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/printers/internalversion/printers.go)). <!-- exam-version-literal: example 1.37 --> Seeing IPs in that column does not prove any backend is ready; `describe` prints only `Ready`, so inspect `-o yaml`, `-o json`, or JSONPath when you need `serving` and `terminating` as well ([kubectl describe, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/describe/describe.go)). <!-- exam-version-literal: example 1.37 -->
 
 ### 2.4 Endpoints vs EndpointSlices Comparison
 
@@ -402,12 +402,12 @@ Read the table carefully: the `ENDPOINTS` column of `kubectl get endpointslices`
 | Size limit | Endpoints controller truncates above 1,000 addresses ([Over-capacity endpoints](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#over-capacity-endpoints)) | Up to 100 endpoints per controller-made slice by default (`--max-endpoints-per-slice`, max 1,000) |
 | Update scope | Entire object rewritten on any change | Only affected slice(s) rewritten |
 | API group and version | `v1` | `discovery.k8s.io/v1` |
-| Dual-stack Services | Not supported | At least one slice per IP family (`IPv4` and `IPv6`) |
+| Dual-stack Services | Not supported | Reconciled selector Services get at least one slice per IP family (`IPv4` and `IPv6`) |
 | Endpoint states | `addresses` (ready) vs `notReadyAddresses` | `ready`, `serving`, and `terminating` conditions |
 | Topology metadata | `nodeName` only | `nodeName`, `zone`, and `hints` (`forZones`, `forNodes`) |
 | Read by kube-proxy and CoreDNS | No | Yes |
 
-Look closely at the 1,000-address limit. When a selector-based Service has more than 1,000 endpoints, the Endpoints controller keeps at most 1,000 addresses (preferring ready ones) and adds the annotation `endpoints.kubernetes.io/over-capacity: truncated`, removing it when the count drops back to 1,000 or fewer ([Endpoints controller, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/endpoint/endpoints_controller.go)). <!-- exam-version-literal: example 1.37 --> Traffic routed through kube-proxy still reaches all backends because kube-proxy reads EndpointSlices, while any legacy tool reading `v1` Endpoints sees at most 1,000 of them. Note that the 1,000-address cap is enforced by the controllers, not by core API validation: `kube-apiserver` accepts a hand-written `Endpoints` object with more than 1,000 addresses ([core validation, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/validation/validation.go)), whereas the mirroring controller (Part 4.3) still copies at most 1,000 addresses per subset into EndpointSlices ([EndpointSlice mirroring](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/#endpointslice-mirroring)). <!-- exam-version-literal: example 1.37 -->
+Look closely at the 1,000-address limit. When a selector-based Service has more than 1,000 endpoints, the Endpoints controller keeps at most 1,000 addresses (preferring ready ones) and adds the annotation `endpoints.kubernetes.io/over-capacity: truncated`, removing it when the count drops back to 1,000 or fewer ([Endpoints controller, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/endpoint/endpoints_controller.go)). <!-- exam-version-literal: example 1.37 --> Legacy truncation does not cap kube-proxy's own endpoint set: kube-proxy reads EndpointSlices and routes to all eligible backends (subject to readiness, traffic policy, topology, and IP family), while any legacy tool reading `v1` Endpoints sees at most 1,000 of them. Note that the 1,000-address cap is enforced by the controllers, not by core API validation: `kube-apiserver` accepts a hand-written `Endpoints` object with more than 1,000 addresses ([core validation, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/validation/validation.go)), whereas the mirroring controller (Part 4.3) still copies at most 1,000 addresses per subset into EndpointSlices ([EndpointSlice mirroring](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/#endpointslice-mirroring)). <!-- exam-version-literal: example 1.37 -->
 
 ---
 
@@ -415,7 +415,7 @@ Look closely at the 1,000-address limit. When a selector-based Service has more 
 
 ### 3.1 No Usable Endpoints Means No Traffic
 
-When in-cluster traffic to a ClusterIP Service fails, check endpoint discovery before guessing from application logs ([Debug Services](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-application/debug-service/#does-the-service-have-any-endpointslices)). A Service without usable endpoints is like a load balancer listener with no healthy targets: DNS resolves the front door, while kube-proxy rejects connections to the virtual IP.
+When in-cluster traffic to a ClusterIP Service fails, check endpoint discovery before guessing from application logs ([Debug Services](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-application/debug-service/#does-the-service-have-any-endpointslices)). A Service without usable endpoints is like a load balancer listener with no healthy targets: DNS resolves the front door, while in iptables mode kube-proxy rejects connections to the virtual IP when zero usable endpoints exist cluster-wide—or drops connections when usable endpoints exist only on other nodes under `internalTrafficPolicy: Local` ([iptables proxier, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/iptables/proxier.go)). <!-- exam-version-literal: example 1.37 -->
 
 The syntax below shows what an empty placeholder EndpointSlice looks like:
 
@@ -432,11 +432,11 @@ kubectl get endpointslices -l kubernetes.io/service-name=SERVICE_NAME
 # SERVICE_NAME-x7k2p   IPv4          <unset>   <unset>     5m     <- Empty placeholder slice!
 ```
 
-Separate three different shapes right away:
+Separate three different symptoms right away:
 
-- **Placeholder slice (`ENDPOINTS` is `<unset>`):** no Pod with an IP matched the Service selector in that namespace.
+- **Placeholder slice (`ENDPOINTS` is `<unset>`):** no eligible Pod for that IP family matched the Service selector in that namespace (for example, mismatched labels, wrong namespace, `Pending` or terminal `Succeeded`/`Failed` phase, missing Node, or lacking an IP in that slice's IP family).
 - **Populated slice with `ready: false`:** selection succeeded, and readiness (or termination) is excluding those Pods from normal routing.
-- **No slices at all:** either the Service is `type: ExternalName` (which uses a DNS **CNAME**—a canonical name alias—and expects no EndpointSlices) or it is a selectorless Service waiting for manual EndpointSlices (Part 4).
+- **No slices at all:** expected for `type: ExternalName` (which uses a DNS **CNAME**—a canonical name alias—and no EndpointSlices) and for selectorless Services waiting for manual EndpointSlices (Part 4); on a selector-based Service, check controller reconciliation and events.
 
 ### 3.2 Common Causes of Missing or Unready Endpoints
 
@@ -469,8 +469,8 @@ kubectl get pods -l LABEL_SELECTOR
 # Step 4: If none match, compare with the labels actually on your Pods
 kubectl get pods --show-labels
 
-# Step 5: Addresses are listed — inspect ports and conditions (ready, serving, terminating)
-kubectl describe endpointslices -l kubernetes.io/service-name=SERVICE_NAME
+# Step 5: Addresses are listed — inspect ports and all three conditions (describe shows Ready only)
+kubectl get endpointslices -l kubernetes.io/service-name=SERVICE_NAME -o yaml
 
 # Step 6: For not-ready endpoints, inspect readiness probe events on the Pod
 kubectl describe pod POD_NAME
@@ -484,7 +484,7 @@ Each endpoint in an EndpointSlice carries three boolean conditions, and for Pods
 - `terminating`: `true` once the Pod is deleted (has a deletion timestamp), usually before its containers exit.
 - `ready`: normally `serving && !terminating`. The exception is a Service with `spec.publishNotReadyAddresses: true`, where the controller sets `ready: true` for every selected Pod regardless of readiness probes or termination state.
 
-Service proxies route new connections to endpoints whose `ready` condition is `true`. They normally skip terminating endpoints, **with one critical fallback**: when no `ready` endpoint is available for a Service port and IP family, kube-proxy falls back to endpoints that are both `serving: true` and `terminating: true`, so in-flight traffic is not dropped outright while a rollout completes ([Terminating](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/#terminating), [Traffic to terminating endpoints](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/#traffic-to-terminating-endpoints), [kube-proxy `CategorizeEndpoints`, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/topology.go)). <!-- exam-version-literal: example 1.37 -->
+Service proxies route new connections to endpoints whose `ready` condition is `true`. They normally skip terminating endpoints, **with one critical fallback**: when no `ready` endpoint is available for a Service port and IP family, kube-proxy falls back to endpoints that are both `serving: true` and `terminating: true`, allowing **new** connections to reach still-serving terminating endpoints while zero ready endpoints exist in scope (existing TCP sessions depend on connection tracking and graceful shutdown) ([Terminating](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/#terminating), [Traffic to terminating endpoints](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/#traffic-to-terminating-endpoints), [kube-proxy `CategorizeEndpoints`, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/topology.go)). <!-- exam-version-literal: example 1.37 -->
 
 - The fallback triggers whenever zero `ready` endpoints remain in that scope—even if new replacement Pods exist and are still starting (`ready: false`, `serving: false`, `terminating: false`).
 - Under `Cluster` traffic policy, kube-proxy evaluates ready endpoints across the cluster; under `Local` (`internalTrafficPolicy: Local` for in-cluster traffic or `externalTrafficPolicy: Local` for external traffic), kube-proxy evaluates only endpoints on the receiving node, so a node with no local ready Pods can fall back to its local `serving && terminating` Pods even while other nodes have ready Pods.
@@ -522,19 +522,19 @@ A Service without a `spec.selector` receives no EndpointSlices from the control 
 
 Manual endpoints carry an operational trade-off: Kubernetes does not watch the remote backend, does not run readiness probes against it, and will not update its IP if the remote server moves. Lesson advice. Whoever owns the external service must own the automation or runbook that updates the EndpointSlice.
 
-Two API and proxy restrictions apply to manual EndpointSlices ([Custom EndpointSlices](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#custom-endpointslices), [Accessing a Service without a selector](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#service-no-selector-access)):
+Two API and client restrictions apply to manual EndpointSlices ([Custom EndpointSlices](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#custom-endpointslices), [Accessing a Service without a selector](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#service-no-selector-access)):
 
-- **Forbidden addresses:** endpoint IPs must not be loopback (`127.0.0.0/8` for IPv4, `::1/128` for IPv6), link-local (`169.254.0.0/16` and `224.0.0.0/24` for IPv4, `fe80::/64` for IPv6), or the ClusterIP of another Kubernetes Service (kube-proxy does not support a virtual IP as an endpoint destination).
-- **No API-server proxying to non-Pod endpoints:** `kube-apiserver` refuses to proxy to endpoints that are not backed by Pods, so `kubectl port-forward service/SERVICE_NAME LOCAL_PORT:SERVICE_PORT` fails for a selectorless Service even while in-cluster Pods reach it normally.
+- **Forbidden and unsupported addresses:** API validation rejects loopback (`127.0.0.0/8`, `::1/128`), unspecified (`0.0.0.0`, `::`), link-local unicast (`169.254.0.0/16`, `fe80::/10`), and link-local multicast (`224.0.0.0/24`, `ff02::/16`) endpoint IPs ([core validation, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/validation/validation.go)). <!-- exam-version-literal: example 1.37 --> Separately, kube-proxy does not support using another Kubernetes Service's ClusterIP as an endpoint destination.
+- **No `kubectl port-forward` on selectorless Services:** `kubectl port-forward service/SERVICE_NAME LOCAL_PORT:SERVICE_PORT` requires a Service `spec.selector` to choose a Pod and does not consult EndpointSlices, so it fails for a selectorless Service even if its manual slice points to a Pod ([kubectl polymorphic helpers, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/helpers.go)); `kube-apiserver` Service proxying also refuses non-Pod endpoints. <!-- exam-version-literal: example 1.37 -->
 
 ### 4.2 Creating a Manual EndpointSlice
 
 Define a Service without `spec.selector`, then create one or more `EndpointSlice` objects in the same namespace ([Custom EndpointSlices](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#custom-endpointslices)):
 
 - Give each EndpointSlice a unique name in the namespace (by convention, the Service name plus a suffix).
-- Set label `kubernetes.io/service-name` to the exact Service name so kube-proxy and CoreDNS link the slice to the Service.
-- Set label `endpointslice.kubernetes.io/managed-by` to identify who maintains it (for example, `staff` for human-managed slices or a controller name such as `my-domain.example/db-sync`), and never use the reserved controller values.
-- Match each slice port's `name` to the Service port's `name`, and set `port` to the port the external backend listens on.
+- Set label `kubernetes.io/service-name` to the exact Service name so kube-proxy and CoreDNS link the slice to the Service. Because that link matches by name alone, deleting and recreating the Service with the same name leaves orphaned manual slices routing traffic to the previous backend—even if the new Service has its own selector. Either add an `ownerReferences` entry pointing to the Service's UID ([Owners and Dependents](https://v1-37.docs.kubernetes.io/docs/concepts/overview/working-with-objects/owners-dependents/#owner-references-in-object-specifications)) so garbage collection removes the slice with the Service, or delete and verify removal of old slices before recreating the Service.
+- Set label `endpointslice.kubernetes.io/managed-by` to a valid label value that identifies who maintains it (for example, `staff` for human-managed slices or `db-sync.my-domain.example`—no `/` inside label values), and never use the reserved controller values.
+- Match each slice port's `name` and `protocol` to the Service port's `name` and `protocol` (an omitted slice `protocol` defaults to `TCP`), and set `port` to the port the external backend listens on.
 
 ```yaml
 # Example manifest (not applied automatically — practice this inside the isolated kind lab in Task 4)
@@ -572,17 +572,17 @@ endpoints:
     ready: false
 ```
 
-Preview syntax (validates YAML client-side without modifying any cluster; never run bare `kubectl apply` against an unknown cluster or namespace where a Service with the same name might already exist):
+Preview syntax (renders the manifest locally without creating objects; it does not run full server-side schema validation—use `--dry-run=server` against an isolated practice cluster when you want API validation, and pass `KUBERC=off` with `--edit=false` so personal `kuberc` defaults cannot open an editor and submit a live create):
 
 ```bash
-# Preview syntax: validate client-side without creating or overwriting anything
-kubectl create -f EXTERNAL_DB_FILE --dry-run=client -o yaml
+# Preview syntax: render locally without creating or overwriting anything
+KUBERC=off command kubectl create -f EXTERNAL_DB_FILE --edit=false --dry-run=client -o yaml
 
 # Read-only syntax: inspect the slice once created in a practice cluster
 kubectl get endpointslices -l kubernetes.io/service-name=SERVICE_NAME
 ```
 
-Lesson advice. Failing over from the primary to the standby requires two coordinated actions in your runbook: first promote the standby database itself (Kubernetes knows nothing about database roles), then update the EndpointSlice in a single atomic change so the new primary has `ready: true` and the former primary is removed or set to `ready: false`. Flipping only the standby to `ready: true` would leave both addresses ready and split new connections across both hosts.
+Lesson advice. Failing over from the primary to the standby must follow the database's own failover procedure first: fence or stop the old primary so you cannot end up with two writable primaries ([PostgreSQL warm-standby failover](https://www.postgresql.org/docs/current/warm-standby-failover.html)), verify that promotion succeeded, then update the EndpointSlice in a single change (`ready: true` on the new primary and `ready: false` or removed on the former primary) and reconnect or drain existing clients. An EndpointSlice update neither fences the old primary nor moves already-established TCP connections, and flipping only the standby to `ready: true` would split new connections across both hosts.
 
 ### 4.3 Legacy Manual Endpoints (Compatibility Only)
 
@@ -693,7 +693,7 @@ It is useful when clients must address specific instances—such as **StatefulSe
 How DNS works for a headless Service depends on whether it has a selector ([Headless Services: With selectors / Without selectors](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#with-selectors)):
 
 - **With a selector:** the EndpointSlice controller creates EndpointSlices for matching Pods, and cluster DNS returns A (IPv4) or AAAA (IPv6) records pointing directly to the ready Pods' IPs.
-- **Without a selector:** the control plane creates no EndpointSlices. For a non-`ExternalName` headless Service without a selector, cluster DNS returns A/AAAA records for the ready endpoints of any EndpointSlices you create manually, and the Service's `port` must match its `targetPort` ([Without selectors](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#without-selectors)).
+- **Without a selector:** the control plane creates no EndpointSlices. For a non-`ExternalName` headless Service without a selector, cluster DNS returns A/AAAA records for the ready endpoints of any EndpointSlices you create manually. Because there is no kube-proxy VIP to translate ports, clients connect directly to the backend listening port (and DNS SRV records advertise the EndpointSlice port), so keep the Service's `port` and EndpointSlice port aligned with the backend listener ([Without selectors](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#without-selectors)).
 
 <details>
 <summary>View original ASCII headless flow</summary>
@@ -749,7 +749,7 @@ Lesson advice. Choose a headless Service when backend identity is part of the pr
 
 ### 5.4 Headless Service Endpoints and DNS
 
-DNS for a headless Service publishes only endpoints whose `ready` condition is `true`, unless the Service sets `publishNotReadyAddresses: true` ([Pod's hostname and subdomain fields](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/dns-pod-service/#pod-hostname-and-subdomain-field)).
+CoreDNS publishes A/AAAA records for headless-Service endpoints whose `ready` condition is `true` or omitted (`nil`) ([CoreDNS kubernetes plugin](https://coredns.io/plugins/kubernetes/)). For selector-based Services, setting `spec.publishNotReadyAddresses: true` makes the EndpointSlice controller write `ready: true` even for unready Pods so CoreDNS includes them ([Pod's hostname and subdomain fields](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/dns-pod-service/#pod-hostname-and-subdomain-field)); that Service flag does not override a manual EndpointSlice endpoint explicitly marked `ready: false`.
 
 The commands below show read-only and preview syntax (using uppercase placeholders; you will run live headless DNS lookups inside the isolated kind cluster in Task 6):
 
@@ -759,7 +759,7 @@ kubectl get endpointslices -l kubernetes.io/service-name=HEADLESS_SERVICE_NAME
 
 # Preview syntax: show the temporary DNS-lookup Pod manifest without creating a Pod
 # (--rm and -i are omitted here because kubectl rejects attached-container flags with --dry-run=client)
-kubectl run dns-check --image=busybox:1.36 --restart=Never --dry-run=client -o yaml -- \
+KUBERC=off command kubectl run dns-check --image=busybox:1.36 --restart=Never --dry-run=client -o yaml -- \
   nslookup HEADLESS_SERVICE_NAME.NAMESPACE.svc.cluster.local
 ```
 
@@ -811,10 +811,10 @@ Kubernetes {{exam-version cka}} provides two mechanisms to request locality, and
 1. **`spec.trafficDistribution` (preferred today):**
    - `PreferSameZone`: kube-proxy prefers ready endpoints in the client's zone, falling back to cluster-wide endpoints if the client's zone has no ready endpoint ([Traffic distribution control](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/#traffic-distribution)).
    - `PreferSameNode`: kube-proxy prefers ready endpoints on the client's node, falling back to same-zone if all ready endpoints have zone hints and one matches the client's zone, and otherwise cluster-wide ([kube-proxy `topologyModeFromHints`, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/topology.go)). <!-- exam-version-literal: example 1.37 --> Importantly, the controller writes `hints.forNodes` from `nodeName` **independently of `zone`**—so `PreferSameNode` populates node hints even on clusters whose nodes have no `topology.kubernetes.io/zone` label ([`trafficdist.go`, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/endpointslice/trafficdist/trafficdist.go)). <!-- exam-version-literal: example 1.37 -->
-   - Because `trafficDistribution` routes local traffic to local ready endpoints whenever any exist—without CPU-proportion safeguards—preventing overload is your responsibility: use Pod Topology Spread Constraints or zone-specific Deployments ([Considerations](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/#considerations-for-using-traffic-distribution-control)).
+   - When every ready endpoint in scope carries the relevant hints and at least one matches the client's node or zone, kube-proxy routes local traffic to those local endpoints without CPU-proportion safeguards (a single unhinted ready backend causes fallback to cluster-wide routing); preventing overload is your responsibility via Pod Topology Spread Constraints or zone-specific Deployments ([Considerations](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/#considerations-for-using-traffic-distribution-control)).
 2. **`service.kubernetes.io/topology-mode: Auto` (older Topology Aware Routing annotation):**
    - Allocates endpoints to zones in proportion to each zone's allocatable CPU on ready, non-control-plane nodes, working best with evenly distributed traffic and at least three endpoints per zone ([Topology Aware Routing](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/topology-aware-routing/#how-it-works)).
-   - Includes safeguards: the controller sets no hints when there are fewer endpoints than zones, when balanced allocation cannot keep expected overload below threshold, or when any node lacks `topology.kubernetes.io/zone` or allocatable CPU ([Safeguards](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/topology-aware-routing/#safeguards)).
+   - Includes safeguards: the controller sets no hints when there are fewer endpoints than zones, when balanced allocation cannot keep expected overload below threshold, or when an eligible, Ready non-control-plane node lacks `topology.kubernetes.io/zone` or allocatable CPU ([Safeguards](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/topology-aware-routing/#safeguards)).
 
 ```yaml
 # Preferred mechanism: spec.trafficDistribution
@@ -848,7 +848,7 @@ spec:
 Three precedence rules keep the mechanisms predictable ([Interaction with Traffic Policies](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/#interaction-with-traffic-policies), [Constraints](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/topology-aware-routing/#constraints)):
 
 - If `service.kubernetes.io/topology-mode: Auto` is set, it takes precedence over `spec.trafficDistribution`.
-- If `internalTrafficPolicy` or `externalTrafficPolicy` is `Local`, that strict local-only policy takes precedence over `spec.trafficDistribution` for the matching traffic direction (internal or external).
+- If `internalTrafficPolicy` or `externalTrafficPolicy` is `Local`, that node-local routing policy takes precedence over `spec.trafficDistribution` for the matching traffic direction (internal or external).
 - Hints from `topology-mode: Auto` are not used when `internalTrafficPolicy: Local` is set on the Service.
 
 > **Feature-state snapshot — Kubernetes 1.37 ([Feature gates](https://v1-37.docs.kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/), [Feature gates (removed)](https://v1-37.docs.kubernetes.io/docs/reference/command-line-tools-reference/feature-gates-removed/)).** <!-- exam-version-literal: example 1.37 -->
@@ -896,7 +896,7 @@ Lesson advice. Use the same four-step checklist when designing a Service or debu
 3. **Choose routing locality:**
    - Sparse replicas or low cross-zone cost → default cluster-wide routing.
    - Predictable same-zone or same-node preference with well-spread Pods → `spec.trafficDistribution: PreferSameZone` or `PreferSameNode`.
-   - Strict local-only isolation (drop if no local endpoint) → `internalTrafficPolicy: Local` or `externalTrafficPolicy: Local`.
+   - Node-local Service routing for the applicable traffic direction (drops traffic when no local endpoint exists in that scope; not a security boundary—in iptables mode, Pod- or node-originated traffic to an external Service address can still take the cluster-wide path under `externalTrafficPolicy: Local`, and direct Pod traffic is unaffected; use `NetworkPolicy` for isolation) → `internalTrafficPolicy: Local` or `externalTrafficPolicy: Local`.
 4. **Trace the chain during an outage:** check `spec.type` and `spec.selector` → list EndpointSlices by `kubernetes.io/service-name` → match Pod labels and Pod IPs → inspect EndpointSlice conditions (`ready`, `serving`, `terminating`) and ports → inspect Pod probe events.
 
 ---
@@ -906,7 +906,7 @@ Lesson advice. Use the same four-step checklist when designing a Service or debu
 - **EndpointSlices reached GA in Kubernetes v1.21, and `v1` Endpoints was deprecated in v1.33:** kube-proxy ([EndpointSlices](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/#endpointslice-resource)) and CoreDNS ([CoreDNS kubernetes plugin](https://coredns.io/plugins/kubernetes/)) read EndpointSlices, while the legacy object stays only for compatibility ([Endpoints (deprecated)](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#endpoints)). <!-- exam-version-literal: historical 1.21 1.33 -->
 - **The Endpoints controller truncates selector Services above 1,000 addresses:** it stores at most 1,000 endpoints and sets `endpoints.kubernetes.io/over-capacity: truncated`, warning legacy readers that they see only part of the fleet ([Over-capacity endpoints](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#over-capacity-endpoints)).
 - **Controller-made EndpointSlices hold up to 100 endpoints by default:** each endpoint carries exactly one address, and the controller prefers creating a new slice over modifying multiple partially full slices to minimize cluster-wide watch updates ([Distribution of EndpointSlices](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/#distribution-of-endpointslices)).
-- **An empty selector Service gets one placeholder slice per configured IP family:** single-stack Services get one `<unset>` slice; dual-stack Services get two (`IPv4` and `IPv6`) ([EndpointSlice reconciler, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/endpointslice/reconciler.go)). <!-- exam-version-literal: example 1.37 -->
+- **A selector-based Service with no eligible endpoints gets one placeholder slice per configured IP family:** single-stack Services get one `<unset>` slice; dual-stack Services get two (`IPv4` and `IPv6`) ([EndpointSlice reconciler, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/endpointslice/reconciler.go)). <!-- exam-version-literal: example 1.37 -->
 - **EndpointSlice conditions distinguish readiness from termination:** `ready`, `serving`, and `terminating` let kube-proxy fall back safely to `serving && terminating` backends when zero ready endpoints remain ([Conditions](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/#conditions)).
 
 ---
@@ -915,9 +915,9 @@ Lesson advice. Use the same four-step checklist when designing a Service or debu
 
 | Mistake | Why It Happens | How to Fix It |
 | --- | --- | --- |
-| **Treating an `ExternalName` Service as missing endpoints** | `ExternalName` Services have no selector and no EndpointSlices by design. | Check `spec.type` first (`kubectl get svc SERVICE_NAME -o jsonpath='{.spec.type}{"\n"}'`); test DNS CNAME resolution instead of creating slices. |
+| **Treating an `ExternalName` Service as missing endpoints** | `ExternalName` Services ignore any selector and do not use EndpointSlices for DNS or routing. | Check `spec.type` first (`kubectl get svc SERVICE_NAME -o jsonpath='{.spec.type}{"\n"}'`); test DNS CNAME resolution instead of creating slices. |
 | **Manual slice not linked to the Service** | Missing or misspelled `kubernetes.io/service-name` label on the EndpointSlice. | Set `kubernetes.io/service-name` to the exact Service name and verify with `kubectl get endpointslices -l kubernetes.io/service-name=SERVICE_NAME`. |
-| **Port name mismatch on manual slices** | The EndpointSlice port `name` differs from the Service port `name`. | Match `ports[].name` on both objects, and set the EndpointSlice `port` to the backend's actual listening port. |
+| **Port name or protocol mismatch on manual slices** | The EndpointSlice port `name` or `protocol` differs from the Service port (`protocol` defaults to `TCP`). | Match both `ports[].name` and `ports[].protocol` on both objects, and set the EndpointSlice `port` to the backend's actual listening port. |
 | **Selector typo** | A Deployment's Pod labels changed while the Service selector stayed on the old labels. | Compare `kubectl get svc SERVICE_NAME -o jsonpath='{.spec.selector}{"\n"}'` with `kubectl get pods --show-labels`, then align them intentionally. |
 | **Trusting a populated `ENDPOINTS` column in `get endpointslices`** | The table lists ready and not-ready addresses together. | Inspect conditions with `kubectl describe endpointslices -l kubernetes.io/service-name=SERVICE_NAME` or JSONPath. |
 | **Omitting `conditions` on a held-back manual endpoint** | Assuming omitted `ready` means `false`. | Omitted `ready` and `serving` count as `true`. Set `ready: false` explicitly (and `serving: false` too if `terminating: true` is set). |
@@ -946,14 +946,14 @@ Create a `ClusterIP` Service named `external-db` in `default` **without** `spec.
 <details>
 <summary>3. <code>kubectl describe endpointslices -l kubernetes.io/service-name=SERVICE_NAME</code> shows one of three endpoints with <code>Ready: false</code>. A colleague suggests deleting the Pod to fix it. Is that the right first move?</summary>
 
-No. Deleting the Pod may create a replacement that fails the exact same way while destroying diagnostic evidence. The Pod matched the selector and has an IP, but its readiness check failed (`serving: false`, `ready: false`). Inspect the Pod's probe events (`kubectl describe pod POD_NAME`), container logs, readiness probe path/port, and upstream dependencies first so you fix the underlying health issue.
+No. Deleting the Pod may create a replacement that fails the exact same way while destroying diagnostic evidence. Because `kubectl describe endpointslices` prints only `Ready: false`, check the EndpointSlice YAML/JSONPath (`ready`, `serving`, `terminating`) and the Pod's `Ready` condition and deletion timestamp first (`kubectl describe pod POD_NAME`): `Ready: false` can mean a terminating Pod (`terminating: true`), a failing readiness probe (`serving: false`), a readiness gate, or a container still starting. Inspect probe events, container logs, and upstream dependencies before acting.
 
 </details>
 
 <details>
 <summary>4. A Service has 3,000 Pods. An older monitoring tool reports only 1,000 backends and the legacy <code>Endpoints</code> object has annotation <code>endpoints.kubernetes.io/over-capacity: truncated</code>, while kube-proxy routes to all 3,000 Pods. Why?</summary>
 
-The Endpoints controller stores at most 1,000 addresses in the deprecated `v1` `Endpoints` object and marks it `endpoints.kubernetes.io/over-capacity: truncated`. kube-proxy reads EndpointSlices, which distribute all 3,000 endpoints across slices (up to 100 per slice by default), so normal cluster routing is unaffected. Fix the monitoring tool to list all EndpointSlices matching `kubernetes.io/service-name`, aggregate them, and deduplicate addresses.
+The Endpoints controller stores at most 1,000 addresses in the deprecated `v1` `Endpoints` object and marks it `endpoints.kubernetes.io/over-capacity: truncated`. kube-proxy reads EndpointSlices, which distribute all 3,000 endpoints across slices (up to 100 per slice by default), so normal cluster routing is unaffected. Fix the monitoring tool to list all EndpointSlices matching `kubernetes.io/service-name`, aggregate them, and deduplicate identical endpoints per Service port and protocol (by backend IP and target port).
 
 </details>
 
@@ -995,13 +995,13 @@ Each task gives a **Goal**, a collapsible **Hint**, a collapsible **Solution**, 
 
 ### Setup
 
-This exercise runs in an isolated [kind](https://kind.sigs.k8s.io/) cluster created only for this Bash session. You need **Docker** (with a running daemon), **kind `v0.33.0` or newer**, and **`kubectl` 1.36–1.38** (within one minor version of the Kubernetes 1.37 node image, per the [kubectl version skew policy](https://v1-37.docs.kubernetes.io/releases/version-skew-policy/#kubectl)). <!-- exam-version-literal: example 1.36 1.37 1.38 --> Use one Bash session for the whole exercise.
+This exercise creates a per-session [kind](https://kind.sigs.k8s.io/) cluster on your active Docker daemon, kept separate from your existing kubeconfig and clusters. For strict host-network isolation, run inside a disposable VM or Docker daemon: kind creates or reuses a shared `kind` Docker bridge network whose subnet can conflict with host or VPN routes and removes duplicate unused Docker networks named `kind` ([kind Docker network provider, v0.33.0](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/providers/docker/network.go)). You need **Docker** (with a running daemon), **kind `v0.33.0` or newer**, and **`kubectl` 1.36–1.38** (within one minor version of the Kubernetes 1.37 node image, per the [kubectl version skew policy](https://v1-37.docs.kubernetes.io/releases/version-skew-policy/#kubectl)). <!-- exam-version-literal: example 1.36 1.37 1.38 --> Use one Bash session for the whole exercise.
 
-Before creating any directory or setting lab variables, Setup verifies that this shell does not already record a lab cluster, checks that `kubectl`, `docker`, `kind`, and required core utilities (including `find`) are installed, validates the `kubectl` client minor version (1.36–1.38) with `KUBERC=off` so personal [kuberc](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/kuberc/) defaults or aliases cannot interfere, checks that `kind` is `v0.33.0` or newer, and confirms Docker answers with a daemon ID. <!-- exam-version-literal: example 1.36 1.38 --> Only after every pre-flight check passes does Setup create a private directory under `/tmp` with `mktemp -d`, derive a per-run cluster name from that directory's random suffix, record the Docker daemon ID in `$EPLAB_DIR/docker-id`, and create the cluster using the pinned `kindest/node:v1.37.0` digest from the [kind `v0.33.0` release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) (also in `docs/pins/kubernetes.yaml`). Setup records `EPLAB_CREATED=$EPLAB_CLUSTER` only **after** `kind create cluster` succeeds (unlocking Cleanup), waits until all nodes are `Ready` and CoreDNS is `Available`, creates the `endpoints-lab` namespace, confirms `Server Version: v1.37.0`, and **only then** sets `EPLAB_READY=true` (unlocking `eplab` for Tasks 1–8).
+Before creating any directory or setting lab variables, Setup verifies that this shell does not already record a lab cluster, checks that `kubectl`, `docker`, `kind`, and required core utilities (including `find`) are installed, validates the `kubectl` client minor version (1.36–1.38) with `KUBERC=off` so personal [kuberc](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/kuberc/) defaults or aliases cannot interfere, checks that `kind` is `v0.33.0` or newer, and confirms Docker answers with a daemon ID. <!-- exam-version-literal: example 1.36 1.38 --> Only after every pre-flight check passes does Setup create a disposable private directory under `/tmp` with `mktemp -d` (do not save personal files inside `$EPLAB_DIR` or its `$EPLAB_DIR/cache` subdirectory), derive a per-run cluster name from that directory's random suffix, record the Docker daemon ID in `$EPLAB_DIR/docker-id`, and create the cluster using the pinned `kindest/node:v1.37.0` digest from the [kind `v0.33.0` release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) (also in `docs/pins/kubernetes.yaml`). Setup records `EPLAB_CREATED=$EPLAB_CLUSTER` only **after** `kind create cluster` succeeds (unlocking Cleanup), waits until all nodes are `Ready` and CoreDNS is `Available`, creates the `endpoints-lab` namespace, confirms `Server Version: v1.37.0`, and **only then** sets `EPLAB_READY=true` (unlocking `eplab` for Tasks 1–8).
 
 Setup defines seven helpers:
 
-- `eplab`: runs `KUBERC=off command kubectl` strictly against this run's kubeconfig, context `kind-$EPLAB_CLUSTER`, private cache directory, and namespace `endpoints-lab`. It refuses to run unless `EPLAB_READY`, `EPLAB_DIR`, and `EPLAB_CLUSTER` are set.
+- `eplab`: runs `KUBERC=off command kubectl` with `--request-timeout=10s` strictly against this run's kubeconfig, context `kind-$EPLAB_CLUSTER`, private cache directory, and namespace `endpoints-lab`. It refuses to run unless `EPLAB_READY`, `EPLAB_DIR`, and `EPLAB_CLUSTER` are set.
 - `eplab_wait <expected> <cmd...>`: polls every 2 seconds (up to 30 tries) until `<cmd...>` exits `0` and matches `<expected>` exactly, then prints the output.
 - `eplab_sorted <eplab args...>`: runs `eplab`, splits whitespace-separated values onto lines, sorts them, and joins them with single spaces, failing closed if `eplab` exits non-zero.
 - `eplab_http <service> [refused]`: polls `http://<service>` from Pod `client` (up to 15 tries, 1 second apart) and prints `<title>Welcome to nginx!</title>` (or, with `refused`, waits for a `Connection refused` error and prints it).
@@ -1012,13 +1012,14 @@ Setup defines seven helpers:
 ```bash
 eplab() {
   : "${EPLAB_READY:?run the Setup block first}"
-  KUBERC=off command kubectl --kubeconfig "${EPLAB_DIR:?run the Setup block first}/kubeconfig" \
+  KUBERC=off command kubectl --request-timeout=10s \
+    --kubeconfig "${EPLAB_DIR:?run the Setup block first}/kubeconfig" \
     --cache-dir "${EPLAB_DIR:?run the Setup block first}/cache" \
     --context "kind-${EPLAB_CLUSTER:?run the Setup block first}" \
     --namespace endpoints-lab "$@"
 }
 eplab_wait() {  # usage: eplab_wait <expected output> <command...>
-  local want=$1 out rc attempt
+  local want=$1 out="" rc=1 attempt
   shift
   for attempt in {1..30}; do
     rc=0
@@ -1027,11 +1028,9 @@ eplab_wait() {  # usage: eplab_wait <expected output> <command...>
       printf '%s\n' "$out"
       return 0
     fi
-    sleep 2
+    (( attempt < 30 )) && sleep 2
   done
-  rc=0
-  out=$("$@" 2>&1) || rc=$?
-  echo "Timed out waiting for '$want' (exit $rc, got '$out'): $*" >&2
+  echo "Timed out waiting for '$want' (last exit $rc, last output '$out'): $*" >&2
   return 1
 }
 eplab_sorted() {  # usage: eplab_sorted <eplab arguments>; prints sorted space-joined tokens
@@ -1130,14 +1129,14 @@ eplab_setup() {
   fi
   EPLAB_DIR=$(mktemp -d /tmp/cka-eplab.XXXXXXXX) &&
     EPLAB_CLUSTER=cka-eplab-$(printf %s "${EPLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
-    : "${EPLAB_DIR:?run the Setup block first}" && printf '%s\n' "$EPLAB_DOCKER_ID" > "$EPLAB_DIR/docker-id" &&
+    { : "${EPLAB_DIR:?run the Setup block first}" && printf '%s\n' "$EPLAB_DOCKER_ID" > "$EPLAB_DIR/docker-id" || { : "${EPLAB_DIR:?run the Setup block first}" && rm -f -- "$EPLAB_DIR/docker-id" && rmdir -- "${EPLAB_DIR:?run the Setup block first}" || { : "${EPLAB_DIR:?run the Setup block first}" && printf '%s\n' "$EPLAB_DOCKER_ID" > "$EPLAB_DIR/docker-id"; }; unset EPLAB_DIR EPLAB_CLUSTER EPLAB_DOCKER_ID; return 1; }; } &&
     printf 'EPLAB_DIR=%s\nEPLAB_CLUSTER=%s\nEPLAB_DOCKER_ID=%s\n' "$EPLAB_DIR" "$EPLAB_CLUSTER" "$EPLAB_DOCKER_ID" &&
     KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "${EPLAB_CLUSTER:?run the Setup block first}" --kubeconfig "${EPLAB_DIR:?run the Setup block first}/kubeconfig" --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
     EPLAB_CREATED=$EPLAB_CLUSTER &&
-    KUBERC=off command kubectl --kubeconfig "${EPLAB_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${EPLAB_DIR:?run the Setup block first}/cache" --context "kind-${EPLAB_CLUSTER:?run the Setup block first}" wait --for=condition=Ready nodes --all --timeout=120s &&
-    KUBERC=off command kubectl --kubeconfig "${EPLAB_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${EPLAB_DIR:?run the Setup block first}/cache" --context "kind-${EPLAB_CLUSTER:?run the Setup block first}" -n kube-system wait --for=condition=Available deployment/coredns --timeout=120s &&
-    KUBERC=off command kubectl --kubeconfig "${EPLAB_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${EPLAB_DIR:?run the Setup block first}/cache" --context "kind-${EPLAB_CLUSTER:?run the Setup block first}" create namespace endpoints-lab &&
-    KUBERC=off command kubectl --kubeconfig "${EPLAB_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${EPLAB_DIR:?run the Setup block first}/cache" --context "kind-${EPLAB_CLUSTER:?run the Setup block first}" version | grep -Fx 'Server Version: v1.37.0' &&
+    KUBERC=off command kubectl --request-timeout=10s --kubeconfig "${EPLAB_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${EPLAB_DIR:?run the Setup block first}/cache" --context "kind-${EPLAB_CLUSTER:?run the Setup block first}" wait --for=condition=Ready nodes --all --timeout=120s &&
+    KUBERC=off command kubectl --request-timeout=10s --kubeconfig "${EPLAB_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${EPLAB_DIR:?run the Setup block first}/cache" --context "kind-${EPLAB_CLUSTER:?run the Setup block first}" -n kube-system wait --for=condition=Available deployment/coredns --timeout=120s &&
+    KUBERC=off command kubectl --request-timeout=10s --kubeconfig "${EPLAB_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${EPLAB_DIR:?run the Setup block first}/cache" --context "kind-${EPLAB_CLUSTER:?run the Setup block first}" create namespace endpoints-lab &&
+    KUBERC=off command kubectl --request-timeout=10s --kubeconfig "${EPLAB_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${EPLAB_DIR:?run the Setup block first}/cache" --context "kind-${EPLAB_CLUSTER:?run the Setup block first}" version | grep -Fx 'Server Version: v1.37.0' &&
     EPLAB_READY=true &&
     echo "Setup ready: cluster $EPLAB_CLUSTER in namespace endpoints-lab"
 }
@@ -1149,7 +1148,7 @@ Continue only when Setup prints `Setup ready: cluster cka-eplab-<suffix> in name
 - **Pre-flight refusal** (missing tool, unsupported `kubectl` minor, `kind` older than `v0.33.0`, stopped Docker daemon): Setup created no folder and set no variables. Fix the reported issue and re-run Setup.
 - **Cluster created, later readiness/namespace step failed** (`EPLAB_CREATED` is set, `EPLAB_READY` unset): the cluster belongs to this run; run the **Cleanup** block below, then re-run Setup.
 - **`kind create cluster` failed because nodes already exist for that name:** that cluster is not this run's—do not delete it. Run `eplab_reset_failed_setup` to clear the empty directory and variables, then re-run Setup for a new random name.
-- **Any other `kind create cluster` failure:** confirm `docker info --format '{{.ID}}'` still prints `$EPLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters`. If `kind get clusters` itself fails (for example because Docker stopped), keep `$EPLAB_DIR` and retry once Docker answers. If `$EPLAB_CLUSTER` is listed, it is this run's cluster—run `EPLAB_CREATED=$EPLAB_CLUSTER` and then the **Cleanup** block. If the listing succeeds and `$EPLAB_CLUSTER` is absent, run `eplab_reset_failed_setup`, then re-run Setup.
+- **Any other `kind create cluster` failure:** confirm `docker info --format '{{.ID}}'` still prints `$EPLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters`. If `kind get clusters` itself fails (for example because Docker stopped), keep `$EPLAB_DIR` and retry once Docker answers. If `$EPLAB_CLUSTER` is listed, do **not** assume ownership from the name alone—inspect its containers with `docker ps -a --filter "label=io.x-k8s.kind.cluster=$EPLAB_CLUSTER"` and check their creation time and image. Only if those containers were created by this run, set `EPLAB_CREATED=$EPLAB_CLUSTER` and run the **Cleanup** block; if they predate this run or `$EPLAB_CLUSTER` is absent, run `eplab_reset_failed_setup`, then re-run Setup.
 
 ### Task 1: Build the Chain and Read Both Views
 
@@ -1162,7 +1161,7 @@ Continue only when Setup prints `Setup ready: cluster cka-eplab-<suffix> in name
 <details>
 <summary>Hint</summary>
 
-Apply a `Deployment` manifest with `eplab apply -f -`, create `client` with `eplab run client --image=busybox:1.36 --restart=Never -- sleep 86400`, wait for `deployment/web` (`Available`) and `pod/client` (`Ready`), then expose `deployment/web` on port `80` with `eplab expose`.
+Apply a multi-document manifest (Deployment `web`, Pod `client`, and Service `web`) with `eplab apply -f -` so the command is safely rerunnable if a wait times out, then wait for `deployment/web` (`Available`) and `pod/client` (`Ready`).
 
 </details>
 
@@ -1195,27 +1194,48 @@ spec:
             command: ["sh", "-c", "test ! -e /tmp/drain"]
           periodSeconds: 2
           failureThreshold: 1
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: client
+spec:
+  restartPolicy: Never
+  containers:
+  - name: client
+    image: busybox:1.36
+    command: ["sleep", "86400"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+spec:
+  selector:
+    app: web
+  ports:
+  - port: 80
+    targetPort: 80
 EOF
-  eplab run client --image=busybox:1.36 --restart=Never -- sleep 86400 &&
   eplab wait --for=condition=Available deployment/web --timeout=120s &&
-  eplab wait --for=condition=Ready pod/client --timeout=120s &&
-  eplab expose deployment web --port=80
+  eplab wait --for=condition=Ready pod/client --timeout=120s
 ```
 
 </details>
 
-If `eplab wait` times out before the Pods become ready, run `eplab get pods` and `eplab describe pod POD_NAME` before continuing; an image pull error is a registry or network environment problem, not part of this exercise.
+If `eplab wait` times out before the Pods become ready, run `eplab get pods` and `eplab describe pod POD_NAME` before continuing; an image pull error is a registry or network environment problem, not part of this exercise. Once resolved, you can re-run the Solution block safely.
 
-**Check:** Verify HTTP reachability, inspect `deploy/web` and `svc/web`, read the EndpointSlice conditions, and view the deprecated legacy `Endpoints` object:
+**Check:** Verify HTTP reachability, inspect `deploy/web` (including probe command, `periodSeconds`, and `failureThreshold`) and `svc/web`, read the EndpointSlice conditions, and wait for the separate legacy `Endpoints` controller before viewing `endpoints/web`:
 
 ```bash
 eplab_http web &&
-  eplab get deploy/web svc/web -o custom-columns='KIND:.kind,NAME:.metadata.name,REPLICAS:.spec.replicas,IMAGE:.spec.template.spec.containers[0].image,PROBE:.spec.template.spec.containers[0].readinessProbe.exec.command[*],TYPE:.spec.type,PORT:.spec.ports[0].port,TARGET:.spec.ports[0].targetPort' &&
+  eplab get deploy/web svc/web -o custom-columns='KIND:.kind,NAME:.metadata.name,REPLICAS:.spec.replicas,IMAGE:.spec.template.spec.containers[0].image,PROBE:.spec.template.spec.containers[0].readinessProbe.exec.command[*],PERIOD:.spec.template.spec.containers[0].readinessProbe.periodSeconds,FAIL:.spec.template.spec.containers[0].readinessProbe.failureThreshold,TYPE:.spec.type,PORT:.spec.ports[0].port,TARGET:.spec.ports[0].targetPort' &&
   eplab get endpointslices -l kubernetes.io/service-name=web -o jsonpath='{range .items[*]}{.metadata.labels.endpointslice\.kubernetes\.io/managed-by} {.addressType} port={.ports[*].port}{"\n"}{range .endpoints[*]}{.targetRef.name} ready={.conditions.ready} serving={.conditions.serving} terminating={.conditions.terminating} zone={.zone}{"\n"}{end}{end}' &&
+  eplab_wait 111 eplab get endpoints web -o jsonpath='{range .subsets[*].addresses[*]}1{end}' >/dev/null &&
   eplab get endpoints web
 ```
 
-Expected output: `<title>Welcome to nginx!</title>`, then `Deployment web` with `REPLICAS 3`, `IMAGE nginx:1.30`, and `PROBE sh,-c,test ! -e /tmp/drain` alongside `Service web` with `TYPE ClusterIP`, `PORT 80`, `TARGET 80`, then `endpointslice-controller.k8s.io IPv4 port=80` with three `web-...` lines showing `ready=true serving=true terminating=false zone=`, and finally `Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice` above the `web` table listing three `<ip>:80` addresses. A wrong answer shows `PROBE <none>` (missing readiness probe), a mismatched `TARGET` port or failing `eplab_http`, fewer than three `ready=true` endpoints, or a `NotFound` error.
+Expected output: `<title>Welcome to nginx!</title>`, then `Deployment web` with `REPLICAS 3`, `IMAGE nginx:1.30`, `PROBE sh,-c,test ! -e /tmp/drain`, `PERIOD 2`, and `FAIL 1` alongside `Service web` with `TYPE ClusterIP`, `PORT 80`, `TARGET 80`, then `endpointslice-controller.k8s.io IPv4 port=80` with three `web-...` lines showing `ready=true serving=true terminating=false zone=`, and finally `Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice` above the `web` table listing three `<ip>:80` addresses. A wrong answer shows `PROBE <none>` or wrong `PERIOD`/`FAIL` values, a mismatched `TARGET` port or failing `eplab_http`, fewer than three `ready=true` endpoints, or a `NotFound` error.
 
 Notice `zone=` is empty on each endpoint because the kind node has no `topology.kubernetes.io/zone` label. That prevents **zone** hints (`forZones` and `topology-mode: Auto`), whereas Task 7 will show that **node** hints (`forNodes` under `trafficDistribution: PreferSameNode`) still populate from `nodeName`.
 
@@ -1228,7 +1248,7 @@ Notice `zone=` is empty on each endpoint because the kind node has no `topology.
 <details>
 <summary>Hint</summary>
 
-Find one Pod name with `eplab get pods -l app=web -o jsonpath='{.items[0].metadata.name}'` and run `touch /tmp/drain` inside it with `eplab exec`.
+Find one Pod name with `eplab get pods -l app=web -o jsonpath='{.items[0].metadata.name}'` and create the drain marker inside that container with `eplab exec POD_NAME -- touch /tmp/drain`.
 
 </details>
 
@@ -1244,10 +1264,11 @@ eplab_pod=$(eplab get pods -l app=web -o jsonpath='{.items[0].metadata.name}') &
 
 </details>
 
-**Check:** Wait for one endpoint to flip to `ready=false`, then inspect the Pods, EndpointSlice conditions, and legacy `Endpoints` object:
+**Check:** Wait for both the EndpointSlice controller (`false true true`) and the independent legacy `Endpoints` controller (2 ready, 1 not ready), then inspect the Pods, EndpointSlice conditions, and legacy `Endpoints` object:
 
 ```bash
 eplab_wait 'false true true' eplab_sorted get endpointslices -l kubernetes.io/service-name=web -o jsonpath='{.items[*].endpoints[*].conditions.ready}' &&
+  eplab_wait '11/1' eplab get endpoints web -o jsonpath='{range .subsets[*].addresses[*]}1{end}/{range .subsets[*].notReadyAddresses[*]}1{end}' >/dev/null &&
   eplab get pods -l app=web &&
   eplab get endpointslices -l kubernetes.io/service-name=web -o jsonpath='{range .items[*].endpoints[*]}{.targetRef.name} ready={.conditions.ready} serving={.conditions.serving} terminating={.conditions.terminating}{"\n"}{end}' &&
   eplab describe endpoints web
@@ -1292,7 +1313,7 @@ Expected output: `true true true`, `publishNotReadyAddresses=true`, and three en
 <details>
 <summary>Hint</summary>
 
-Patch `publishNotReadyAddresses` back to `false`, find the Pod whose `serving` condition is `false` (or remove `/tmp/drain` from your drained Pod), and wait for all three endpoints to pass readiness.
+Patch `publishNotReadyAddresses` back to `false`, find the Pod whose `serving` condition is `false`, remove the drain marker inside it with `eplab exec POD_NAME -- rm -f /tmp/drain`, and wait for all three endpoints to pass readiness.
 
 </details>
 
@@ -1431,16 +1452,16 @@ EOF
 
 </details>
 
-**Check:** Show `external-web`, show `external-web-1` (labels, `addressType`, port, and explicit `ready` condition), fetch the page, and confirm no legacy `Endpoints` object exists:
+**Check:** Show `external-web`, show `external-web-1` (labels, `addressType`, all ports, and every endpoint's IP and explicit `ready` condition), fetch the page, and confirm no legacy `Endpoints` object exists:
 
 ```bash
-eplab get svc external-web -o jsonpath='type={.spec.type} clusterIP={.spec.clusterIP} selector={.spec.selector} port={.spec.ports[0].name}/{.spec.ports[0].protocol}/{.spec.ports[0].port}:{.spec.ports[0].targetPort}{"\n"}' &&
-  eplab get endpointslice external-web-1 -o jsonpath='svc={.metadata.labels.kubernetes\.io/service-name} managed-by={.metadata.labels.endpointslice\.kubernetes\.io/managed-by} type={.addressType} port={.ports[0].name}/{.ports[0].protocol}/{.ports[0].port} ready={.endpoints[0].conditions.ready}{"\n"}' &&
+eplab get svc external-web -o jsonpath='type={.spec.type} clusterIP={.spec.clusterIP} selector={.spec.selector} ports={range .spec.ports[*]}{.name}/{.protocol}/{.port}:{.targetPort},{end}{"\n"}' &&
+  eplab get endpointslice external-web-1 -o jsonpath='svc={.metadata.labels.kubernetes\.io/service-name} managed-by={.metadata.labels.endpointslice\.kubernetes\.io/managed-by} type={.addressType} ports={range .ports[*]}{.name}/{.protocol}/{.port},{end} endpoints={range .endpoints[*]}{.addresses[*]}(ready={.conditions.ready}),{end}{"\n"}' &&
   eplab_http external-web &&
   eplab_must_fail 'endpoints "external-web" not found' eplab get endpoints external-web
 ```
 
-Expected output: `type=ClusterIP clusterIP=10.96.<x>.<y> selector= port=http/TCP/80:80`, then `svc=external-web managed-by=staff type=IPv4 port=http/TCP/80 ready=true`, then `<title>Welcome to nginx!</title>`, and `Failed as expected: ... endpoints "external-web" not found`. A wrong answer shows a non-empty `selector=`, `clusterIP=None`, blank `ready=` (if `conditions.ready` was omitted), a mismatched port name that breaks `eplab_http`, or an unexpected `Endpoints` object.
+Expected output: `type=ClusterIP clusterIP=10.96.<x>.<y> selector= ports=http/TCP/80:80,`, then `svc=external-web managed-by=staff type=IPv4 ports=http/TCP/80, endpoints=10.244.<x>.<y>(ready=true),` (exactly one `web` Pod IP), then `<title>Welcome to nginx!</title>`, and `Failed as expected: ... endpoints "external-web" not found`. A wrong answer shows a non-empty `selector=`, `clusterIP=None`, a second backend IP, blank `ready=` (if `conditions.ready` was omitted), a mismatched port name that breaks `eplab_http`, or an unexpected `Endpoints` object.
 
 ### Task 5: Observe Legacy Manual Endpoints Mirroring
 
@@ -1528,15 +1549,16 @@ EOF
 
 </details>
 
-**Check:** Show `web-headless` fields, wait for 3 Pod A records from `eplab_dns web-headless`, and compare with `web`'s single ClusterIP DNS answer:
+**Check:** Show `web-headless` fields, wait for 3 Pod A records from `eplab_dns web-headless`, and compare with `web`'s single ClusterIP A record:
 
 ```bash
 eplab get svc web-headless -o jsonpath='clusterIP={.spec.clusterIP} selector={.spec.selector.app} port={.spec.ports[0].protocol}/{.spec.ports[0].port}{"\n"}' &&
   eplab_wait 3 eplab_dns web-headless &&
-  { web_dns=$(eplab exec client -- nslookup web.endpoints-lab.svc.cluster.local 2>/dev/null || true); [[ -n $web_dns ]] && printf '%s\n' "$web_dns"; }
+  eplab get svc web -o jsonpath='web clusterIP={.spec.clusterIP}{"\n"}' &&
+  eplab exec client -- nslookup -type=A web.endpoints-lab.svc.cluster.local
 ```
 
-Expected output: `clusterIP=None selector=web port=TCP/80`, then `3` (three Pod A records for `web-headless`), then `nslookup` output for `web.endpoints-lab.svc.cluster.local` showing one ClusterIP `Address: 10.96.<x>.<y>`. A wrong answer prints an allocated `clusterIP=10.96...` instead of `None`, a wrong `port=` or `selector=`, or times out waiting for `3` Pod records.
+Expected output: `clusterIP=None selector=web port=TCP/80`, then `3` (three Pod A records for `web-headless`), then `web clusterIP=10.96.<x>.<y>` matching the single `Address: 10.96.<x>.<y>` returned by `nslookup -type=A`. A wrong answer prints an allocated `clusterIP=10.96...` instead of `None`, a wrong `port=` or `selector=`, fails `nslookup -type=A`, or times out waiting for `3` Pod records.
 
 #### Task 6B: Drain one Pod and watch headless DNS drop it
 
@@ -1545,7 +1567,7 @@ Expected output: `clusterIP=None selector=web port=TCP/80`, then `3` (three Pod 
 <details>
 <summary>Hint</summary>
 
-Pick one `web` Pod with `eplab get pods -l app=web -o jsonpath='{.items[0].metadata.name}'` and run `touch /tmp/drain` inside it.
+Pick one `web` Pod with `eplab get pods -l app=web -o jsonpath='{.items[0].metadata.name}'` and create the drain marker inside it with `eplab exec POD_NAME -- touch /tmp/drain`.
 
 </details>
 
@@ -1576,7 +1598,7 @@ Expected output: `false true true`, then `2`. A wrong answer times out because a
 <details>
 <summary>Hint</summary>
 
-Find the unready Pod from `web-headless`'s EndpointSlice (`conditions.ready==false`) and run `rm -f /tmp/drain` inside it.
+Find the unready Pod from `web-headless`'s EndpointSlice (`conditions.ready==false`) and remove the drain marker inside it with `eplab exec POD_NAME -- rm -f /tmp/drain`.
 
 </details>
 
@@ -1653,14 +1675,15 @@ eplab patch service web --type=merge -p '{"spec":{"trafficDistribution":null}}'
 
 </details>
 
-**Check:** Wait for `hints.forNodes` to clear and show `trafficDistribution` is unset:
+**Check:** Wait for both `forNodes` and `forZones` hints to clear, show `trafficDistribution` is unset, and confirm all three `web` endpoints remain ready with empty hints:
 
 ```bash
-eplab_wait '' eplab get endpointslices -l kubernetes.io/service-name=web -o jsonpath='{.items[*].endpoints[*].hints.forNodes[*].name}' &&
-  eplab get svc web -o jsonpath='trafficDistribution={.spec.trafficDistribution}{"\n"}'
+eplab_wait '' eplab get endpointslices -l kubernetes.io/service-name=web -o jsonpath='{.items[*].endpoints[*].hints.forNodes[*].name}{.items[*].endpoints[*].hints.forZones[*].name}' &&
+  eplab get svc web -o jsonpath='trafficDistribution={.spec.trafficDistribution}{"\n"}' &&
+  eplab get endpointslices -l kubernetes.io/service-name=web -o jsonpath='{range .items[*].endpoints[*]}{.targetRef.name} ready={.conditions.ready} forNodes={.hints.forNodes[*].name} forZones={.hints.forZones[*].name}{"\n"}{end}'
 ```
 
-Expected output: a blank line (no `forNodes` hints) followed by `trafficDistribution=`. A wrong answer prints `trafficDistribution=PreferSameNode` and times out because `forNodes` hints remain.
+Expected output: a blank line (no `forNodes` or `forZones` hints), `trafficDistribution=`, and three `web-...` lines each showing `ready=true forNodes= forZones=`. A wrong answer prints `trafficDistribution=PreferSameNode`, times out because hints remain, or loses the three `web-... ready=true` lines if the Service selector was broken.
 
 ### Task 8: Challenge — Model an External Database With Active Primary and Held-Back Standby
 
@@ -1713,14 +1736,15 @@ EOF
 
 </details>
 
-**Check:** Show `payments-db` and `payments-db-1`, including labels, `addressType`, protocol/port, and all three conditions on each endpoint:
+**Check:** Show `payments-db` (including allocated `clusterIP` and all ports), show `payments-db-1` metadata and all ports, and print every endpoint sorted by IP with all three conditions:
 
 ```bash
-eplab get svc payments-db -o jsonpath='type={.spec.type} selector={.spec.selector} port={.spec.ports[0].name}/{.spec.ports[0].protocol}/{.spec.ports[0].port}{"\n"}' &&
-  eplab get endpointslice payments-db-1 -o jsonpath='svc={.metadata.labels.kubernetes\.io/service-name} managed-by={.metadata.labels.endpointslice\.kubernetes\.io/managed-by} type={.addressType} port={.ports[0].name}/{.ports[0].protocol}/{.ports[0].port}{"\n"}{range .endpoints[*]}{.addresses[0]} ready={.conditions.ready} serving={.conditions.serving} terminating={.conditions.terminating}{"\n"}{end}'
+eplab get svc payments-db -o jsonpath='type={.spec.type} clusterIP={.spec.clusterIP} selector={.spec.selector} ports={range .spec.ports[*]}{.name}/{.protocol}/{.port},{end}{"\n"}' &&
+  eplab get endpointslice payments-db-1 -o jsonpath='svc={.metadata.labels.kubernetes\.io/service-name} managed-by={.metadata.labels.endpointslice\.kubernetes\.io/managed-by} type={.addressType} ports={range .ports[*]}{.name}/{.protocol}/{.port},{end}{"\n"}' &&
+  eplab get endpointslice payments-db-1 -o jsonpath='{range .endpoints[*]}{.addresses[0]} ready={.conditions.ready} serving={.conditions.serving} terminating={.conditions.terminating}{"\n"}{end}' | sort
 ```
 
-Expected output: `type=ClusterIP selector= port=postgres/TCP/5432`, then `svc=payments-db managed-by=staff type=IPv4 port=postgres/TCP/5432`, followed by `192.0.2.10 ready=true serving= terminating=` and `192.0.2.11 ready=false serving= terminating=`. A wrong answer prints `192.0.2.11 ready= serving= terminating=` (if `conditions` was omitted), `terminating=true` without `serving=false` (allowing terminating fallback), a wrong protocol such as `UDP`, or a non-empty `selector=`.
+Expected output: `type=ClusterIP clusterIP=10.96.<x>.<y> selector= ports=postgres/TCP/5432,`, then `svc=payments-db managed-by=staff type=IPv4 ports=postgres/TCP/5432,`, followed by `192.0.2.10 ready=true serving= terminating=` and `192.0.2.11 ready=false serving= terminating=`. A wrong answer prints `clusterIP=None` (headless instead of allocated ClusterIP), extra ports after `postgres/TCP/5432,`, `192.0.2.11 ready= serving= terminating=` (if `conditions` was omitted), `terminating=true` without `serving=false` (allowing terminating fallback), a wrong protocol such as `UDP`, or a non-empty `selector=`.
 
 ### Misconception Check Cards
 
@@ -1738,7 +1762,7 @@ Failure layer: Pod lifecycle phase versus EndpointSlice readiness and terminatio
 <details>
 <summary>Check your prediction</summary>
 
-Failure layer: readiness probe isolation versus liveness container restarts. Next action: verify the probe type in the Pod spec. Readiness probe failures set `serving: false` and `ready: false` to stop Service traffic while leaving the container running (`0` restarts); liveness probes trigger container restarts.
+Failure layer: readiness probe isolation versus liveness container termination. Next action: verify the probe type in the Pod spec. Readiness probe failures set `serving: false` and `ready: false` to stop Service traffic while leaving the container running (`0` restarts); liveness probe failures cause kubelet to kill the container after `failureThreshold`, and the Pod's `restartPolicy` determines whether kubelet restarts it ([Probe results](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/probes/#probe-results)).
 
 </details>
 
@@ -1774,7 +1798,7 @@ Mark each item only when you can explain the evidence behind it:
 
 ### Cleanup
 
-Remove only what Setup created: this run's kind cluster and its private `/tmp/cka-eplab.*` directory. Copied alone into a new terminal—or even copied line-by-line after a failed Setup—Cleanup refuses and touches nothing because `kind delete cluster` names `EPLAB_CREATED` (set only after `kind create cluster` succeeded) and every file command requires `EPLAB_DIR`. Cleanup verifies that `EPLAB_CREATED` equals `EPLAB_CLUSTER`, that `EPLAB_CLUSTER` matches the name derived from `EPLAB_DIR`, and that Docker still answers from the exact daemon ID Setup wrote to `$EPLAB_DIR/docker-id`. It deletes the cluster using `--kubeconfig "${EPLAB_DIR:?...}/kubeconfig"`, confirms `kind get clusters` succeeds and no longer lists `$EPLAB_CREATED`, and only then removes the cache, `kubeconfig`, `kubeconfig.lock`, `docker-id` (writing it back if `rmdir` fails), and the empty run directory.
+Remove only what Setup created: this run's kind cluster and its disposable private `/tmp/cka-eplab.*` directory (including the disposable `$EPLAB_DIR/cache` kubectl cache subtree—do not store personal files inside `$EPLAB_DIR/cache`). Copied alone into a new terminal—or even copied line-by-line after a failed Setup—Cleanup refuses and touches nothing because `kind delete cluster` names `EPLAB_CREATED` (set only after `kind create cluster` succeeded) and every file command requires `EPLAB_DIR`. Cleanup verifies that `EPLAB_CREATED` equals `EPLAB_CLUSTER`, that `EPLAB_CLUSTER` matches the name derived from `EPLAB_DIR`, and that Docker still answers from the exact daemon ID Setup wrote to `$EPLAB_DIR/docker-id`. It deletes the cluster using `--kubeconfig "${EPLAB_DIR:?...}/kubeconfig"`, confirms `kind get clusters` succeeds and no longer lists `$EPLAB_CREATED`, and only then removes the disposable `cache` directory, `kubeconfig`, `kubeconfig.lock`, checks for unexpected top-level files, and removes `docker-id` (writing it back if `rmdir` fails) and the empty run directory.
 
 ```bash
 eplab_cleanup() {
@@ -1807,7 +1831,7 @@ eplab_cleanup() {
     : "${EPLAB_DIR:?run the Cleanup block}" && rm -f -- "$EPLAB_DIR/docker-id" &&
     rmdir -- "${EPLAB_DIR:?run the Cleanup block}" || { : "${EPLAB_DIR:?run the Cleanup block}" && printf '%s\n' "$recorded" > "$EPLAB_DIR/docker-id"; return 1; }
   echo "Removed kind cluster $EPLAB_CREATED and $EPLAB_DIR."
-  unset EPLAB_CREATED EPLAB_READY EPLAB_CLUSTER EPLAB_DIR EPLAB_DOCKER_ID eplab_pod eplab_ip drained web_dns
+  unset EPLAB_CREATED EPLAB_READY EPLAB_CLUSTER EPLAB_DIR EPLAB_DOCKER_ID eplab_pod eplab_ip drained
   unset -f eplab eplab_must_fail eplab_wait eplab_sorted eplab_http eplab_dns eplab_setup eplab_reset_failed_setup eplab_cleanup
 }
 eplab_cleanup
@@ -1818,7 +1842,7 @@ Recovery if Cleanup stops before finishing:
 - **Extra files in `$EPLAB_DIR`:** move your own files out, leave `docker-id` intact, and re-run the Cleanup block.
 - **Corrupt/locked kubeconfig (`failed to update kubeconfig`):** remove `"${EPLAB_DIR:?}/kubeconfig"` and `"${EPLAB_DIR:?}/kubeconfig.lock"`, then re-run Cleanup.
 - **Wrong Docker daemon:** switch your Docker context or `DOCKER_HOST` back so `docker info --format '{{.ID}}'` matches the recorded ID, then re-run Cleanup.
-- **Lost Bash session:** If you lose the Bash session, recover in a new one with the `EPLAB_DIR=...`, `EPLAB_CLUSTER=...`, and `EPLAB_DOCKER_ID=...` lines Setup printed (or locate your run directory with `ls -d /tmp/cka-eplab.*`, derive `EPLAB_CLUSTER` as `cka-eplab-` plus its lowercase 8-character suffix, and read the recorded daemon ID from the run's own record with `EPLAB_DOCKER_ID=$(<"$EPLAB_DIR/docker-id")`, never from whatever daemon Docker selects now; leave any directory without that record alone). Confirm `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists `$EPLAB_CLUSTER`, set `EPLAB_CREATED=$EPLAB_CLUSTER`, and run the Cleanup block. Do this only for a run directory and cluster you know this exercise created.
+- **Lost Bash session:** If you lose the Bash session, recover in a new one with the `EPLAB_DIR=...`, `EPLAB_CLUSTER=...`, and `EPLAB_DOCKER_ID=...` lines Setup printed (or locate your run directory with `ls -d /tmp/cka-eplab.*`, derive `EPLAB_CLUSTER` as `cka-eplab-` plus its lowercase 8-character suffix, and read the recorded daemon ID from the run's own record with `EPLAB_DOCKER_ID=$(<"$EPLAB_DIR/docker-id")`, never from whatever daemon Docker selects now; leave any directory without that record alone). Run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` on that recorded daemon: if `$EPLAB_CLUSTER` is listed, inspect its containers (`docker ps -a --filter "label=io.x-k8s.kind.cluster=$EPLAB_CLUSTER"`) to confirm this exercise created them; if the listing succeeds and `$EPLAB_CLUSTER` is already absent (because an earlier Cleanup deleted the cluster before stopping on files), Cleanup will skip node deletion and remove only the remaining lab files. Once verified, set `EPLAB_CREATED=$EPLAB_CLUSTER` and run the Cleanup block. Do this only for a run directory and cluster you know this exercise created.
 
 ---
 
@@ -1828,7 +1852,10 @@ Every Kubernetes statement on this page was checked against the Kubernetes 1.37 
 
 - [EndpointSlices (Kubernetes 1.37)](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/) — 100-endpoint default slice limit and `--max-endpoints-per-slice` up to 1,000, `IPv4`/`IPv6`, `serving`/`terminating`/`ready` conditions, `managed-by`, ownership, distribution rules, duplicates, and deprecated mirroring. <!-- exam-version-literal: example 1.37 -->
 - [CoreDNS `kubernetes` plugin](https://coredns.io/plugins/kubernetes/) — CoreDNS watching EndpointSlices via the `discovery.EndpointSlices` API.
-- [Service (Kubernetes 1.37)](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/) — selectorless Services, custom EndpointSlices, forbidden addresses, no API-server proxying to non-Pod endpoints, `v1` Endpoints deprecation and 1,000-endpoint truncation, `ExternalName` HTTP/TLS caveat, headless Services with and without selectors, and `trafficDistribution`. <!-- exam-version-literal: example 1.37 -->
+- [Service (Kubernetes 1.37)](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/) — selectorless Services, custom EndpointSlices, forbidden addresses, `v1` Endpoints deprecation and 1,000-endpoint truncation, `ExternalName` HTTP/TLS caveat, headless Services with and without selectors, and `trafficDistribution`. <!-- exam-version-literal: example 1.37 -->
+- [Owners and Dependents (Kubernetes 1.37)](https://v1-37.docs.kubernetes.io/docs/concepts/overview/working-with-objects/owners-dependents/) — tying manual EndpointSlices to a Service UID with `ownerReferences` so replacement Services do not inherit orphaned slices. <!-- exam-version-literal: example 1.37 -->
+- [Configure Liveness, Readiness and Startup Probes (Kubernetes 1.37)](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/probes/#probe-results) — liveness failure kills the container and `restartPolicy` determines restart behavior. <!-- exam-version-literal: example 1.37 -->
+- [PostgreSQL: Warm-Standby Failover](https://www.postgresql.org/docs/current/warm-standby-failover.html) — fencing the old primary before promoting a standby to avoid split-brain.
 - [Continuing the transition from Endpoints to EndpointSlices](https://kubernetes.io/blog/2025/04/24/endpoints-deprecation/) — `v1` Endpoints deprecation in v1.33 and warning text. <!-- exam-version-literal: historical 1.33 -->
 - [DNS for Services and Pods (Kubernetes 1.37)](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/dns-pod-service/) — headless Service A/AAAA records, Pod `hostname`/`subdomain` records, and `publishNotReadyAddresses`. <!-- exam-version-literal: example 1.37 -->
 - [Topology Aware Routing (Kubernetes 1.37)](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/topology-aware-routing/) — `service.kubernetes.io/topology-mode: Auto`, CPU-proportional allocation, safeguards, and `internalTrafficPolicy: Local` constraint. <!-- exam-version-literal: example 1.37 -->
@@ -1838,8 +1865,8 @@ Every Kubernetes statement on this page was checked against the Kubernetes 1.37 
 - [Debug Services (Kubernetes 1.37)](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-application/debug-service/) — Service and EndpointSlice troubleshooting steps. <!-- exam-version-literal: example 1.37 -->
 - [StatefulSet Basics (Kubernetes 1.37)](https://v1-37.docs.kubernetes.io/docs/tutorials/stateful-application/basic-stateful-set/) — stable network identity and headless Service usage. <!-- exam-version-literal: example 1.37 -->
 - [Version Skew Policy: kubectl (Kubernetes 1.37)](https://v1-37.docs.kubernetes.io/releases/version-skew-policy/#kubectl) and [kubectl user preferences (`kuberc`)](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/kuberc/) — `kubectl` ±1 minor skew (1.36–1.38 for Kubernetes 1.37) and disabling user preferences with `KUBERC=off`. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
-- Kubernetes `v1.37.0` source files: [`discovery/v1/types.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/api/discovery/v1/types.go), [`core/v1/lifecycle.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/api/core/v1/lifecycle.go), [`endpointslice/reconciler.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/endpointslice/reconciler.go), [`endpointslice/utils.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/endpointslice/utils.go), [`endpointslice/trafficdist/trafficdist.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/endpointslice/trafficdist/trafficdist.go), [`proxy/topology.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/topology.go), [`proxy/endpointslicecache.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/endpointslicecache.go), [`proxy/iptables/proxier.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/iptables/proxier.go), [`controller/endpoint/endpoints_controller.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/endpoint/endpoints_controller.go), [`controller/endpointslicemirroring/endpointslicemirroring_controller.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/endpointslicemirroring/endpointslicemirroring_controller.go), [`core/validation/validation.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/validation/validation.go), [`printers.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/printers/internalversion/printers.go), [`endpointslice/storage/storage.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/registry/discovery/endpointslice/storage/storage.go), [`endpoint/storage/storage.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/registry/core/endpoint/storage/storage.go), [`statefulset/stateful_set_utils.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/statefulset/stateful_set_utils.go), and [`kubeadm/dns/manifests.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/phases/addons/dns/manifests.go).
-- [kind `v0.33.0` release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) — pinned `kindest/node:v1.37.0` digest (`docs/pins/kubernetes.yaml`).
+- Kubernetes `v1.37.0` source files: [`discovery/v1/types.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/api/discovery/v1/types.go), [`core/v1/lifecycle.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/api/core/v1/lifecycle.go), [`endpointslice/reconciler.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/endpointslice/reconciler.go), [`endpointslice/utils.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/endpointslice/utils.go), [`endpointslice/util/controller_utils.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/endpointslice/util/controller_utils.go), [`endpointslice/trafficdist/trafficdist.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/endpointslice/trafficdist/trafficdist.go), [`proxy/topology.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/topology.go), [`proxy/endpointslicecache.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/endpointslicecache.go), [`proxy/iptables/proxier.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/iptables/proxier.go), [`controller/endpoint/endpoints_controller.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/endpoint/endpoints_controller.go), [`controller/endpointslicemirroring/endpointslicemirroring_controller.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/endpointslicemirroring/endpointslicemirroring_controller.go), [`core/validation/validation.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/validation/validation.go), [`printers.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/printers/internalversion/printers.go), [`kubectl/pkg/describe/describe.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/describe/describe.go), [`kubectl/pkg/polymorphichelpers/helpers.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/helpers.go), [`endpointslice/storage/storage.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/registry/discovery/endpointslice/storage/storage.go), [`endpoint/storage/storage.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/registry/core/endpoint/storage/storage.go), [`statefulset/stateful_set_utils.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/statefulset/stateful_set_utils.go), and [`kubeadm/dns/manifests.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/phases/addons/dns/manifests.go).
+- [kind `v0.33.0` release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) and [`network.go`](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/providers/docker/network.go) — pinned `kindest/node:v1.37.0` digest (`docs/pins/kubernetes.yaml`) and Docker bridge network behavior.
 - Docker Hub images [`nginx:1.30`](https://hub.docker.com/_/nginx) and [`busybox:1.36`](https://hub.docker.com/_/busybox).
 
 ## Learner check
