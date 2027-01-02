@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part3-services-networking/module-3.1-services.md",
-  "page_sha256": "b50cff2c25d953bf1d1e911a44bc5d034cdf51f299add6ce75a141c902cc1d4c",
+  "page_sha256": "ead9306e24f8dddff0333a749c46b6a535bfc30052165482371f88e5d3f03bca",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -419,7 +419,7 @@
       "heading": "Task 8: Challenge \u2014 Scale, Count, and Switch Type",
       "line": 1752,
       "lang": "bash",
-      "sha256": "cade89cebef1a06d0742f1d295d5c25145e1ab5d3c61dea4385f35546aa69588",
+      "sha256": "e495e64b31a400117bd13d15a8b47df61f1b2572fa1555bec310a3a43b1f74f2",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -434,7 +434,7 @@
     {
       "n": 26,
       "heading": "Task 8: Challenge \u2014 Scale, Count, and Switch Type",
-      "line": 1776,
+      "line": 1777,
       "lang": "bash",
       "sha256": "7e1296993605e72b314d4ccd68a519809d84cfbacfaee30c1e4946e444795cab",
       "statements": 1,
@@ -451,9 +451,9 @@
     {
       "n": 27,
       "heading": "Task 8: Challenge \u2014 Scale, Count, and Switch Type",
-      "line": 1785,
+      "line": 1786,
       "lang": "bash",
-      "sha256": "8dac52f60c8bd163ca58d49b5de88e3b217dc1a98b3706d7bce28d5ebb54187c",
+      "sha256": "48dab3c19feea8ff975fee55a648ef013f2aced17fcc39f26c277868c96ab540",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -471,7 +471,7 @@
     {
       "n": 28,
       "heading": "Task 8: Challenge \u2014 Scale, Count, and Switch Type",
-      "line": 1811,
+      "line": 1813,
       "lang": "bash",
       "sha256": "3f7610457c000e73425514d01430df48eff9c1e5c3185aa1ef00b6ee907757d5",
       "statements": 1,
@@ -488,7 +488,7 @@
     {
       "n": 29,
       "heading": "Task 8: Challenge \u2014 Scale, Count, and Switch Type",
-      "line": 1820,
+      "line": 1822,
       "lang": "bash",
       "sha256": "0af72dd126a9c5337b41840009ed77b9d512172d87f45335f8ba1f87cfa1cd40",
       "statements": 1,
@@ -511,7 +511,7 @@
     {
       "n": 30,
       "heading": "Cleanup",
-      "line": 1878,
+      "line": 1880,
       "lang": "bash",
       "sha256": "4bf9a9d1b52daa2694cf2fcd9cc614ca69500db8182fe9aa7b15d319cc3e36ff",
       "statements": 2,

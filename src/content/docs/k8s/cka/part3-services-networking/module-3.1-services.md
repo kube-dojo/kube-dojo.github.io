@@ -1749,6 +1749,7 @@ svcx expose deployment challenge-app --port=80
 **Check (Part A)**: verify Deployment `challenge-app` has 3 desired and available replicas, Service `challenge-app` is `ClusterIP` on `80:80` with 3 ready endpoints, and record `SVCX_CHALLENGE_IP` and `SVCX_CHALLENGE_UID` for Part B:
 
 ```bash
+svcx rollout status deployment/challenge-app --timeout=180s &&
 ch_rep=$(svcx get deployment challenge-app -o jsonpath='{.spec.replicas}:{.status.availableReplicas}') &&
 [[ $ch_rep == "3:3" ]] &&
 ch_spec=$(svcx get svc challenge-app -o jsonpath='{.spec.type}:{.spec.ports[0].port}:{.spec.ports[0].targetPort}') &&
@@ -1782,6 +1783,7 @@ svcx patch svc challenge-app -p '{"spec":{"type":"NodePort"}}'
 **Check (Part B)**: verify 5 desired and available replicas, type `NodePort` on `port: 80` and `targetPort: 80`, unchanged Service UID and ClusterIP (`SVCX_CHALLENGE_UID` and `SVCX_CHALLENGE_IP` from Part A), 5 ready endpoints, and a NodePort in `30000-32767`:
 
 ```bash
+svcx rollout status deployment/challenge-app --timeout=180s &&
 ch_rep=$(svcx get deployment challenge-app -o jsonpath='{.spec.replicas}:{.status.availableReplicas}') &&
 [[ $ch_rep == "5:5" ]] &&
 ch_spec=$(svcx get svc challenge-app -o jsonpath='{.spec.type}:{.spec.ports[0].port}:{.spec.ports[0].targetPort}') &&
