@@ -32,8 +32,140 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  scope:
+    name: Scope ONE SECOND gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      single_job: ${{ steps.classify.outputs.single_job }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          filter: blob:none
+          sparse-checkout: .github/workflows/one-second-gate.yml
+          sparse-checkout-cone-mode: false
+
+      - name: Classify changed files
+        id: classify
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          python3 -I -B - <<'PY'
+          import os, pathlib, re, subprocess, sys
+
+          def emit(single_job: bool) -> None:
+              val = "true" if single_job else "false"
+              out = os.environ.get("GITHUB_OUTPUT")
+              if out:
+                  with open(out, "a", encoding="utf-8") as fh:
+                      fh.write(f"single_job={val}\n")
+              print(f"single_job={val}")
+
+          if os.environ.get("EVENT_NAME") != "pull_request":
+              emit(False)
+              sys.exit(0)
+
+          try:
+              subprocess.run(["git", "rev-parse", "--verify", "--quiet", "HEAD^1"], check=True, stdout=subprocess.DEVNULL)
+              subprocess.run(["git", "rev-parse", "--verify", "--quiet", "HEAD^2"], check=True, stdout=subprocess.DEVNULL)
+              raw = subprocess.check_output(["git", "diff", "--no-renames", "--raw", "-z", "HEAD^1", "HEAD"])
+          except (OSError, subprocess.CalledProcessError) as exc:
+              print(f"Cannot read changed files ({exc}); running sharded pipeline.", file=sys.stderr)
+              emit(False)
+              sys.exit(0)
+
+          tokens = raw.split(b"\0")
+          if not tokens or tokens[-1] != b"":
+              emit(False)
+              sys.exit(0)
+          tokens.pop()
+          if not tokens or len(tokens) % 2 != 0:
+              emit(False)
+              sys.exit(0)
+
+          blocked = frozenset({
+              "AGENTS.md", "CLAUDE.md", "GEMINI.md", "copilot-instructions.md",
+              ".cursorrules", ".clinerules", ".windsurfrules",
+              ".aider.conf.yml", ".aider.conf.yaml", ".mcp.json", "mcp.json",
+          })
+          lesson_doc = re.compile(r"^src/content/docs/.+\.mdx?$")
+          lab_proof = re.compile(r"^scripts/labs/proofs/.+\.json$")
+          exam_baseline = "scripts/quality/exam-version-literal-baseline.yaml"
+
+          lesson_only = True
+          doc_count = 0
+          total = 0
+          try:
+              for i in range(0, len(tokens), 2):
+                  meta = tokens[i].decode("utf-8", errors="strict")
+                  path = tokens[i + 1].decode("utf-8", errors="strict")
+                  parts = meta.lstrip(":").split()
+                  if len(parts) < 5 or parts[0] not in ("000000", "100644") or parts[1] not in ("000000", "100644"):
+                      lesson_only = False
+                      break
+                  posix = pathlib.PurePosixPath(path)
+                  if path.startswith("/") or ".." in posix.parts or posix.name in blocked:
+                      lesson_only = False
+                      break
+                  if lesson_doc.match(path):
+                      doc_count += 1
+                  elif not (lab_proof.match(path) or path == exam_baseline):
+                      lesson_only = False
+                      break
+                  total += 1
+          except UnicodeDecodeError:
+              lesson_only = False
+
+          emit(lesson_only and total > 0 and 1 <= doc_count <= 4)
+          PY
+
+  lesson-gate:
+    name: Build and compare (lesson)
+    needs: scope
+    if: ${{ needs.scope.result == 'success' && needs.scope.outputs.single_job == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0  # the status pages read the history
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        id: node
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npm rebuild esbuild sharp --ignore-scripts=false
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: node_modules/.astro/data-store
+          key: content-store-node${{ steps.node.outputs.node-version }}-${{ hashFiles('astro.config.mjs', 'package.json', 'package-lock.json', '.npmrc', 'tsconfig.json', 'vendor/**', 'docs/pins/**', 'scripts/**/*.mjs', 'scripts/**/*.ts', 'src/**', '!src/content/docs/**', '!src/data/daily/**') }}-${{ github.sha }}
+          restore-keys: content-store-node${{ steps.node.outputs.node-version }}-${{ hashFiles('astro.config.mjs', 'package.json', 'package-lock.json', '.npmrc', 'tsconfig.json', 'vendor/**', 'docs/pins/**', 'scripts/**/*.mjs', 'scripts/**/*.ts', 'src/**', '!src/content/docs/**', '!src/data/daily/**') }}-
+      - name: Build main and PR sites, then compare changed pages
+        run: |
+          set -euo pipefail
+          pr_head=$(git rev-parse HEAD)
+          git checkout --detach HEAD^1
+          npm run build
+          mv dist "$RUNNER_TEMP/site-main"
+          git checkout --detach "$pr_head"
+          rm -rf .astro
+          npm run build
+          mv dist "$RUNNER_TEMP/site-pr"
+          node scripts/one-second/gate.mjs "$RUNNER_TEMP/site-main" "$RUNNER_TEMP/site-pr" "0/1"
+
   build:
     name: Build ${{ matrix.site }}
+    needs: scope
+    if: ${{ !cancelled() && (needs.scope.result != 'success' || needs.scope.outputs.single_job != 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -73,9 +205,9 @@ jobs:
 
   measure:
     name: Compare part ${{ matrix.part }}
-    needs: build
+    needs: [scope, build]
     # Also after a failed build or download, to say that nothing was measured.
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && (needs.scope.result != 'success' || needs.scope.outputs.single_job != 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
