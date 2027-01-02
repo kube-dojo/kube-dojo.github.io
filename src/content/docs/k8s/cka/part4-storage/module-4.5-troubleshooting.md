@@ -710,154 +710,54 @@ The API server rejects PVC creation at admission with HTTP `403 Forbidden` citin
 
 ## Hands-On Exercise: Storage Troubleshooting Scenarios
 
-This exercise creates a disposable single-node [kind](https://kind.sigs.k8s.io/) cluster (Kubernetes v1.37.0) with its own kubeconfig, Docker network, and temporary folder so your own clusters and files stay untouched. You need **Bash 4+**, a running **Docker** daemon, **kind** (tested with v0.33.0), and **kubectl** 1.36–1.38, in **one** Bash terminal; Setup usually takes 1–2 minutes. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
+This exercise creates a disposable single-node [kind](https://kind.sigs.k8s.io/) cluster (Kubernetes v1.37.0) with its own kubeconfig so your own clusters stay untouched. You need Docker, `kind` (tested with v0.33.0), and `kubectl` (1.36–1.38) in one Bash terminal. Setup takes about 1–2 minutes and is ready when `kubectl get nodes` shows the node `Ready`. In the tasks below, you type plain `kubectl` inside the `storage-debug` namespace, just like in the CKA exam. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
 ### Setup
 
-Run the block below to start the practice cluster and define the `stglab` helper (which runs `kubectl` against only this lab's `storage-debug` namespace). Move on to Task 1 once it prints `Setup ready: ...`; if it stops early, follow the recovery note right below the block before retrying.
-
 ```bash
-_stglab_ctl() {
-  KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig "${STGLAB_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${STGLAB_DIR:?run the Setup block first}/cache" --context "kind-${STGLAB_CLUSTER:?run the Setup block first}" "$@"
-}
-stglab() {
-  [[ ${STGLAB_READY:-} == true ]] || { echo 'Setup did not finish; run the Setup block first.' >&2; return 1; }
-  _stglab_ctl --namespace storage-debug "$@"
-}
-stglab_wait_ev() {
-  local uid=$1 reason=$2 needle=$3
-  for _ in $(seq 1 30); do
-    stglab get events --field-selector "involvedObject.uid=$uid,reason=$reason" -o jsonpath='{.items[*].message}' | grep -Fq -- "$needle" && return 0
-    sleep 2
-  done
-  return 1
-}
-stglab_setup() {
-  local minor clusters nets kept_id
-  if [[ ${STGLAB_CREATED:-} == true ]]; then
-    echo "This shell already has a lab cluster ('${STGLAB_CLUSTER:-unknown}'); run Cleanup first." >&2; return 1
-  fi
-  if [[ -n ${STGLAB_DIR:-} || -n ${STGLAB_READY:-} ]]; then
-    echo "This shell holds unfinished Setup state for '${STGLAB_CLUSTER:-unknown}' in '${STGLAB_DIR:-unknown}'; follow the failed-Setup recovery steps below before running Setup again." >&2; return 1
-  fi
-  if [[ ${BASH_VERSINFO[0]:-0} -lt 4 ]]; then
-    echo "Bash 4 or later is required (found ${BASH_VERSION:-unknown})." >&2; return 1
-  fi
-  if ! command -v docker >/dev/null 2>&1 || ! command -v kind >/dev/null 2>&1 || ! command -v kubectl >/dev/null 2>&1; then
-    echo 'Missing required tool: docker, kind, and kubectl must all be on PATH.' >&2; return 1
-  fi
-  minor=$(KUBERC=off KUBECTL_KUBERC=false command kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
-  if [[ -z $minor || $minor -lt 36 || $minor -gt 38 ]]; then
-    echo "kubectl client minor '${minor:-unknown}' is outside 1.36-1.38; install a supported client first." >&2; return 1
-  fi
-  if ! STGLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $STGLAB_DOCKER_ID ]]; then
-    echo 'Docker reported no daemon ID; start Docker and run Setup again.' >&2; unset STGLAB_DOCKER_ID; return 1
-  fi
-  if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters 2>/dev/null) || ! nets=$(docker network ls --format '{{.Name}}' 2>/dev/null); then
-    echo 'Could not list kind clusters or Docker networks; verify kind and Docker, then run Setup again.' >&2; unset STGLAB_DOCKER_ID; return 1
-  fi
-  STGLAB_DIR=$(mktemp -d /tmp/cka-stglab.XXXXXXXX) || { unset STGLAB_DOCKER_ID; return 1; }
-  STGLAB_SUFFIX=$(printf %s "${STGLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')
-  STGLAB_CLUSTER="cka-stglab-$STGLAB_SUFFIX"
-  if grep -qx -- "$STGLAB_CLUSTER" <<<"$clusters" || grep -qx -- "$STGLAB_CLUSTER" <<<"$nets"; then
-    if rmdir -- "${STGLAB_DIR:?run the Setup block first}" 2>/dev/null; then
-      unset STGLAB_DIR STGLAB_SUFFIX STGLAB_CLUSTER STGLAB_DOCKER_ID
-      echo "Cluster or Docker network $STGLAB_CLUSTER already exists; run Setup again for a new name." >&2
-    else
-      echo "Cluster or Docker network $STGLAB_CLUSTER already exists and $STGLAB_DIR is not empty; clear $STGLAB_DIR, unset STGLAB_DIR STGLAB_SUFFIX STGLAB_CLUSTER STGLAB_DOCKER_ID, and run Setup again." >&2
-    fi
-    return 1
-  fi
-  if ! { [[ ${STGLAB_DIR:-} =~ ^/tmp/cka-stglab\.[[:alnum:]]{8}$ && -d $STGLAB_DIR && -n ${STGLAB_DOCKER_ID:-} ]] && printf '%s\n' "$STGLAB_DOCKER_ID" > "$STGLAB_DIR/docker-id"; }; then
-    rmdir -- "${STGLAB_DIR:?run the Setup block first}" 2>/dev/null && unset STGLAB_DIR STGLAB_SUFFIX STGLAB_CLUSTER STGLAB_DOCKER_ID
-    return 1
-  fi
-  printf 'STGLAB_DIR=%s\nSTGLAB_CLUSTER=%s\n%s\n' "$STGLAB_DIR" "$STGLAB_CLUSTER" 'STGLAB_DOCKER_ID=$(<"$STGLAB_DIR/docker-id")'
-  if ! KIND_EXPERIMENTAL_PROVIDER=docker KIND_EXPERIMENTAL_DOCKER_NETWORK="${STGLAB_CLUSTER:?run the Setup block first}" kind create cluster --name "${STGLAB_CLUSTER:?run the Setup block first}" --kubeconfig "${STGLAB_DIR:?run the Setup block first}/kubeconfig" --wait 120s --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5; then
-    echo 'kind create cluster failed; checking whether any cluster or network was left behind...' >&2
-    if clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters 2>/dev/null) && nets=$(docker network ls --format '{{.Name}}' 2>/dev/null) && ! grep -qx -- "$STGLAB_CLUSTER" <<<"$clusters" && ! grep -qx -- "$STGLAB_CLUSTER" <<<"$nets"; then
-      if [[ ${STGLAB_DIR:-} =~ ^/tmp/cka-stglab\.[[:alnum:]]{8}$ && -f $STGLAB_DIR/docker-id ]] && kept_id=$(<"$STGLAB_DIR/docker-id") && rm -f -- "${STGLAB_DIR:?run the Setup block first}/kubeconfig" "${STGLAB_DIR:?run the Setup block first}/kubeconfig.lock" && { [[ ${STGLAB_DIR:-} =~ ^/tmp/cka-stglab\.[[:alnum:]]{8}$ && -d $STGLAB_DIR && -n ${kept_id:-} ]] && rm -f -- "$STGLAB_DIR/docker-id" && rmdir -- "$STGLAB_DIR" || { [[ -d ${STGLAB_DIR:-} && -n ${kept_id:-} ]] && printf '%s\n' "$kept_id" > "$STGLAB_DIR/docker-id"; false; }; }; then
-        unset STGLAB_DIR STGLAB_SUFFIX STGLAB_CLUSTER STGLAB_DOCKER_ID
-        echo 'No cluster or lab network was left behind; run Setup again after resolving the error above.' >&2
-      else
-        echo "No cluster was left behind, but $STGLAB_DIR could not be removed; move out stray files, follow the failed-Setup recovery steps below, and run Setup again." >&2
-      fi
-    else
-      echo "Setup stopped while $STGLAB_CLUSTER may exist or Docker did not answer; follow the failed-Setup recovery steps below before running Setup again." >&2
-    fi
-    return 1
-  fi
-  STGLAB_CREATED=true
-  STGLAB_NODE=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get nodes --name "${STGLAB_CLUSTER:?run the Setup block first}") &&
-    [[ $STGLAB_NODE == "$STGLAB_CLUSTER-control-plane" ]] &&
-    mkdir -p "${STGLAB_DIR:?run the Setup block first}/work" &&
-    _stglab_ctl create namespace storage-debug &&
-    _stglab_ctl -n storage-debug wait --for=create serviceaccount/default --timeout=60s &&
-    _stglab_ctl get storageclass standard &&
-    _stglab_ctl -n local-path-storage wait --for=condition=Available deployment/local-path-provisioner --timeout=120s &&
-    _stglab_ctl version | grep -Fx 'Server Version: v1.37.0' || {
-      echo 'Post-create readiness check failed; run the Cleanup block, then run Setup again.' >&2; return 1
-    }
-  STGLAB_READY=true
-  echo "Setup ready: $STGLAB_CLUSTER in $STGLAB_DIR (node $STGLAB_NODE)"
-}
-stglab_setup
+export KUBECONFIG="$HOME/kubedojo-cka45.yaml"   # this terminal now talks only to the practice cluster
+kind create cluster --name kubedojo-cka45 --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 --wait 2m
+kubectl create namespace storage-debug
+kubectl config set-context --current --namespace=storage-debug
+kubectl -n local-path-storage wait --for=condition=Available deployment/local-path-provisioner --timeout=120s
+kubectl get nodes
 ```
 
-Proceed only when Setup prints `Setup ready: ...`. Setup waits for `serviceaccount/default` ([ServiceAccount controller](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/#serviceaccount-controller)) and `local-path-provisioner` ([local-path-provisioner](https://github.com/rancher/local-path-provisioner)) rather than using a fixed `sleep`.
-
-**Failed-Setup recovery:**
-
-- **Failed before printing `STGLAB_DIR=...`**: fix the reported prerequisite and run Setup again.
-- **Failed after `kind create cluster` succeeded** (`STGLAB_CREATED=true`, `STGLAB_READY` unset): run [Cleanup](#cleanup), then run Setup again.
-- **Failed during `kind create cluster` with no cluster or network left behind** (or if another process already owned that name): do not delete another cluster; if `$STGLAB_DIR` remained (for example because of stray files), move out any stray files and clean the directory and shell variables with `[[ ${STGLAB_DIR:-} =~ ^/tmp/cka-stglab\.[[:alnum:]]{8}$ && -f $STGLAB_DIR/docker-id ]] && kept_id=$(<"$STGLAB_DIR/docker-id") && rm -f -- "${STGLAB_DIR:?run the Setup block first}/kubeconfig" "${STGLAB_DIR:?run the Setup block first}/kubeconfig.lock" && { [[ ${STGLAB_DIR:-} =~ ^/tmp/cka-stglab\.[[:alnum:]]{8}$ && -d $STGLAB_DIR && -n ${kept_id:-} ]] && rm -f -- "$STGLAB_DIR/docker-id" && rmdir -- "$STGLAB_DIR" && unset STGLAB_DIR STGLAB_SUFFIX STGLAB_CLUSTER STGLAB_DOCKER_ID || { [[ -d ${STGLAB_DIR:-} && -n ${kept_id:-} ]] && printf '%s\n' "$kept_id" > "$STGLAB_DIR/docker-id"; false; }; }`, then run Setup again.
-- **Failed during `kind create cluster` while `$STGLAB_CLUSTER` appears in `kind get clusters` or `docker network ls`**: confirm `docker info --format '{{.ID}}'` still matches `$STGLAB_DOCKER_ID` and that this Setup run created `$STGLAB_CLUSTER`, then set `STGLAB_CREATED=true`, run [Cleanup](#cleanup), and run Setup again.
+In every other terminal, run the export line first. If creating fails because the cluster exists, run Cleanup and begin again.
 
 ---
 
-### Task 1: Diagnose and Fix a Missing StorageClass (and Verify `WaitForFirstConsumer`)
+### Task 1: Diagnose and Fix a Missing StorageClass (`WaitForFirstConsumer`)
 
-**Goal:** Diagnose why `broken-pvc-1` stays `Pending`, replace it with a `1Gi` `ReadWriteOnce` PVC using `standard`, and verify that it transitions from `ProvisioningFailed` to `WaitForFirstConsumer`.
+**Goal:** Diagnose why `broken-pvc-1` stays `Pending`, replace it with a `1Gi` `ReadWriteOnce` PVC using `standard`, and observe it transition from `ProvisioningFailed` to `WaitForFirstConsumer`.
 
-Create the broken PVC and wait for `ProvisioningFailed`:
+Create the broken claim and inspect its events (if `Events` is empty right after `apply`, repeat `kubectl describe pvc broken-pvc-1` after a few seconds):
 
 ```bash
-stglab apply -f - <<'EOF' &&
+kubectl apply -f - <<'EOF'
 apiVersion: v1
 kind: PersistentVolumeClaim
-metadata:
-  name: broken-pvc-1
-spec:
-  accessModes: [ReadWriteOnce]
-  resources: {requests: {storage: 1Gi}}
-  storageClassName: nonexistent-class
+metadata: {name: broken-pvc-1}
+spec: {accessModes: [ReadWriteOnce], resources: {requests: {storage: 1Gi}}, storageClassName: nonexistent-class}
 EOF
-pvc_uid=$(stglab get pvc broken-pvc-1 -o jsonpath='{.metadata.uid}') &&
-  stglab_wait_ev "$pvc_uid" ProvisioningFailed nonexistent-class &&
-  stglab describe pvc broken-pvc-1 &&
-  stglab get sc
+kubectl describe pvc broken-pvc-1
+kubectl get sc
 ```
 
-**Hint:** Read `ProvisioningFailed` from `stglab describe pvc broken-pvc-1` and the real class name from `stglab get sc`. Because an explicit `storageClassName` is immutable on an existing PVC, delete `broken-pvc-1` and recreate it with `storageClassName: standard`, `ReadWriteOnce`, and `1Gi`, then inspect its `WaitForFirstConsumer` event.
+**Hint:** Read `ProvisioningFailed` from `describe` and the available class name from `kubectl get sc`. Because an explicit `storageClassName` is immutable on a PVC, delete `broken-pvc-1` and recreate it with `storageClassName: standard`.
 
 <details>
 <summary>Solution</summary>
 
 ```bash
-stglab delete pvc broken-pvc-1 --wait=true &&
-stglab apply -f - <<'EOF' &&
+kubectl delete pvc broken-pvc-1 --wait=true
+kubectl apply -f - <<'EOF'
 apiVersion: v1
 kind: PersistentVolumeClaim
-metadata:
-  name: broken-pvc-1
-spec:
-  accessModes: [ReadWriteOnce]
-  resources: {requests: {storage: 1Gi}}
-  storageClassName: standard
+metadata: {name: broken-pvc-1}
+spec: {accessModes: [ReadWriteOnce], resources: {requests: {storage: 1Gi}}, storageClassName: standard}
 EOF
-pvc_uid=$(stglab get pvc broken-pvc-1 -o jsonpath='{.metadata.uid}') &&
-  stglab_wait_ev "$pvc_uid" WaitForFirstConsumer 'waiting for first consumer' &&
-  stglab describe pvc broken-pvc-1
+kubectl describe pvc broken-pvc-1
 ```
 
 </details>
@@ -865,11 +765,11 @@ pvc_uid=$(stglab get pvc broken-pvc-1 -o jsonpath='{.metadata.uid}') &&
 **Check Task 1:**
 
 ```bash
-stglab get pvc broken-pvc-1 -o custom-columns='PVC:.metadata.name,PHASE:.status.phase,SC:.spec.storageClassName,MODE:.spec.accessModes[*],REQ:.spec.resources.requests.storage'
-stglab get events --field-selector "involvedObject.uid=$(stglab get pvc broken-pvc-1 -o jsonpath='{.metadata.uid}')" -o custom-columns='TYPE:.type,REASON:.reason,MSG:.message'
+kubectl get pvc broken-pvc-1 -o custom-columns='PVC:.metadata.name,PHASE:.status.phase,SC:.spec.storageClassName,MODE:.spec.accessModes[*],REQ:.spec.resources.requests.storage'
+kubectl events --for pvc/broken-pvc-1
 ```
 
-Expected output: `broken-pvc-1` shows `PHASE` `Pending`, `SC` `standard`, `MODE` `ReadWriteOnce`, `REQ` `1Gi`, and the UID-scoped events show `Normal` `WaitForFirstConsumer` (`waiting for first consumer to be created before binding`) with no `ProvisioningFailed`. If `SC`, `MODE`, or `REQ` differs, `ProvisioningFailed` is present, or `broken-pvc-1` bound before you observed `WaitForFirstConsumer`, Task 1 is incomplete.
+Expected output: `broken-pvc-1` shows `PHASE` `Pending`, `SC` `standard`, `MODE` `ReadWriteOnce`, `REQ` `1Gi`, and the newest event is `Normal` `WaitForFirstConsumer` (`waiting for first consumer to be created before binding`). If `SC`, `MODE`, or `REQ` differs, or a new `ProvisioningFailed` event appears, Task 1 is incomplete.
 
 ---
 
@@ -877,65 +777,43 @@ Expected output: `broken-pvc-1` shows `PHASE` `Pending`, `SC` `standard`, `MODE`
 
 **Goal:** Diagnose why `broken-pod-1` stays `Pending` even though `correct-pvc` exists, fix `broken-pod-1` to mount `correct-pvc` at `/data`, and confirm that `correct-pvc` binds and `/data` is writable.
 
-Create `correct-pvc` and `broken-pod-1` referencing `wrong-pvc-name`:
+Create `correct-pvc` and `broken-pod-1` referencing `wrong-pvc-name` (repeat `kubectl describe pod broken-pod-1` after a few seconds if `FailedScheduling` has not appeared yet):
 
 ```bash
-stglab apply -f - <<'EOF' &&
+kubectl apply -f - <<'EOF'
 apiVersion: v1
 kind: PersistentVolumeClaim
-metadata:
-  name: correct-pvc
-spec:
-  accessModes: [ReadWriteOnce]
-  resources: {requests: {storage: 1Gi}}
-  storageClassName: standard
+metadata: {name: correct-pvc}
+spec: {accessModes: [ReadWriteOnce], resources: {requests: {storage: 1Gi}}, storageClassName: standard}
 ---
 apiVersion: v1
 kind: Pod
-metadata:
-  name: broken-pod-1
+metadata: {name: broken-pod-1}
 spec:
   terminationGracePeriodSeconds: 1
-  containers:
-    - name: app
-      image: busybox:1.36.1
-      command: [sleep, "3600"]
-      volumeMounts: [{name: data, mountPath: /data}]
-  volumes:
-    - name: data
-      persistentVolumeClaim: {claimName: wrong-pvc-name}
+  containers: [{name: app, image: busybox:1.36.1, command: [sleep, "3600"], volumeMounts: [{name: data, mountPath: /data}]}]
+  volumes: [{name: data, persistentVolumeClaim: {claimName: wrong-pvc-name}}]
 EOF
-pod_uid=$(stglab get pod broken-pod-1 -o jsonpath='{.metadata.uid}') &&
-  stglab_wait_ev "$pod_uid" FailedScheduling wrong-pvc-name &&
-  stglab describe pod broken-pod-1
+kubectl describe pod broken-pod-1
 ```
 
-**Hint:** Compare `claimName` in `broken-pod-1` against `stglab get pvc`. Pod `spec.volumes` is immutable, so delete `broken-pod-1` and recreate it referencing `claimName: correct-pvc` mounted at `/data`. Once the scheduler selects a candidate node for `broken-pod-1`, `correct-pvc` (`WaitForFirstConsumer`) binds in `PreBind` before scheduling completes.
+**Hint:** Compare `claimName` in `broken-pod-1` against `kubectl get pvc`. Pod `spec.volumes` is immutable, so delete `broken-pod-1` and recreate it referencing `claimName: correct-pvc`.
 
 <details>
 <summary>Solution</summary>
 
 ```bash
-stglab delete pod broken-pod-1 --wait=true &&
-stglab apply -f - <<'EOF' &&
+kubectl delete pod broken-pod-1 --wait=true
+kubectl apply -f - <<'EOF'
 apiVersion: v1
 kind: Pod
-metadata:
-  name: broken-pod-1
+metadata: {name: broken-pod-1}
 spec:
   terminationGracePeriodSeconds: 1
-  containers:
-    - name: app
-      image: busybox:1.36.1
-      command: [sleep, "3600"]
-      volumeMounts: [{name: data, mountPath: /data}]
-  volumes:
-    - name: data
-      persistentVolumeClaim: {claimName: correct-pvc}
+  containers: [{name: app, image: busybox:1.36.1, command: [sleep, "3600"], volumeMounts: [{name: data, mountPath: /data}]}]
+  volumes: [{name: data, persistentVolumeClaim: {claimName: correct-pvc}}]
 EOF
-stglab wait --for=condition=Ready pod/broken-pod-1 --timeout=120s &&
-  stglab get pvc correct-pvc &&
-  stglab get pod broken-pod-1
+kubectl wait --for=condition=Ready pod/broken-pod-1 --timeout=120s
 ```
 
 </details>
@@ -943,69 +821,51 @@ stglab wait --for=condition=Ready pod/broken-pod-1 --timeout=120s &&
 **Check Task 2:**
 
 ```bash
-stglab get pod broken-pod-1 -o custom-columns='POD:.metadata.name,READY:.status.conditions[?(@.type=="Ready")].status,CLAIM:.spec.volumes[*].persistentVolumeClaim.claimName,MOUNT:.spec.containers[0].volumeMounts[*].mountPath'
-stglab get pvc correct-pvc -o custom-columns='PVC:.metadata.name,PHASE:.status.phase,PV:.spec.volumeName'
-stglab exec broken-pod-1 -- sh -c 'p=$(mktemp /data/.probe.XXXXXX) && printf ok > "$p" && cat "$p" && rm -f -- "$p"'
+kubectl get pod broken-pod-1 -o custom-columns='POD:.metadata.name,READY:.status.conditions[?(@.type=="Ready")].status,CLAIM:.spec.volumes[*].persistentVolumeClaim.claimName,MOUNT:.spec.containers[0].volumeMounts[*].mountPath'
+kubectl get pvc correct-pvc
+kubectl exec broken-pod-1 -- sh -c 'echo ok > /data/task2.txt && cat /data/task2.txt'
 ```
 
-Expected output: `broken-pod-1` shows `READY` `True`, `CLAIM` `correct-pvc`, `MOUNT` `/data`; `correct-pvc` shows `PHASE` `Bound` with a `pvc-...` PV name; and the temporary write probe prints `ok` without modifying existing files in `/data`. If `READY` is not `True`, `CLAIM` is `<none>` (such as an `emptyDir` shortcut) or another name, `correct-pvc` is not `Bound`, or the write probe fails, Task 2 is incomplete.
+Expected output: `broken-pod-1` shows `READY` `True`, `CLAIM` `correct-pvc`, `MOUNT` `/data`; `correct-pvc` shows `STATUS` `Bound`; and `exec` prints `ok`. If `READY` is not `True`, `CLAIM` is `<none>` or another name, `correct-pvc` stays `Pending`, or the write fails, Task 2 is incomplete.
 
 ---
 
-### Task 3: Diagnose and Fix a `hostPath` Type Check Failure
+### Task 3: Diagnose and Fix a `hostPath` Type Check Failure (`FailedMount`)
 
-**Goal:** Diagnose why `broken-pod-2` fails to mount its `hostPath` volume at `/tmp/stglab-${STGLAB_SUFFIX}/app-data`, fix `broken-pod-2` to use `type: DirectoryOrCreate` on that same path, and confirm it reaches `Ready` and can write to `/data`.
+**Goal:** Diagnose why `broken-pod-2` fails to mount `/tmp/cka45-app-data` with `type: Directory`, fix it to use `type: DirectoryOrCreate` on the same path, and confirm it reaches `Ready` and writes to `/data`.
 
-Because `hostPath` `TearDown()` does not delete directories created on the node, this task uses `/tmp/stglab-${STGLAB_SUFFIX}/app-data`. Reproducing the broken `FailedMount` error requires a fresh lab cluster (or a new node path and recreated Pod), since running the `DirectoryOrCreate` solution leaves the directory behind on the node.
+Because `hostPath` `TearDown()` leaves created directories behind on the node, repeating this failure inside the same cluster requires a fresh path (or running Cleanup and Setup for a new cluster). Repeat `kubectl describe pod broken-pod-2` after a few seconds if `FailedMount` has not appeared yet:
 
 ```bash
-STGLAB_HOSTPATH="/tmp/stglab-${STGLAB_SUFFIX:?run the Setup block first}/app-data" &&
-stglab apply -f - <<EOF &&
+kubectl apply -f - <<'EOF'
 apiVersion: v1
 kind: Pod
-metadata:
-  name: broken-pod-2
+metadata: {name: broken-pod-2}
 spec:
   terminationGracePeriodSeconds: 1
-  containers:
-    - name: app
-      image: busybox:1.36.1
-      command: [sleep, "3600"]
-      volumeMounts: [{name: data, mountPath: /data}]
-  volumes:
-    - name: data
-      hostPath: {path: ${STGLAB_HOSTPATH}, type: Directory}
+  containers: [{name: app, image: busybox:1.36.1, command: [sleep, "3600"], volumeMounts: [{name: data, mountPath: /data}]}]
+  volumes: [{name: data, hostPath: {path: /tmp/cka45-app-data, type: Directory}}]
 EOF
-pod_uid=$(stglab get pod broken-pod-2 -o jsonpath='{.metadata.uid}') &&
-  stglab_wait_ev "$pod_uid" FailedMount 'hostPath type check failed' &&
-  stglab describe pod broken-pod-2
+kubectl describe pod broken-pod-2
 ```
 
-**Hint:** Read `FailedMount` (`hostPath type check failed`). Replace `broken-pod-2` with `type: DirectoryOrCreate` keeping the exact same `path: $STGLAB_HOSTPATH` and `mountPath: /data`. Remember that `DirectoryOrCreate` is convenient for this isolated lab, whereas production workloads should avoid `hostPath`.
+**Hint:** Read `FailedMount` (`hostPath type check failed`). Replace `broken-pod-2` with `type: DirectoryOrCreate` on the same `/tmp/cka45-app-data` path.
 
 <details>
 <summary>Solution</summary>
 
 ```bash
-stglab delete pod broken-pod-2 --wait=true &&
-stglab apply -f - <<EOF &&
+kubectl delete pod broken-pod-2 --wait=true
+kubectl apply -f - <<'EOF'
 apiVersion: v1
 kind: Pod
-metadata:
-  name: broken-pod-2
+metadata: {name: broken-pod-2}
 spec:
   terminationGracePeriodSeconds: 1
-  containers:
-    - name: app
-      image: busybox:1.36.1
-      command: [sleep, "3600"]
-      volumeMounts: [{name: data, mountPath: /data}]
-  volumes:
-    - name: data
-      hostPath: {path: ${STGLAB_HOSTPATH:?run Task 3 setup first}, type: DirectoryOrCreate}
+  containers: [{name: app, image: busybox:1.36.1, command: [sleep, "3600"], volumeMounts: [{name: data, mountPath: /data}]}]
+  volumes: [{name: data, hostPath: {path: /tmp/cka45-app-data, type: DirectoryOrCreate}}]
 EOF
-stglab wait --for=condition=Ready pod/broken-pod-2 --timeout=120s &&
-  stglab get pod broken-pod-2
+kubectl wait --for=condition=Ready pod/broken-pod-2 --timeout=120s
 ```
 
 </details>
@@ -1013,132 +873,85 @@ stglab wait --for=condition=Ready pod/broken-pod-2 --timeout=120s &&
 **Check Task 3:**
 
 ```bash
-stglab get pod broken-pod-2 -o custom-columns='POD:.metadata.name,READY:.status.conditions[?(@.type=="Ready")].status,PATH:.spec.volumes[0].hostPath.path,TYPE:.spec.volumes[0].hostPath.type,MOUNT:.spec.containers[0].volumeMounts[0].mountPath'
-printf 'expected_path=%s\n' "${STGLAB_HOSTPATH:?run Task 3 setup first}" && stglab exec broken-pod-2 -- sh -c 'p=$(mktemp /data/.probe.XXXXXX) && printf ok > "$p" && cat "$p" && rm -f -- "$p"'
+kubectl get pod broken-pod-2 -o custom-columns='POD:.metadata.name,READY:.status.conditions[?(@.type=="Ready")].status,PATH:.spec.volumes[0].hostPath.path,TYPE:.spec.volumes[0].hostPath.type'
+kubectl exec broken-pod-2 -- sh -c 'echo ok > /data/check.txt && cat /data/check.txt'
 ```
 
-Expected output: `broken-pod-2` shows `READY` `True`, `PATH` matching `expected_path=/tmp/stglab-.../app-data`, `TYPE` `DirectoryOrCreate`, `MOUNT` `/data`, and the write probe prints `ok`. If `READY` is not `True`, `PATH` differs from `expected_path`, `TYPE` is not `DirectoryOrCreate`, or the write probe fails, Task 3 is incomplete.
+Expected output: `broken-pod-2` shows `READY` `True`, `PATH` `/tmp/cka45-app-data`, `TYPE` `DirectoryOrCreate`, and `exec` prints `ok`. If `READY` is not `True`, `PATH` or `TYPE` differs, or the write fails, Task 3 is incomplete.
 
 ---
 
 ### Task 4: Diagnose and Fix a Non-Root Write Permission Error (`fsGroup`)
 
-**Goal:** Diagnose why `perm-pod` reaches `Ready` on a `local` PersistentVolume (`perm-pv` / `perm-pvc`) yet fails to write `/data/app.log` as UID `1000`, then replace `perm-pod` with Pod `securityContext.fsGroup: 1000` (keeping `runAsUser: 1000` and `runAsNonRoot: true`) so the new Pod writes its own `metadata.uid` to `/data/app.log` without running as root.
+**Goal:** Diagnose why `perm-pod` reaches `Ready` on a `local` PersistentVolume (`perm-pv` / `perm-pvc`) yet logs `Permission denied` as UID `1000`, then replace `perm-pod` with Pod `securityContext.fsGroup: 1000` (keeping `runAsUser: 1000` and `runAsNonRoot: true`) so it writes `/data/app.log` without running as root.
 
-Why a `local` PV here? `hostPath` volumes (including kind's default `rancher.io/local-path` PVs) set `Managed: false` so kubelet skips `fsGroup`, whereas `local` PersistentVolumes have `Managed: !readOnly` and apply `fsGroup`. Reproducing the broken permission error requires a fresh lab cluster (or a new empty per-attempt `local` volume and recreated Pod), because a prior completed run leaves `app.log` and group ownership behind on the node directory.
+This task uses a `local` PV because kubelet applies `fsGroup` to `local` volumes (`Managed: !readOnly`), unlike `hostPath` (`Managed: false`). Repeating the broken permission error requires a fresh cluster or a new empty directory, since a completed run leaves group ownership and `app.log` on the node:
 
 ```bash
-STGLAB_PERMPATH="/tmp/stglab-${STGLAB_SUFFIX:?run the Setup block first}/perm-data" &&
-stglab apply -f - <<EOF &&
+kubectl apply -f - <<'EOF'
 apiVersion: v1
 kind: Pod
-metadata:
-  name: perm-dir-init
+metadata: {name: perm-init}
 spec:
   restartPolicy: Never
-  containers:
-    - name: init
-      image: busybox:1.36.1
-      command: [sh, -c, 'chmod 0755 /prep && ls -ld /prep']
-      volumeMounts: [{name: prep, mountPath: /prep}]
-  volumes:
-    - name: prep
-      hostPath: {path: ${STGLAB_PERMPATH}, type: DirectoryOrCreate}
+  containers: [{name: init, image: busybox:1.36.1, command: [sh, -c, 'chmod 0755 /prep'], volumeMounts: [{name: prep, mountPath: /prep}]}]
+  volumes: [{name: prep, hostPath: {path: /tmp/cka45-perm-data, type: DirectoryOrCreate}}]
 EOF
-stglab wait --for=jsonpath='{.status.phase}'=Succeeded pod/perm-dir-init --timeout=120s &&
-stglab delete pod perm-dir-init --wait=true &&
-stglab apply -f - <<EOF &&
+kubectl wait --for=jsonpath='{.status.phase}'=Succeeded pod/perm-init --timeout=120s
+kubectl delete pod perm-init --wait=true
+kubectl apply -f - <<'EOF'
 apiVersion: v1
 kind: PersistentVolume
-metadata:
-  name: perm-pv
+metadata: {name: perm-pv}
 spec:
   capacity: {storage: 1Gi}
   volumeMode: Filesystem
   accessModes: [ReadWriteOnce]
   persistentVolumeReclaimPolicy: Retain
   storageClassName: manual-local
-  local: {path: ${STGLAB_PERMPATH}}
+  local: {path: /tmp/cka45-perm-data}
   nodeAffinity:
     required:
       nodeSelectorTerms:
-        - matchExpressions:
-            - key: kubernetes.io/hostname
-              operator: In
-              values: [${STGLAB_NODE:?run the Setup block first}]
+        - matchExpressions: [{key: kubernetes.io/hostname, operator: In, values: [kubedojo-cka45-control-plane]}]
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
-metadata:
-  name: perm-pvc
-spec:
-  accessModes: [ReadWriteOnce]
-  resources: {requests: {storage: 1Gi}}
-  storageClassName: manual-local
+metadata: {name: perm-pvc}
+spec: {accessModes: [ReadWriteOnce], resources: {requests: {storage: 1Gi}}, storageClassName: manual-local}
 ---
 apiVersion: v1
 kind: Pod
-metadata:
-  name: perm-pod
+metadata: {name: perm-pod}
 spec:
   terminationGracePeriodSeconds: 1
-  containers:
-    - name: app
-      image: busybox:1.36.1
-      securityContext: {runAsUser: 1000, runAsNonRoot: true}
-      command: [sh, -c, 'id; ls -ld /data; touch /data/app.log 2>&1 || true; sleep 3600']
-      volumeMounts: [{name: data, mountPath: /data}]
-  volumes:
-    - name: data
-      persistentVolumeClaim: {claimName: perm-pvc}
+  containers: [{name: app, image: busybox:1.36.1, securityContext: {runAsUser: 1000, runAsNonRoot: true}, command: [sh, -c, 'id; ls -ld /data; touch /data/app.log 2>&1 || true; sleep 3600'], volumeMounts: [{name: data, mountPath: /data}]}]
+  volumes: [{name: data, persistentVolumeClaim: {claimName: perm-pvc}}]
 EOF
-stglab wait --for=condition=Ready pod/perm-pod --timeout=120s &&
-  { found=0; for _ in $(seq 1 15); do
-      stglab logs perm-pod 2>/dev/null | grep -Fq 'Permission denied' && { found=1; break; }
-      sleep 1
-    done; [[ $found -eq 1 ]]; } &&
-  stglab get pvc perm-pvc &&
-  stglab logs perm-pod
+kubectl wait --for=condition=Ready pod/perm-pod --timeout=120s
+kubectl logs perm-pod
 ```
 
-Notice the observed logs: `perm-pvc` is `Bound` and `perm-pod` is `Running` (no `FailedMount`), yet `id` prints `uid=1000 gid=0(root) groups=0(root)`, `ls -ld /data` shows `drwxr-xr-x 2 root root`, and `touch: /data/app.log: Permission denied` fails because `/data` is owned by `root:root`. After adding `fsGroup: 1000`, kubelet updates `/data` to group `1000` (`drwxrwsr-x 2 root 1000`) and adds `1000` to the container's groups.
+Notice that `perm-pod` is `Running` with no `FailedMount` event, yet `ls -ld /data` shows `drwxr-xr-x 2 root root` and `touch: /data/app.log: Permission denied`.
 
-**Hint:** Do **not** switch `perm-pod` back to `root`. Delete `perm-pod` and recreate it with Pod-level `securityContext.fsGroup: 1000` (and optional `fsGroupChangePolicy: OnRootMismatch`) while keeping container-level `runAsUser: 1000` and `runAsNonRoot: true`, expose `metadata.uid` via an environment variable, and write `pod_uid=$POD_UID` to `/data/app.log`.
+**Hint:** Do **not** switch `perm-pod` back to `root`. Delete `perm-pod` and recreate it with Pod `securityContext.fsGroup: 1000` (and optional `fsGroupChangePolicy: OnRootMismatch`) while keeping `runAsUser: 1000` and `runAsNonRoot: true`.
 
 <details>
 <summary>Solution</summary>
 
 ```bash
-stglab delete pod perm-pod --wait=true &&
-stglab apply -f - <<'EOF' &&
+kubectl delete pod perm-pod --wait=true
+kubectl apply -f - <<'EOF'
 apiVersion: v1
 kind: Pod
-metadata:
-  name: perm-pod
+metadata: {name: perm-pod}
 spec:
   terminationGracePeriodSeconds: 1
   securityContext: {fsGroup: 1000, fsGroupChangePolicy: OnRootMismatch}
-  containers:
-    - name: app
-      image: busybox:1.36.1
-      securityContext: {runAsUser: 1000, runAsNonRoot: true}
-      env:
-        - name: POD_UID
-          valueFrom: {fieldRef: {fieldPath: metadata.uid}}
-      command: [sh, -c, 'printf "pod_uid=%s\n" "$POD_UID" > /data/app.log && sleep 3600']
-      volumeMounts: [{name: data, mountPath: /data}]
-  volumes:
-    - name: data
-      persistentVolumeClaim: {claimName: perm-pvc}
+  containers: [{name: app, image: busybox:1.36.1, securityContext: {runAsUser: 1000, runAsNonRoot: true}, command: [sh, -c, 'echo started > /data/app.log && sleep 3600'], volumeMounts: [{name: data, mountPath: /data}]}]
+  volumes: [{name: data, persistentVolumeClaim: {claimName: perm-pvc}}]
 EOF
-stglab wait --for=condition=Ready pod/perm-pod --timeout=120s &&
-  { found=0; for _ in $(seq 1 15); do
-      stglab exec perm-pod -- test -s /data/app.log 2>/dev/null && { found=1; break; }
-      sleep 1
-    done; [[ $found -eq 1 ]]; } &&
-  stglab exec perm-pod -- id &&
-  stglab exec perm-pod -- ls -ld /data &&
-  stglab exec perm-pod -- cat /data/app.log
+kubectl wait --for=condition=Ready pod/perm-pod --timeout=120s
 ```
 
 </details>
@@ -1146,71 +959,50 @@ stglab wait --for=condition=Ready pod/perm-pod --timeout=120s &&
 **Check Task 4:**
 
 ```bash
-stglab get pod perm-pod -o custom-columns='POD:.metadata.name,UID:.metadata.uid,READY:.status.conditions[?(@.type=="Ready")].status,FSGROUP:.spec.securityContext.fsGroup,NONROOT:.spec.containers[0].securityContext.runAsNonRoot,POD_NONROOT:.spec.securityContext.runAsNonRoot,CLAIM:.spec.volumes[0].persistentVolumeClaim.claimName,MOUNT:.spec.containers[0].volumeMounts[0].mountPath'
-stglab exec perm-pod -- sh -c 'printf "id_u=%s id_G=%s\n" "$(id -u)" "$(id -G)"; cat /data/app.log; p=$(mktemp /data/.probe.XXXXXX) && printf ok > "$p" && rm -f -- "$p" && echo writable'
+kubectl get pod perm-pod -o custom-columns='POD:.metadata.name,READY:.status.conditions[?(@.type=="Ready")].status,FSGROUP:.spec.securityContext.fsGroup,NONROOT:.spec.containers[0].securityContext.runAsNonRoot,CLAIM:.spec.volumes[0].persistentVolumeClaim.claimName'
+kubectl exec perm-pod -- sh -c 'id; ls -ld /data; cat /data/app.log'
 ```
 
-Expected output: `perm-pod` shows `READY` `True`, `FSGROUP` `1000`, `NONROOT` or `POD_NONROOT` `true` (not `false` on the container), `CLAIM` `perm-pvc`, `MOUNT` `/data`; `exec` prints `id_u=1000`, `id_G` containing `1000`, `pod_uid=<same UID shown in the UID column>`, and `writable`. If `FSGROUP` is not `1000`, `id_u` is `0` (running as root), `NONROOT` is unset/false, `pod_uid=` is missing or from an older Pod, or `writable` fails, Task 4 is incomplete.
+Expected output: `perm-pod` shows `READY` `True`, `FSGROUP` `1000`, `NONROOT` `true`, `CLAIM` `perm-pvc`; `exec` prints `uid=1000` with group `1000`, `/data` owned by `root 1000` (`drwxrwsr-x`), and `started`. If `FSGROUP` is `<none>`, `uid` is `0` (running as root), `NONROOT` is not `true`, or `/data/app.log` is missing, Task 4 is incomplete.
 
 ---
 
 ### Task 5: Diagnose a Storage `ResourceQuota` Admission Rejection
 
-**Goal:** Observe how a `ResourceQuota` (`storage-cap`, `requests.storage: 5Gi`) rejects an oversized `10Gi` probe PVC at admission with HTTP `403 Forbidden` (leaving no PVC for `get`/`describe`), inspect the quota's `Used` vs. `Hard` values, and create `quota-pvc` at `1Gi` (`ReadWriteOnce`, `storageClassName: standard`) without raising `storage-cap` or deleting earlier PVCs.
+**Goal:** Observe how a `5Gi` `ResourceQuota` (`storage-cap`) rejects an oversized `10Gi` probe PVC at admission with HTTP `403 Forbidden` (leaving no PVC for `kubectl get`), then create `quota-pvc` at `1Gi` (`ReadWriteOnce`, `standard`) without raising `storage-cap` or deleting earlier PVCs.
 
-Create `storage-cap` (`5Gi`) and wait until the quota controller populates `.status.used`:
+Create `storage-cap` and inspect `Used` vs. `Hard` (if `Used` is still blank right after creation, repeat `kubectl describe resourcequota storage-cap` after a second):
 
 ```bash
-stglab apply -f - <<'EOF' &&
-apiVersion: v1
-kind: ResourceQuota
-metadata:
-  name: storage-cap
-spec:
-  hard: {requests.storage: 5Gi}
-EOF
-{ found=0; for _ in $(seq 1 30); do
-    stglab get resourcequota storage-cap -o jsonpath='{.status.used.requests\.storage}' | grep -q . && { found=1; break; }
-    sleep 1
-  done; [[ $found -eq 1 ]]; } &&
-stglab describe resourcequota storage-cap
+kubectl create quota storage-cap --hard=requests.storage=5Gi
+kubectl describe resourcequota storage-cap
 ```
 
-Submit an oversized `10Gi` probe (`quota-probe-pvc`) with `--dry-run=server` (so admission runs without leaking a PVC if the quota were missing) and observe `Error from server (Forbidden): ... exceeded quota: storage-cap, requested: requests.storage=10Gi, used: requests.storage=3Gi, limited: requests.storage=5Gi`, followed by `Error from server (NotFound): persistentvolumeclaims "quota-probe-pvc" not found`:
+Submit an oversized `10Gi` probe with `--dry-run=server` and observe `Error from server (Forbidden): ... exceeded quota: storage-cap, requested: requests.storage=10Gi, used: requests.storage=3Gi, limited: requests.storage=5Gi`, followed by `NotFound`:
 
 ```bash
-stglab create --dry-run=server -f - <<'EOF'
+kubectl create --dry-run=server -f - <<'EOF'
 apiVersion: v1
 kind: PersistentVolumeClaim
-metadata:
-  name: quota-probe-pvc
-spec:
-  accessModes: [ReadWriteOnce]
-  resources: {requests: {storage: 10Gi}}
-  storageClassName: standard
+metadata: {name: quota-probe-pvc}
+spec: {accessModes: [ReadWriteOnce], resources: {requests: {storage: 10Gi}}, storageClassName: standard}
 EOF
-stglab get pvc quota-probe-pvc
+kubectl get pvc quota-probe-pvc
 ```
 
-**Hint:** Compare `Used` (`3Gi` across `broken-pvc-1`, `correct-pvc`, and `perm-pvc`) against `Hard` (`5Gi`) in `stglab describe resourcequota storage-cap`. Keep `storage-cap` at `5Gi` and earlier PVCs intact, and create `quota-pvc` requesting `1Gi` (`ReadWriteOnce`, `storageClassName: standard`).
+**Hint:** `Used` is `3Gi` across `broken-pvc-1`, `correct-pvc`, and `perm-pvc` under a `5Gi` `Hard` cap. Keep `storage-cap` at `5Gi` and create `quota-pvc` at `1Gi`.
 
 <details>
 <summary>Solution</summary>
 
 ```bash
-stglab apply -f - <<'EOF' &&
+kubectl apply -f - <<'EOF'
 apiVersion: v1
 kind: PersistentVolumeClaim
-metadata:
-  name: quota-pvc
-spec:
-  accessModes: [ReadWriteOnce]
-  resources: {requests: {storage: 1Gi}}
-  storageClassName: standard
+metadata: {name: quota-pvc}
+spec: {accessModes: [ReadWriteOnce], resources: {requests: {storage: 1Gi}}, storageClassName: standard}
 EOF
-stglab wait --for='jsonpath={.status.used.requests\.storage}=4Gi' resourcequota/storage-cap --timeout=60s &&
-  stglab get pvc quota-pvc &&
-  stglab describe resourcequota storage-cap
+kubectl wait --for='jsonpath={.status.used.requests\.storage}=4Gi' resourcequota/storage-cap --timeout=60s
 ```
 
 </details>
@@ -1218,117 +1010,48 @@ stglab wait --for='jsonpath={.status.used.requests\.storage}=4Gi' resourcequota/
 **Check Task 5:**
 
 ```bash
-stglab get resourcequota storage-cap -o custom-columns='QUOTA:.metadata.name,USED:.status.used.requests\.storage,HARD:.spec.hard.requests\.storage'
-stglab get pvc quota-pvc -o custom-columns='PVC:.metadata.name,SC:.spec.storageClassName,MODE:.spec.accessModes[*],REQ:.spec.resources.requests.storage'
+kubectl get resourcequota storage-cap -o custom-columns='QUOTA:.metadata.name,USED:.status.used.requests\.storage,HARD:.spec.hard.requests\.storage'
+kubectl get pvc quota-pvc -o custom-columns='PVC:.metadata.name,SC:.spec.storageClassName,MODE:.spec.accessModes[*],REQ:.spec.resources.requests.storage'
 ```
 
-Expected output: `storage-cap` shows `USED` `4Gi` and `HARD` `5Gi`; `quota-pvc` shows `SC` `standard`, `MODE` `ReadWriteOnce`, and `REQ` `1Gi`. If `HARD` is not `5Gi`, `USED` is not `4Gi` (for example if an earlier PVC was deleted or an extra claim remains), or `quota-pvc` is missing or uses another class, mode, or size, Task 5 is incomplete.
+Expected output: `storage-cap` shows `USED` `4Gi` and `HARD` `5Gi`; `quota-pvc` shows `SC` `standard`, `MODE` `ReadWriteOnce`, and `REQ` `1Gi`. If `HARD` is not `5Gi`, `USED` is not `4Gi`, or `quota-pvc` is missing or uses another class, mode, or size, Task 5 is incomplete.
 
 ---
 
-### Task 6: Cross-Layer Inspection Drill and Evidence Summary
+### Task 6: Cross-Layer Inspection Drill
 
-**Goal:** Inspect the remaining cluster layers not printed in Tasks 1–5 (PVs, in-pod `df -h`, CSI API objects, `local-path-storage` provisioner, node `Conditions`, and chronological namespace events via `kubectl events`) and write a 5-line diagnostic evidence file to `"$STGLAB_DIR/work/evidence.txt"`.
-
-Run the cross-layer inspection drill first:
+**Goal:** Walk the remaining storage layers in one pass — PVs, in-pod disk usage, CSI API resources, the `local-path-storage` provisioner, node conditions, and chronological namespace events:
 
 ```bash
-stglab get pv &&
-  stglab exec broken-pod-1 -- df -h /data &&
-  stglab get csidrivers &&
-  stglab get csinode &&
-  stglab get volumeattachment &&
-  stglab get pods -n local-path-storage &&
-  node_desc=$(stglab describe node "${STGLAB_NODE:?run the Setup block first}") && grep -A6 '^Conditions:' <<<"$node_desc" &&
-  ev=$(stglab events) && tail -n 15 <<<"$ev"
+kubectl get pv
+kubectl exec broken-pod-1 -- df -h /data
+kubectl get csidrivers && kubectl get csinode && kubectl get volumeattachment
+kubectl get pods -n local-path-storage
+kubectl describe node kubedojo-cka45-control-plane | grep -A6 '^Conditions:'
+kubectl events | tail -n 15
 ```
 
-**Hint:** Query all five fields into variables first (so a failed query never truncates an existing file), then write five `key=value` lines into `"${STGLAB_DIR:?run the Setup block first}/work/evidence.txt"`: `correct_pvc_volume`, `perm_pv_reclaim`, `standard_binding_mode`, `quota_hard`, and `perm_pod_uid`.
-
-<details>
-<summary>Solution</summary>
-
-```bash
-v1=$(stglab get pvc correct-pvc -o jsonpath='{.spec.volumeName}') &&
-  v2=$(stglab get pv perm-pv -o jsonpath='{.spec.persistentVolumeReclaimPolicy}') &&
-  v3=$(stglab get sc standard -o jsonpath='{.volumeBindingMode}') &&
-  v4=$(stglab get resourcequota storage-cap -o jsonpath='{.spec.hard.requests\.storage}') &&
-  v5=$(stglab exec perm-pod -- id -u) &&
-  [[ -n $v1 && -n $v2 && -n $v3 && -n $v4 && -n $v5 ]] &&
-  tmp=$(mktemp "${STGLAB_DIR:?run the Setup block first}/work/evidence.XXXXXX") &&
-  printf 'correct_pvc_volume=%s\nperm_pv_reclaim=%s\nstandard_binding_mode=%s\nquota_hard=%s\nperm_pod_uid=%s\n' \
-    "$v1" "$v2" "$v3" "$v4" "$v5" > "$tmp" &&
-  mv -f -- "$tmp" "${STGLAB_DIR:?run the Setup block first}/work/evidence.txt" &&
-  cat "${STGLAB_DIR:?run the Setup block first}/work/evidence.txt"
-```
-
-</details>
-
-**Check Task 6:**
-
-```bash
-stglab get pvc correct-pvc -o jsonpath='correct_pvc_volume={.spec.volumeName}{"\n"}' && stglab get pv perm-pv -o jsonpath='perm_pv_reclaim={.spec.persistentVolumeReclaimPolicy}{"\n"}' && stglab get sc standard -o jsonpath='standard_binding_mode={.volumeBindingMode}{"\n"}' && stglab get resourcequota storage-cap -o jsonpath='quota_hard={.spec.hard.requests\.storage}{"\n"}' && uid=$(stglab exec perm-pod -- id -u) && printf 'perm_pod_uid=%s\n' "$uid"
-awk '{print NR ": " $0}' "${STGLAB_DIR:?run the Setup block first}/work/evidence.txt"
-```
-
-Expected output: the first command prints five live `key=value` lines (`correct_pvc_volume=pvc-...`, `perm_pv_reclaim=Retain`, `standard_binding_mode=WaitForFirstConsumer`, `quota_hard=5Gi`, `perm_pod_uid=1000`), and `awk` prints records `1:` through `5:` from `evidence.txt` matching every live `key=value` pair (and no record `6:`). If `evidence.txt` is missing, has fewer or more than five logical records (including an unterminated sixth line), or any value differs from the live output above, Task 6 is incomplete.
+Expected output: `get pv` lists `perm-pv` (`Retain`) and the dynamically provisioned PV for `correct-pvc` (`Delete`); `df -h /data` prints filesystem usage inside `broken-pod-1`; `csidrivers` and `volumeattachment` report no resources (kind uses `rancher.io/local-path` rather than a CSI driver); `local-path-provisioner` is `Running`; node `Conditions` show `Ready True` with `DiskPressure False`; and `kubectl events` prints recent namespace events in chronological order. If any command fails or `local-path-provisioner` is not `Running`, revisit the earlier task for that layer.
 
 **Success Criteria:**
 
-- [ ] Task 1 passed: diagnosed `ProvisioningFailed` for a missing `StorageClass`, replaced `broken-pvc-1` with `standard`, and observed `WaitForFirstConsumer`.
-- [ ] Task 2 passed: diagnosed `FailedScheduling` for a missing PVC reference, fixed `broken-pod-1` to mount `correct-pvc` at `/data`, and verified binding and writes.
-- [ ] Task 3 passed: diagnosed `hostPath type check failed` on a fresh per-run path and fixed `broken-pod-2` with `DirectoryOrCreate`.
-- [ ] Task 4 passed: separated a running container write permission error from `FailedMount` and fixed `perm-pod` with `fsGroup: 1000` while staying non-root (`UID 1000`).
-- [ ] Task 5 passed: observed HTTP `403 Forbidden` admission rejection under `ResourceQuota` (with `get` returning `NotFound`) and created `quota-pvc` within the `5Gi` cap (`USED` `4Gi`).
-- [ ] Task 6 passed: ran the cross-layer inspection drill and recorded verified cluster facts in `$STGLAB_DIR/work/evidence.txt`.
+- [ ] Task 1: diagnosed `ProvisioningFailed` for a missing `StorageClass`, replaced `broken-pvc-1` with `standard`, and observed `WaitForFirstConsumer`.
+- [ ] Task 2: diagnosed `FailedScheduling` for a missing PVC reference, fixed `broken-pod-1` to mount `correct-pvc` at `/data`, and verified binding and writes.
+- [ ] Task 3: diagnosed `hostPath type check failed` and fixed `broken-pod-2` with `DirectoryOrCreate`.
+- [ ] Task 4: separated a running container write permission error from `FailedMount` and fixed `perm-pod` with `fsGroup: 1000` while staying non-root (`UID 1000`).
+- [ ] Task 5: observed HTTP `403 Forbidden` admission rejection under `ResourceQuota` and created `quota-pvc` within the `5Gi` cap (`USED` `4Gi`).
+- [ ] Task 6: verified PVs, in-pod `df -h`, CSI API resources, provisioner health, node conditions, and chronological events.
 
 ---
 
 ### Cleanup
 
-Cleanup removes only the kind cluster, dedicated Docker network, and temporary directory created by Setup. Copied alone into a new terminal, it refuses and touches nothing. It verifies that `STGLAB_DIR` matches `/tmp/cka-stglab.XXXXXXXX`, that `STGLAB_CLUSTER` is derived from that directory's suffix, and that Docker still answers with the exact daemon ID recorded in `$STGLAB_DIR/docker-id`; each destructive line carries its own single-line guard, deletes the cluster through `$STGLAB_DIR/kubeconfig`, handles a stale `kubeconfig.lock` once `kind get clusters` confirms the cluster is gone, removes only the dedicated `$STGLAB_CLUSTER` Docker network, and writes `docker-id` back if `rmdir` fails.
-
 ```bash
-stglab_cleanup() {
-  local clusters nets daemon recorded extra del_rc=0
-  [[ ${STGLAB_CREATED:-} == true && -n ${STGLAB_CLUSTER:-} && -d ${STGLAB_DIR:-} && -n ${STGLAB_DOCKER_ID:-} ]] || {
-    echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1
-  }
-  if [[ ! $STGLAB_DIR =~ ^/tmp/cka-stglab\.[[:alnum:]]{8}$ ||
-    $STGLAB_CLUSTER != "cka-stglab-$(printf %s "${STGLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
-    echo "$STGLAB_DIR and $STGLAB_CLUSTER are not a run directory and cluster name Setup made together; nothing removed." >&2; return 1
-  fi
-  if ! recorded=$(<"$STGLAB_DIR/docker-id") || [[ -z $recorded || $recorded != "$STGLAB_DOCKER_ID" ]]; then
-    echo "The daemon record $STGLAB_DIR/docker-id is missing or differs from STGLAB_DOCKER_ID; nothing removed." >&2; return 1
-  fi
-  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
-    echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run Cleanup again." >&2; return 1
-  fi
-  [[ ${STGLAB_CREATED:-} == true && ${STGLAB_DIR:-} =~ ^/tmp/cka-stglab\.[[:alnum:]]{8}$ && ${STGLAB_CLUSTER:-} == "cka-stglab-$(printf %s "${STGLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" && -n ${STGLAB_DOCKER_ID:-} && -f $STGLAB_DIR/docker-id && $(<"$STGLAB_DIR/docker-id") == "$STGLAB_DOCKER_ID" && $(docker info --format '{{.ID}}' 2>/dev/null) == "$STGLAB_DOCKER_ID" ]] && KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${STGLAB_CLUSTER:?run the Setup block first}" --kubeconfig "${STGLAB_DIR:?run the Setup block first}/kubeconfig" || del_rc=$?
-  if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
-    echo "Cannot list kind clusters; kept $STGLAB_DIR until deletion of $STGLAB_CLUSTER is confirmed." >&2; return 1
-  fi
-  if grep -qx -- "$STGLAB_CLUSTER" <<<"$clusters"; then
-    echo "kind still lists $STGLAB_CLUSTER (exit $del_rc); fix the error above and run Cleanup again." >&2; return 1
-  fi
-  if ! nets=$(docker network ls --format '{{.Name}}'); then
-    echo "Cannot list Docker networks; kept $STGLAB_DIR until removal of network $STGLAB_CLUSTER is confirmed." >&2; return 1
-  fi
-  if grep -qx -- "$STGLAB_CLUSTER" <<<"$nets"; then
-    [[ ${STGLAB_CREATED:-} == true && ${STGLAB_DIR:-} =~ ^/tmp/cka-stglab\.[[:alnum:]]{8}$ && ${STGLAB_CLUSTER:-} == "cka-stglab-$(printf %s "${STGLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" && -n ${STGLAB_DOCKER_ID:-} && -f $STGLAB_DIR/docker-id && $(<"$STGLAB_DIR/docker-id") == "$STGLAB_DOCKER_ID" && $(docker info --format '{{.ID}}' 2>/dev/null) == "$STGLAB_DOCKER_ID" ]] && docker network rm -- "${STGLAB_CLUSTER:?run the Setup block first}" || return
-    if ! nets=$(docker network ls --format '{{.Name}}') || grep -qx -- "$STGLAB_CLUSTER" <<<"$nets"; then
-      echo "Docker still lists network $STGLAB_CLUSTER; run Cleanup again." >&2; return 1
-    fi
-  fi
-  [[ ${STGLAB_DIR:-} =~ ^/tmp/cka-stglab\.[[:alnum:]]{8}$ && -d $STGLAB_DIR && -n ${recorded:-} ]] && rm -rf -- "${STGLAB_DIR:?run the Setup block first}/cache" "${STGLAB_DIR:?run the Setup block first}/work" && rm -f -- "${STGLAB_DIR:?run the Setup block first}/kubeconfig" "${STGLAB_DIR:?run the Setup block first}/kubeconfig.lock" && if ! extra=$(find "${STGLAB_DIR:?run the Setup block first}" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $STGLAB_DIR holds unexpected files (${extra:-unreadable}); move them out and run Cleanup again." >&2; return 1; fi && { rm -f -- "$STGLAB_DIR/docker-id" && rmdir -- "$STGLAB_DIR" || { [[ -d ${STGLAB_DIR:-} && -n ${recorded:-} ]] && printf '%s\n' "$recorded" > "$STGLAB_DIR/docker-id"; false; }; } || return
-  echo "Removed kind cluster $STGLAB_CLUSTER, Docker network $STGLAB_CLUSTER, and $STGLAB_DIR."
-  unset STGLAB_CREATED STGLAB_READY STGLAB_CLUSTER STGLAB_SUFFIX STGLAB_DIR STGLAB_DOCKER_ID STGLAB_NODE STGLAB_HOSTPATH STGLAB_PERMPATH
-  unset -f _stglab_ctl stglab stglab_wait_ev stglab_setup stglab_cleanup
-}
-stglab_cleanup
+kind delete cluster --name kubedojo-cka45
+rm -f "$HOME/kubedojo-cka45.yaml"
 ```
 
-If you lose the Bash session before running Cleanup, recover in a new Bash shell by setting `STGLAB_DIR` to the exact `/tmp/cka-stglab.XXXXXXXX` directory printed by Setup (`ls -d /tmp/cka-stglab.*` lists run folders), deriving `STGLAB_CLUSTER="cka-stglab-$(printf %s "${STGLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')"`, and reading the recorded daemon ID from the folder with `STGLAB_DOCKER_ID=$(<"$STGLAB_DIR/docker-id")` (never from whatever daemon Docker happens to point at now; leave any folder without `docker-id` alone). Confirm whether `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` or `docker network ls --format '{{.Name}}'` lists `$STGLAB_CLUSTER`: if either lists it and you know this Setup created it, set `STGLAB_CREATED=true` and run the Cleanup block above; if both queries succeed and neither lists `$STGLAB_CLUSTER`, you can remove only the recorded run directory with the failed-Setup directory-cleanup command above (or set `STGLAB_CREATED=true` and run Cleanup). Do this only for a run directory and cluster you know this exercise created.
+Close this terminal.
 
 ---
 
