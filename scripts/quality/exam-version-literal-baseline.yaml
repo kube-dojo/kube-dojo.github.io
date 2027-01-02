@@ -104,10 +104,6 @@ files:
     - {literal: "v1.33", context: "d stable status in Kubernetes v1.33, helping coordinate reclaim", kind: historical}
     - {literal: "1.35", context: "On kind and many Kubernetes 1.35 clusters, the default Storag", kind: example}
 
-  "src/content/docs/k8s/cka/part4-storage/module-4.3-storageclasses.md":
-    - {literal: "1.35", context: "tice material. For Kubernetes 1.35-era production clusters, pref", kind: claim}
-    - {literal: "1.27", context: "ner was removed in Kubernetes 1.27, so new clusters should use t", kind: historical}
-
   "src/content/docs/k8s/cka/part4-storage/module-4.4-snapshots.md":
     - {literal: "v1.26", context: "he feature gate (alpha since v1.26) plus the Gateway API CRDs.", kind: historical}
     - {literal: "1.35", context: "eway API CRDs. In Kubernetes 1.35-era clusters, treat this as a", kind: claim}

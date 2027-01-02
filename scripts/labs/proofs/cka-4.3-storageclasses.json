@@ -1,0 +1,400 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/cka/part4-storage/module-4.3-storageclasses.md",
+  "page_sha256": "84156f35f6ed4dc238e4003c3f24055fbd943ad1f95fd5ad2fa3d8b1f7afa59b",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 900,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 415,
+      "lang": "bash",
+      "sha256": "d902f2e5ab76240e01388dc27a439ac6f5b2d6745dd5fe3e3a2b8cae4bd31a24",
+      "statements": 4,
+      "run": "required",
+      "preconditions": [
+        "version=$(kind version) && echo \"$version\" && [[ $version == 'kind v0.33.0 '* ]]",
+        "clusters=$(kind get clusters) && ! grep -qx 'kubedojo-cka43' <<<\"$clusters\"",
+        "set -e\nfake_home=$(mktemp -d)\ntrap 'rm -rf -- \"$fake_home\"' EXIT\nmkdir -p \"$fake_home/.kube\"\nprintf 'apiVersion: v1\\nkind: Config\\ncurrent-context: decoy\\nclusters:\\n- name: decoy\\n  cluster:\\n    server: https://127.0.0.1:6443\\ncontexts:\\n- name: decoy\\n  context:\\n    cluster: decoy\\n    user: decoy\\nusers:\\n- name: decoy\\n  user: {}\\n' > \"$fake_home/.kube/config\"\nprintf 'keep\\n' > \"$fake_home/keep.yaml\"\n(\n  export HOME=\"$fake_home\"\n  unset KUBECONFIG\n  source \"$__lp_out/b1s2.sh\"\n  [[ $KUBECONFIG == \"$fake_home/kubedojo-cka43.yaml\" && ! -e $KUBECONFIG ]]\n  if out=$(kubectl get nodes 2>&1); then echo \"kubectl reached cluster without kubeconfig: $out\" >&2; exit 1; fi\n  source \"$__lp_out/b24s1.sh\" >/dev/null 2>&1\n  source \"$__lp_out/b24s2.sh\"\n)\n[[ -s $fake_home/.kube/config && $(<\"$fake_home/keep.yaml\") == keep ]]\necho 'Missing-cluster kubeconfig isolation and harmless Cleanup verified'"
+      ],
+      "expect_output": [
+        "kubedojo-cka43-control-plane",
+        "Ready"
+      ],
+      "verify": [
+        "[[ $KUBECONFIG == \"$HOME/kubedojo-cka43.yaml\" && -s $KUBECONFIG ]]",
+        "ver=$(kubectl version -o json | jq -r '.serverVersion.gitVersion') && [[ $ver == 'v1.37.0' ]]",
+        "set -e\nkubectl -n local-path-storage rollout status deploy/local-path-provisioner --timeout=120s\nfor _ in $(seq 1 30); do\n  kubectl get storageclass standard >/dev/null 2>&1 && break\n  sleep 1\ndone\nsc=$(kubectl get storageclass standard -o jsonpath='{.provisioner}|{.volumeBindingMode}|{.metadata.annotations.storageclass\\.kubernetes\\.io/is-default-class}')\n[[ $sc == 'rancher.io/local-path|WaitForFirstConsumer|true' ]]"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Inspect the Cluster Provisioner and Create `fast-local`",
+      "line": 433,
+      "lang": "bash",
+      "sha256": "e83eca4ecf640563105cb40b6aa749de6424d7ec0495fd503e078e5b5cab6dfb",
+      "statements": 3,
+      "run": "required",
+      "preconditions": [
+        "out=$(kubectl get storageclass fast-local --ignore-not-found -o name) && [[ -z $out ]]",
+        "set -e\ntrap 'kubectl delete storageclass fast-local --ignore-not-found >/dev/null 2>&1 || true' EXIT\nkubectl create -f - <<'EOF'\napiVersion: storage.k8s.io/v1\nkind: StorageClass\nmetadata: { name: fast-local }\nprovisioner: rancher.io/local-path\nreclaimPolicy: Retain\nvolumeBindingMode: WaitForFirstConsumer\nallowVolumeExpansion: true\nEOF\nout=$(source \"$__lp_out/b3s1.sh\" 2>&1)\n[[ $out == *'Retain'* && $out != *'Delete'* ]] || { echo \"UNEXPECTED_TASK1_NEARMISS: $out\" >&2; exit 1; }\nkubectl delete storageclass fast-local >/dev/null\ntrap - EXIT\ngone=$(kubectl get storageclass fast-local --ignore-not-found -o name) && [[ -z $gone ]]\necho 'Near-miss Task 1 exposed Retain instead of Delete'"
+      ],
+      "expect_output": [
+        "standard (default)",
+        "rancher.io/local-path",
+        "local-path-provisioner",
+        "storageclass.storage.k8s.io/fast-local created"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 1: Inspect the Cluster Provisioner and Create `fast-local`",
+      "line": 451,
+      "lang": "bash",
+      "sha256": "ee4278f11fbe7375b25473143be3ba626186b8520e3f1d4678c16ecbd37a7191",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "fast-local",
+        "rancher.io/local-path",
+        "Delete",
+        "WaitForFirstConsumer",
+        "true"
+      ],
+      "verify": [
+        "got=$(kubectl get storageclass fast-local -o jsonpath='{.provisioner}|{.reclaimPolicy}|{.volumeBindingMode}|{.allowVolumeExpansion}') && [[ $got == 'rancher.io/local-path|Delete|WaitForFirstConsumer|true' ]]"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 1: Inspect the Cluster Provisioner and Create `fast-local`",
+      "line": 457,
+      "lang": "text",
+      "sha256": "66cf783f5e550198a011e2f9a604da78507505b345eb2ef39c575da11ca481fc",
+      "run": "skip",
+      "reason": "Sample output for Check Task 1, not a command; block 3 asserts the same live output."
+    },
+    {
+      "n": 5,
+      "heading": "Task 2: Confirm `WaitForFirstConsumer` Delays Provisioning",
+      "line": 473,
+      "lang": "bash",
+      "sha256": "c755e76c33aa72626d92d29f4f902f55022bec72fd3f71efaa2de9939093c078",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "out=$(kubectl get pvc dynamic-pvc --ignore-not-found -o name) && [[ -z $out ]]",
+        "set -e\nns=neg-t2\ntrap 'command kubectl delete namespace \"$ns\" --ignore-not-found --wait=false >/dev/null 2>&1 || true' EXIT\ncommand kubectl create namespace \"$ns\" >/dev/null\nkubectl() { command kubectl -n \"$ns\" \"$@\"; }\nfor case in 'nonexistent-sc|1Gi|ReadWriteOnce' 'fast-local|500Mi|ReadWriteOnce' 'fast-local|1Gi|ReadWriteMany' 'fast-local|1073741824|ReadWriteOnce'; do\n  IFS='|' read -r sc sz mode <<<\"$case\"\n  kubectl create -f - <<EOF\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata: { name: dynamic-pvc }\nspec:\n  accessModes: [$mode]\n  resources: { requests: { storage: $sz } }\n  storageClassName: $sc\nEOF\n  pvc_uid=$(kubectl get pvc dynamic-pvc -o jsonpath='{.metadata.uid}')\n  [[ -n $pvc_uid ]]\n  if [[ $sc == fast-local ]]; then\n    for _ in $(seq 1 15); do kubectl get events --field-selector \"involvedObject.uid=$pvc_uid,reason=WaitForFirstConsumer\" -o name | grep -q . && break; sleep 1; done\n  fi\n  out=$({ source \"$__lp_out/b6s1.sh\"; source \"$__lp_out/b6s2.sh\"; } 2>&1)\n  case \"$case\" in\n    'nonexistent-sc|1Gi|ReadWriteOnce') [[ $out == *'nonexistent-sc'* && $out != *'WaitForFirstConsumer'* ]] || { echo \"UNEXPECTED_OUT ($case): $out\" >&2; exit 1; } ;;\n    'fast-local|500Mi|ReadWriteOnce') [[ $out == *'500Mi'* && $out != *'1Gi'* ]] || { echo \"UNEXPECTED_OUT ($case): $out\" >&2; exit 1; } ;;\n    'fast-local|1Gi|ReadWriteMany') [[ $out == *'ReadWriteMany'* && $out != *'ReadWriteOnce'* ]] || { echo \"UNEXPECTED_OUT ($case): $out\" >&2; exit 1; } ;;\n    'fast-local|1073741824|ReadWriteOnce') [[ $out == *'1073741824'* && $out == *'ReadWriteOnce'* && $out == *'WaitForFirstConsumer'* ]] || { echo \"UNEXPECTED_OUT ($case): $out\" >&2; exit 1; } ;;\n  esac\n  echo \"Task 2 check observation verified ($case)\"\n  kubectl delete pvc dynamic-pvc --wait=true >/dev/null\ndone\nkubectl create -f - <<'EOF'\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: dynamic-pvc\n  annotations:\n    volume.beta.kubernetes.io/storage-class: standard\nspec:\n  accessModes: [ReadWriteOnce]\n  resources: { requests: { storage: 1Gi } }\n  storageClassName: fast-local\nEOF\npvc_uid=$(kubectl get pvc dynamic-pvc -o jsonpath='{.metadata.uid}')\n[[ -n $pvc_uid ]]\nfor _ in $(seq 1 15); do kubectl get events --field-selector \"involvedObject.uid=$pvc_uid,reason=WaitForFirstConsumer\" -o name | grep -q . && break; sleep 1; done\nout=$({ source \"$__lp_out/b6s1.sh\"; source \"$__lp_out/b6s2.sh\"; } 2>&1)\ngrep -Eq '^dynamic-pvc[[:space:]]+Pending[[:space:]]+fast-local[[:space:]]+standard[[:space:]]+1Gi[[:space:]]+ReadWriteOnce[[:space:]]+<none>[[:space:]]*$' <<<\"$out\" && [[ $out == *'WaitForFirstConsumer'* ]] || { echo \"BETA_CLASS_NOT_SHOWN (Task 2): $out\" >&2; exit 1; }\necho 'Task 2 check exposed conflicting legacy volume.beta.kubernetes.io/storage-class=standard'\nkubectl delete pvc dynamic-pvc --wait=true >/dev/null"
+      ],
+      "expect_output": [
+        "persistentvolumeclaim/dynamic-pvc created"
+      ],
+      "verify": [
+        "set -e\npvc_uid=$(kubectl get pvc dynamic-pvc -o jsonpath='{.metadata.uid}')\n[[ -n $pvc_uid ]]\nfor _ in $(seq 1 20); do\n  kubectl get events --field-selector \"involvedObject.uid=$pvc_uid,reason=WaitForFirstConsumer\" -o name | grep -q . && break\n  sleep 1\ndone\nkubectl get events --field-selector \"involvedObject.uid=$pvc_uid,reason=WaitForFirstConsumer\" -o name | grep -q ."
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 2: Confirm `WaitForFirstConsumer` Delays Provisioning",
+      "line": 489,
+      "lang": "bash",
+      "sha256": "0d484c1b104342ef0b3d33cf812c3a84da1ab84c5800a40e2e02c5dbef3ebd3d",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "dynamic-pvc",
+        "Pending",
+        "fast-local",
+        "BETA_CLASS",
+        "1Gi",
+        "ReadWriteOnce",
+        "<none>",
+        "WaitForFirstConsumer"
+      ],
+      "verify": [
+        "set -e\npvc_uid=$(kubectl get pvc dynamic-pvc -o jsonpath='{.metadata.uid}')\n[[ -n $pvc_uid ]]\nstate=$(kubectl get pvc dynamic-pvc -o jsonpath='{.status.phase}|{.spec.storageClassName}|{.metadata.annotations.volume\\.beta\\.kubernetes\\.io/storage-class}|{.spec.resources.requests.storage}|{.spec.accessModes[*]}|{.spec.volumeName}')\n[[ $state == 'Pending|fast-local||1Gi|ReadWriteOnce|' ]]\nkubectl get events --field-selector \"involvedObject.uid=$pvc_uid,reason=WaitForFirstConsumer\" -o name | grep -q ."
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 2: Confirm `WaitForFirstConsumer` Delays Provisioning",
+      "line": 496,
+      "lang": "text",
+      "sha256": "f420106039dbd401ca7b50df33b05bb661c68131e4898a2027093ab0dac2e748",
+      "run": "skip",
+      "reason": "Sample output for Check Task 2, not a command; block 6 asserts the same live output."
+    },
+    {
+      "n": 8,
+      "heading": "Task 3: Attach a Pod and Verify End-to-End Provisioning",
+      "line": 514,
+      "lang": "bash",
+      "sha256": "740513c994d69082eb8672a124b798bf17497ccab1ef766f1e13decb829b4bc4",
+      "statements": 2,
+      "run": "required",
+      "preconditions": [
+        "out=$(kubectl get pod dynamic-pod --ignore-not-found -o name) && [[ -z $out ]]"
+      ],
+      "expect_output": [
+        "pod/dynamic-pod created",
+        "condition met"
+      ],
+      "verify": [
+        "set -e\nfor _ in $(seq 1 15); do\n  kubectl exec dynamic-pod -c app -- test -s /data/message >/dev/null 2>&1 && break\n  sleep 1\ndone\nkubectl exec dynamic-pod -c app -- test -s /data/message"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 3: Attach a Pod and Verify End-to-End Provisioning",
+      "line": 536,
+      "lang": "bash",
+      "sha256": "9056cfdc64998647b2f78ab97bc98666986dd19b703ad58e5aa7f15b0082bd68",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "persistentvolumeclaim/dynamic-pvc",
+        "Bound",
+        "fast-local",
+        "Delete",
+        "dynamic-pod",
+        "True",
+        "APP_DATA_MOUNT",
+        "storage",
+        "Dynamically provisioned!"
+      ],
+      "verify": [
+        "set -e\npv=$(kubectl get pvc dynamic-pvc -o jsonpath='{.spec.volumeName}')\nphase=$(kubectl get pvc dynamic-pvc -o jsonpath='{.status.phase}')\n[[ -n $pv && $phase == Bound ]]\npv_state=$(kubectl get pv \"$pv\" -o jsonpath='{.spec.storageClassName}|{.spec.persistentVolumeReclaimPolicy}|{.status.phase}')\n[[ $pv_state == 'fast-local|Delete|Bound' ]]\nready=$(kubectl get pod dynamic-pod -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}')\n[[ $ready == True ]]\npvc_vols=$(kubectl get pod dynamic-pod -o jsonpath='{.spec.volumes[?(@.persistentVolumeClaim.claimName==\"dynamic-pvc\")].name}')\napp_mount=$(kubectl get pod dynamic-pod -o jsonpath='{.spec.containers[?(@.name==\"app\")].volumeMounts[?(@.mountPath==\"/data\")].name}')\n[[ -n $app_mount && $app_mount != *[[:space:]]* && \" $pvc_vols \" == *\" $app_mount \"* ]]\nmsg=$(kubectl exec dynamic-pod -c app -- cat /data/message)\n[[ $msg == 'Dynamically provisioned!' ]]",
+        "set -e\nns=neg-t3\ntrap 'command kubectl delete namespace \"$ns\" --ignore-not-found --wait=false >/dev/null 2>&1 || true' EXIT\ncommand kubectl create namespace \"$ns\" >/dev/null\nkubectl() { command kubectl -n \"$ns\" \"$@\"; }\nkubectl create -f - <<'EOF'\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata: { name: dynamic-pvc }\nspec:\n  accessModes: [ReadWriteOnce]\n  resources: { requests: { storage: 1Gi } }\n  storageClassName: fast-local\n---\napiVersion: v1\nkind: Pod\nmetadata: { name: dynamic-pod }\nspec:\n  terminationGracePeriodSeconds: 1\n  containers:\n  - name: sidecar\n    image: busybox:1.36.1\n    command: ['sh', '-c', 'sleep 3600']\n    volumeMounts: [{ name: storage, mountPath: /data }]\n  - name: app\n    image: busybox:1.36.1\n    command: ['sh', '-c', 'echo \"Dynamically provisioned!\" > /data/message && sleep 3600']\n    volumeMounts: [{ name: scratch, mountPath: /data }]\n  volumes:\n  - name: storage\n    persistentVolumeClaim: { claimName: dynamic-pvc }\n  - name: scratch\n    emptyDir: {}\nEOF\nkubectl wait --for=condition=Ready pod/dynamic-pod --timeout=120s >/dev/null\nfor _ in $(seq 1 15); do kubectl exec dynamic-pod -c app -- test -s /data/message >/dev/null 2>&1 && break; sleep 1; done\nout=$(source \"$__lp_out/b9s2.sh\" 2>&1)\ngrep -Eq '^dynamic-pod[[:space:]]+True[[:space:]]+storage[[:space:]]+scratch[[:space:]]*$' <<<\"$out\" || { echo \"SIDECAR_MISMATCH_NOT_SHOWN: $out\" >&2; exit 1; }\necho 'Wrong-mount near-miss Task 3 distinguished PVC_VOL=storage vs APP_DATA_MOUNT=scratch'\nkubectl exec dynamic-pod -c app -- rm -f /data/message\nif out2=$(source \"$__lp_out/b9s3.sh\" 2>&1); then echo \"UNEXPECTED_PASS_MISSING_FILE: $out2\" >&2; exit 1; fi\necho 'Missing-file check Task 3 failed as expected'\nkubectl delete pod dynamic-pod --timeout=60s >/dev/null\nkubectl create -f - <<'EOF'\napiVersion: v1\nkind: Pod\nmetadata: { name: dynamic-pod }\nspec:\n  terminationGracePeriodSeconds: 1\n  containers:\n  - name: app\n    image: busybox:1.36.1\n    command: ['sh', '-c', 'echo \"Dynamically provisioned!\" > /data/message && sleep 3600']\n    volumeMounts: [{ name: storage, mountPath: /data }]\n  - name: sidecar\n    image: busybox:1.36.1\n    command: ['sh', '-c', 'sleep 3600']\n    volumeMounts: [{ name: ro-storage, mountPath: /ro-data, readOnly: true }]\n  volumes:\n  - name: storage\n    persistentVolumeClaim: { claimName: dynamic-pvc }\n  - name: ro-storage\n    persistentVolumeClaim: { claimName: dynamic-pvc }\nEOF\nkubectl wait --for=condition=Ready pod/dynamic-pod --timeout=120s >/dev/null\nfor _ in $(seq 1 15); do kubectl exec dynamic-pod -c app -- test -s /data/message >/dev/null 2>&1 && break; sleep 1; done\nout3=$({ source \"$__lp_out/b9s2.sh\"; source \"$__lp_out/b9s3.sh\"; } 2>&1)\ngrep -Eq '^dynamic-pod[[:space:]]+True[[:space:]]+storage,ro-storage[[:space:]]+storage[[:space:]]*$' <<<\"$out3\" && [[ $out3 == *'Dynamically provisioned!'* ]] || { echo \"DUAL_VOL_OUTPUT_UNEXPECTED: $out3\" >&2; exit 1; }\npvc_vols=$(kubectl get pod dynamic-pod -o jsonpath='{.spec.volumes[?(@.persistentVolumeClaim.claimName==\"dynamic-pvc\")].name}')\napp_mount=$(kubectl get pod dynamic-pod -o jsonpath='{.spec.containers[?(@.name==\"app\")].volumeMounts[?(@.mountPath==\"/data\")].name}')\n[[ $app_mount != \"$pvc_vols\" && -n $app_mount && $app_mount != *[[:space:]]* && \" $pvc_vols \" == *\" $app_mount \"* ]] || { echo \"DUAL_VOL_MEMBERSHIP_FAILED: pvc_vols='$pvc_vols' app_mount='$app_mount'\" >&2; exit 1; }\necho \"Dual-volume membership Task 3 accepted APP_DATA_MOUNT=$app_mount in PVC_VOL=($pvc_vols)\" "
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 3: Attach a Pod and Verify End-to-End Provisioning",
+      "line": 544,
+      "lang": "text",
+      "sha256": "807e1f1664ebbf6c11184c330df20cc27d3c2e61826e317ec6457b21fd57121a",
+      "run": "skip",
+      "reason": "Sample output for Check Task 3, not a command; block 9 asserts the same live output."
+    },
+    {
+      "n": 11,
+      "heading": "Task 4: Test Default StorageClasses and Explicit Opt-Out",
+      "line": 566,
+      "lang": "bash",
+      "sha256": "8667c9d12bd7190262fe18673f1bce483da09f29f0d335ec3cc133f815b0db4e",
+      "statements": 2,
+      "run": "required",
+      "preconditions": [
+        "out=$(kubectl get pvc default-pvc static-optout-pvc --ignore-not-found -o name) && [[ -z $out ]]"
+      ],
+      "expect_output": [
+        "storageclass.storage.k8s.io/fast-local patched",
+        "persistentvolumeclaim/default-pvc created",
+        "persistentvolumeclaim/static-optout-pvc created"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Task 4: Test Default StorageClasses and Explicit Opt-Out",
+      "line": 590,
+      "lang": "bash",
+      "sha256": "6c9c38559e8dc3bf0bda3458288f90c84bf19974ef2cd1985b4f1f26fa72523c",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "fast-local",
+        "standard",
+        "default-pvc",
+        "static-optout-pvc",
+        "BETA_CLASS",
+        "<none>"
+      ],
+      "verify": [
+        "set -e\ndefaults=$(kubectl get storageclass -o jsonpath='{range .items[*]}{.metadata.name}:{.metadata.annotations.storageclass\\.kubernetes\\.io/is-default-class}:{.metadata.annotations.storageclass\\.beta\\.kubernetes\\.io/is-default-class}{\"\\n\"}{end}' | grep ':true' | cut -d: -f1 | LC_ALL=C sort)\n[[ $defaults == $'fast-local\\nstandard' ]]\ndefault_pvc=$(kubectl get pvc default-pvc -o jsonpath='{.spec.storageClassName}|{.metadata.annotations.volume\\.beta\\.kubernetes\\.io/storage-class}|{.status.phase}')\n[[ $default_pvc == 'fast-local||Pending' ]]\noptout=$(kubectl get pvc static-optout-pvc -o jsonpath='{.spec.storageClassName}|{.metadata.annotations.volume\\.beta\\.kubernetes\\.io/storage-class}|{.status.phase}')\n[[ $optout == '||Pending' ]]\nassigned=$(kubectl create --dry-run=server -o jsonpath='{.spec.storageClassName}' -f - <<'EOF'\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata: { name: default-probe-pvc }\nspec:\n  accessModes: [ReadWriteOnce]\n  resources: { requests: { storage: 500Mi } }\nEOF\n)\n[[ $assigned == fast-local ]]",
+        "set -e\nns=neg-t4\ntrap 'command kubectl delete namespace \"$ns\" --ignore-not-found --wait=false >/dev/null 2>&1 || true' EXIT\ncommand kubectl create namespace \"$ns\" >/dev/null\nkubectl() { command kubectl -n \"$ns\" \"$@\"; }\nkubectl create -f - <<'EOF'\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata: { name: default-pvc }\nspec:\n  accessModes: [ReadWriteOnce]\n  resources: { requests: { storage: 500Mi } }\n---\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: static-optout-pvc\n  annotations:\n    volume.beta.kubernetes.io/storage-class: fast-local\nspec:\n  accessModes: [ReadWriteOnce]\n  resources: { requests: { storage: 500Mi } }\n  storageClassName: \"\"\nEOF\nout=$(source \"$__lp_out/b12s2.sh\" 2>&1)\ngrep -Eq '^static-optout-pvc[[:space:]]+Pending[[:space:]]+fast-local[[:space:]]*$' <<<\"$out\" || { echo \"BETA_CLASS_NOT_SHOWN (Task 4): $out\" >&2; exit 1; }\necho 'Near-miss Task 4 exposed legacy volume.beta.kubernetes.io/storage-class=fast-local'"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Task 4: Test Default StorageClasses and Explicit Opt-Out",
+      "line": 597,
+      "lang": "text",
+      "sha256": "5edf6001a23c9e1bb3f323de4145b4b911f1002e33cc5c5055d55a44b4a87f9c",
+      "run": "skip",
+      "reason": "Sample output for Check Task 4 (during duplicate defaults), not a command; block 12 asserts the same live output."
+    },
+    {
+      "n": 14,
+      "heading": "Task 4: Test Default StorageClasses and Explicit Opt-Out",
+      "line": 611,
+      "lang": "bash",
+      "sha256": "e199a4bb7a7f52738b3dd5155b61988ef1e701bd9ae282f9163fac04cb1414a9",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "storageclass.storage.k8s.io/fast-local patched"
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Task 4: Test Default StorageClasses and Explicit Opt-Out",
+      "line": 619,
+      "lang": "bash",
+      "sha256": "545719194293eae0cd6818a3f381492bcc4a5a71103bf1e0decd9824ccb18d30",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "standard (default)",
+        "fast-local",
+        "false"
+      ],
+      "verify": [
+        "set -e\ndefaults=$(kubectl get storageclass -o jsonpath='{range .items[*]}{.metadata.name}:{.metadata.annotations.storageclass\\.kubernetes\\.io/is-default-class}:{.metadata.annotations.storageclass\\.beta\\.kubernetes\\.io/is-default-class}{\"\\n\"}{end}' | grep ':true' | cut -d: -f1 | LC_ALL=C sort)\n[[ $defaults == standard ]]\nfast_local_ann=$(kubectl get storageclass fast-local -o jsonpath='{.metadata.annotations.storageclass\\.kubernetes\\.io/is-default-class}|{.metadata.annotations.storageclass\\.beta\\.kubernetes\\.io/is-default-class}')\n[[ $fast_local_ann == 'false|false' ]]\ndefault_pvc=$(kubectl get pvc default-pvc -o jsonpath='{.spec.storageClassName}|{.metadata.annotations.volume\\.beta\\.kubernetes\\.io/storage-class}|{.status.phase}')\n[[ $default_pvc == 'fast-local||Pending' ]]\noptout=$(kubectl get pvc static-optout-pvc -o jsonpath='{.spec.storageClassName}|{.metadata.annotations.volume\\.beta\\.kubernetes\\.io/storage-class}|{.status.phase}')\n[[ $optout == '||Pending' ]]\nassigned=$(kubectl create --dry-run=server -o jsonpath='{.spec.storageClassName}' -f - <<'EOF'\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata: { name: default-probe-pvc }\nspec:\n  accessModes: [ReadWriteOnce]\n  resources: { requests: { storage: 500Mi } }\nEOF\n)\n[[ $assigned == standard ]]"
+      ]
+    },
+    {
+      "n": 16,
+      "heading": "Task 4: Test Default StorageClasses and Explicit Opt-Out",
+      "line": 626,
+      "lang": "text",
+      "sha256": "ce5991acb303e6673acfceba6ccafa50e8932c9dc8e35a60c21bb52e1846fc94",
+      "run": "skip",
+      "reason": "Sample output for Check Task 4 (after restore), not a command; block 15 asserts the same live output."
+    },
+    {
+      "n": 17,
+      "heading": "Task 5: Confirm Immutability, Toggle Expansion, and Retain a Live PV",
+      "line": 650,
+      "lang": "bash",
+      "sha256": "a650249d52a2ab83020b4b262321eca1c40f3b4932d31ffe226f1d3d2dd0d0a0",
+      "statements": 1,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 1,
+          "output": [
+            "field is immutable"
+          ]
+        }
+      ]
+    },
+    {
+      "n": 18,
+      "heading": "Task 5: Confirm Immutability, Toggle Expansion, and Retain a Live PV",
+      "line": 656,
+      "lang": "bash",
+      "sha256": "37dc878f72dcc2e3f831a599b0bf8725286d6a1e749f522dcc4ab3f447b21fc7",
+      "statements": 6,
+      "run": "required",
+      "preconditions": [
+        "set -e\nuid=$(kubectl get storageclass fast-local -o jsonpath='{.metadata.uid}')\nexp=$(kubectl get storageclass fast-local -o jsonpath='{.allowVolumeExpansion}')\n[[ -n $uid && $exp == true ]]\nprintf '%s\\n' \"$uid\" > \"$__lp_out/fast_local_uid\" ",
+        "set -e\npv_before=$(kubectl get pvc dynamic-pvc -o jsonpath='{.spec.volumeName}')\n[[ -n $pv_before ]]\npv_state=$(kubectl get pv \"$pv_before\" -o jsonpath='{.spec.persistentVolumeReclaimPolicy}|{.status.phase}')\n[[ $pv_state == 'Delete|Bound' ]]"
+      ],
+      "expect_output": [
+        "storageclass.storage.k8s.io/fast-local patched",
+        "Retain",
+        "deleted"
+      ],
+      "verify": [
+        "set -e\nbefore_uid=$(<\"$__lp_out/fast_local_uid\")\nafter_uid=$(kubectl get storageclass fast-local -o jsonpath='{.metadata.uid}')\n[[ -n $before_uid && $after_uid == \"$before_uid\" ]]\nsc_state=$(kubectl get storageclass fast-local -o jsonpath='{.provisioner}|{.reclaimPolicy}|{.volumeBindingMode}|{.allowVolumeExpansion}')\n[[ $sc_state == 'rancher.io/local-path|Delete|WaitForFirstConsumer|false' ]]",
+        "kubectl wait --for='jsonpath={.status.phase}=Released' \"pv/$pv\" --timeout=60s"
+      ]
+    },
+    {
+      "n": 19,
+      "heading": "Task 5: Confirm Immutability, Toggle Expansion, and Retain a Live PV",
+      "line": 669,
+      "lang": "bash",
+      "sha256": "efcffa0cd39909284ce6c256341d8cdfdf7a8597f47e4690aff93b11be712187",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "fast-local",
+        "WaitForFirstConsumer",
+        "false",
+        "Retain",
+        "Released",
+        "default/dynamic-pvc"
+      ],
+      "verify": [
+        "set -e\ngone=$(kubectl get pod/dynamic-pod pvc/dynamic-pvc --ignore-not-found -o name)\n[[ -z $gone ]]\npv_found=$(kubectl get pv -o jsonpath='{range .items[?(@.spec.claimRef.name==\"dynamic-pvc\")]}{.spec.claimRef.namespace}/{.metadata.name}{\"\\n\"}{end}' | sed -n 's|^default/||p')\n[[ -n $pv_found && $(printf '%s\\n' \"$pv_found\" | wc -l) -eq 1 ]]\npv_state=$(kubectl get pv \"$pv_found\" -o jsonpath='{.spec.persistentVolumeReclaimPolicy}|{.status.phase}')\n[[ $pv_state == 'Retain|Released' ]]\nsc_state=$(kubectl get storageclass fast-local -o jsonpath='{.volumeBindingMode}|{.allowVolumeExpansion}')\n[[ $sc_state == 'WaitForFirstConsumer|false' ]]",
+        "set -e\nif out=$( (kubectl() { echo 'Error from server: simulated API timeout' >&2; return 1; }; source \"$__lp_out/b19s2.sh\") 2>&1 ); then\n  echo \"UNEXPECTED_PASS on API error: $out\" >&2; exit 1\nfi\n[[ $out == *'simulated API timeout'* ]] || { echo \"MISSING_API_ERROR: $out\" >&2; exit 1; }\necho 'API-error check Task 5 failed visibly as expected'"
+      ]
+    },
+    {
+      "n": 20,
+      "heading": "Task 5: Confirm Immutability, Toggle Expansion, and Retain a Live PV",
+      "line": 677,
+      "lang": "text",
+      "sha256": "f058029dac077e1108676c2b611afcc212425fff3f4f619ce86f460893e63e89",
+      "run": "skip",
+      "reason": "Sample output for Check Task 5, not a command; block 19 asserts the same live output."
+    },
+    {
+      "n": 21,
+      "heading": "Challenge: Diagnose Two Broken Claims (`Immediate` Local Storage and `spec.selector`)",
+      "line": 695,
+      "lang": "bash",
+      "sha256": "e9b9bda00709a2ea39cad1fbce08fece5202735b21836975cc18f9220e9ab574",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "sc=$(kubectl get storageclass bad-immediate-local --ignore-not-found -o name) && [[ -z $sc ]]",
+        "pvcs=$(kubectl get pvc broken-pvc selector-pvc --ignore-not-found -o name) && [[ -z $pvcs ]]"
+      ],
+      "expect_output": [
+        "storageclass.storage.k8s.io/bad-immediate-local created",
+        "persistentvolumeclaim/broken-pvc created",
+        "persistentvolumeclaim/selector-pvc created"
+      ],
+      "verify": [
+        "set -e\nbroken_uid=$(kubectl get pvc broken-pvc -o jsonpath='{.metadata.uid}')\nselector_uid=$(kubectl get pvc selector-pvc -o jsonpath='{.metadata.uid}')\n[[ -n $broken_uid && -n $selector_uid ]]\nfor _ in $(seq 1 25); do\n  m1=$(kubectl get events --field-selector \"involvedObject.uid=$broken_uid,reason=ProvisioningFailed\" -o jsonpath='{.items[*].message}')\n  m2=$(kubectl get events --field-selector \"involvedObject.uid=$selector_uid,reason=ProvisioningFailed\" -o jsonpath='{.items[*].message}')\n  [[ $m1 == *'no node was specified'* && $m2 == *'Selector is not supported'* ]] && break\n  sleep 1\ndone\nm1=$(kubectl get events --field-selector \"involvedObject.uid=$broken_uid,reason=ProvisioningFailed\" -o jsonpath='{.items[*].message}')\nm2=$(kubectl get events --field-selector \"involvedObject.uid=$selector_uid,reason=ProvisioningFailed\" -o jsonpath='{.items[*].message}')\n[[ $m1 == *'no node was specified'* && $m2 == *'Selector is not supported'* ]]"
+      ]
+    },
+    {
+      "n": 22,
+      "heading": "Challenge: Diagnose Two Broken Claims (`Immediate` Local Storage and `spec.selector`)",
+      "line": 726,
+      "lang": "bash",
+      "sha256": "37d39dbdf848581b0f2ce02174f10f28a6f06adb47cf3a54e80e617f3d82710d",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "bad-immediate-local",
+        "map[tier:gold]",
+        "ProvisioningFailed",
+        "no node was specified",
+        "claim.Spec.Selector is not supported"
+      ],
+      "verify": [
+        "set -e\nmode=$(kubectl get storageclass bad-immediate-local -o jsonpath='{.volumeBindingMode}')\n[[ $mode == Immediate ]]\nbroken_state=$(kubectl get pvc broken-pvc -o jsonpath='{.status.phase}|{.spec.storageClassName}|{.spec.volumeName}')\n[[ $broken_state == 'Pending|bad-immediate-local|' ]]\nsel_state=$(kubectl get pvc selector-pvc -o jsonpath='{.status.phase}|{.spec.storageClassName}|{.spec.selector.matchLabels.tier}|{.spec.volumeName}')\n[[ $sel_state == 'Pending|bad-immediate-local|gold|' ]]",
+        "set -e\nns=neg-ch\ntrap 'command kubectl delete namespace \"$ns\" --ignore-not-found --wait=false >/dev/null 2>&1 || true' EXIT\ncommand kubectl create namespace \"$ns\" >/dev/null\nkubectl() { command kubectl -n \"$ns\" \"$@\"; }\nkubectl create -f - <<'EOF'\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata: { name: broken-pvc }\nspec:\n  accessModes: [ReadWriteOnce]\n  resources: { requests: { storage: 1Gi } }\n  storageClassName: bad-immediate-local\n---\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata: { name: selector-pvc }\nspec:\n  accessModes: [ReadWriteOnce]\n  resources: { requests: { storage: 1Gi } }\n  storageClassName: bad-immediate-local\n  selector: { matchLabels: { tier: silver } }\nEOF\nout=$(source \"$__lp_out/b22s1.sh\" 2>&1)\n[[ $out == *'map[tier:silver]'* && $out != *'map[tier:gold]'* ]] || { echo \"UNEXPECTED_CHALLENGE_NEARMISS: $out\" >&2; exit 1; }\necho 'Near-miss Challenge exposed map[tier:silver] instead of map[tier:gold]'"
+      ]
+    },
+    {
+      "n": 23,
+      "heading": "Challenge: Diagnose Two Broken Claims (`Immediate` Local Storage and `spec.selector`)",
+      "line": 734,
+      "lang": "text",
+      "sha256": "00572e453a0de9a8d11ef488e74443861cbf7ca9ce56c77e849301788777611d",
+      "run": "skip",
+      "reason": "Sample output for Check Challenge, not a command; block 22 asserts the same live output."
+    },
+    {
+      "n": 24,
+      "heading": "Cleanup",
+      "line": 747,
+      "lang": "bash",
+      "sha256": "7220f535cc450baa758a54004dcfb6ab3a665a0e7e85e5ab5631cca1594f63cf",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Deleting cluster \"kubedojo-cka43\""
+      ],
+      "verify": [
+        "set -e\nclusters=$(kind get clusters)\n! grep -qx 'kubedojo-cka43' <<<\"$clusters\"\n[[ ! -e $HOME/kubedojo-cka43.yaml ]]\nsource \"$__lp_out/b24s1.sh\" >/dev/null 2>&1\nsource \"$__lp_out/b24s2.sh\"\necho 'Cleanup verified and second-run harmless'"
+      ]
+    }
+  ]
+}
