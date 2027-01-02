@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part5-troubleshooting/module-5.5-networking.md",
-  "page_sha256": "ec9eaad5cf1f59459f96c17220ed7882d078b28bd75c111c050ae136f342a250",
+  "page_sha256": "2077827a90f86fa45b3ab316ea9a8cdce3d3cd7ab8a5e1e0250d43ebd6bb49d8",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -252,7 +252,7 @@
     {
       "n": 16,
       "heading": "Practice Drills",
-      "line": 1171,
+      "line": 1173,
       "lang": "bash",
       "sha256": "39f3940181fc0b841e6bedb195996204d21edb8dafaca6e196f5a7a34dca62dd",
       "statements": 1,
@@ -264,7 +264,7 @@
     {
       "n": 17,
       "heading": "Practice Drills",
-      "line": 1176,
+      "line": 1178,
       "lang": "bash",
       "sha256": "180567ac55591a56dae617c180a3eb1b5eb922b90e6e3d9cc5f59ab6e05f74e8",
       "statements": 2,
@@ -278,7 +278,7 @@
     {
       "n": 18,
       "heading": "Practice Drills",
-      "line": 1182,
+      "line": 1184,
       "lang": "bash",
       "sha256": "0b000f6addcf4a6bcd833ca1b1e21e018dd1cb338c0d202ff3db8d6e3c12af3c",
       "statements": 1,
@@ -290,7 +290,7 @@
     {
       "n": 19,
       "heading": "Practice Drills",
-      "line": 1187,
+      "line": 1189,
       "lang": "bash",
       "sha256": "ab6fbdfe5add14bd57806f69d9a21d5ad7610eba2f97720bec2b59c766e9c600",
       "statements": 2,
@@ -302,7 +302,7 @@
     {
       "n": 20,
       "heading": "Practice Drills",
-      "line": 1193,
+      "line": 1195,
       "lang": "bash",
       "sha256": "27247ac02290f383d19d0639eac045db5f143386ae7764ff755f4903831f1375",
       "statements": 1,
@@ -315,7 +315,7 @@
     {
       "n": 21,
       "heading": "Practice Drills",
-      "line": 1198,
+      "line": 1200,
       "lang": "bash",
       "sha256": "f6ed025943743c09f31a74e5b195b79e552550ad98393cb124184eb105ddc5e6",
       "statements": 1,
@@ -327,7 +327,7 @@
     {
       "n": 22,
       "heading": "Practice Drills",
-      "line": 1203,
+      "line": 1205,
       "lang": "bash",
       "sha256": "d6179a7b1c6fac1e4af14e8e884e2f771ec37ae26e79a7003395ab43d120e6f9",
       "statements": 2,
@@ -340,7 +340,7 @@
     {
       "n": 23,
       "heading": "Practice Drills",
-      "line": 1209,
+      "line": 1211,
       "lang": "bash",
       "sha256": "4963733c1b1041d4f074cb15e17090a47f2834f6efe22d09d7e25a6550edca39",
       "statements": 1,
@@ -350,8 +350,8 @@
         "web-"
       ],
       "verify": [
-        "netlab run debug-preview --image=nicolaka/netshoot:v0.17 --rm -it --restart=Never --dry-run=client -o yaml -- bash | grep -Fq 'nicolaka/netshoot:v0.17'",
-        "netlab run debug-preview --image=busybox:1.36 --rm -it --restart=Never --dry-run=client -o yaml -- sh | grep -Fq 'busybox:1.36'",
+        "netlab run debug-preview --image=nicolaka/netshoot:v0.17 --restart=Never --dry-run=client -o yaml -- bash | grep -Fq 'nicolaka/netshoot:v0.17'",
+        "netlab run debug-preview --image=busybox:1.36 --restart=Never --dry-run=client -o yaml -- sh | grep -Fq 'busybox:1.36'",
         "netlab -n kube-system scale deployment coredns --replicas=2 --dry-run=client -o yaml | grep -Fq 'replicas: 2'",
         "netlab patch svc web --type=json --dry-run=client -o yaml -p '[{\"op\":\"replace\",\"path\":\"/spec/selector\",\"value\":{\"app.kubernetes.io/name\":\"web\"}}]' | grep -Fq 'app.kubernetes.io/name: web'",
         "netlab patch svc web --dry-run=client -o yaml -p '{\"spec\":{\"selector\":{\"app\":null,\"app.kubernetes.io/name\":\"web\"}}}' | grep -Fq 'app.kubernetes.io/name: web'",
@@ -362,7 +362,7 @@
     {
       "n": 24,
       "heading": "Cleanup",
-      "line": 1266,
+      "line": 1268,
       "lang": "bash",
       "sha256": "6164a2e1e5934326f23bf688cb5f8f5a22fd1d748d7d91d2179305c5c5869db4",
       "statements": 2,

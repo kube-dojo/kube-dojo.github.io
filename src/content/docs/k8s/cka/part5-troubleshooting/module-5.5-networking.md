@@ -86,9 +86,9 @@ Many production images are minimal or distroless, so they lack `curl`, `wget`, `
 General syntax previews below use ALL-CAPS placeholders and `--dry-run=client` so copying a single line never creates or changes anything in your cluster:
 
 ```bash
-# Syntax (preview only; drop --dry-run=client -o yaml in a disposable lab to create):
-kubectl run DEBUG_POD --image=nicolaka/netshoot:v0.17 --rm -it --restart=Never --dry-run=client -o yaml -- bash
-kubectl run DEBUG_POD --image=busybox:1.36 --rm -it --restart=Never --dry-run=client -o yaml -- sh
+# Syntax (preview only; drop --dry-run=client -o yaml and add --rm -it in a disposable lab for an interactive shell):
+kubectl run DEBUG_POD --image=nicolaka/netshoot:v0.17 --restart=Never --dry-run=client -o yaml -- bash
+kubectl run DEBUG_POD --image=busybox:1.36 --restart=Never --dry-run=client -o yaml -- sh
 ```
 
 A separate debug Pod carries its own labels and namespace, so NetworkPolicies can treat it differently from the failing workload. Lesson advice. When policy might be involved, test from the failing Pod itself, attach an ephemeral container to it, or mirror its exact namespace and labels.
@@ -491,7 +491,7 @@ Hypothetical scenario: a `frontend` Pod in namespace `shop` times out calling `h
    - If the EndpointSlice is empty (`<unset>`), compare `.spec.selector` with Pod labels. Remember that in `iptables` mode an empty Service normally yields `Connection refused` rather than a timeout, so a timeout already hints that endpoints exist or packets are dropped.
    - If endpoints exist with `ready: false` and `serving: false`, inspect readiness probes and Pod events. Remember that if all remaining endpoints are `serving: true` and `terminating: true`, `kube-proxy` can still route to them during draining.
    - Watch for **named ports**: if `targetPort` uses a name such as `http`, that exact port name must exist on the selected Pods.
-3. **Test a selected Pod IP directly from `frontend`:** If `http://<pod-ip>:8080` answers while the Service ClusterIP fails, the application listener and Pod route work; inspect Service `port`/`targetPort`, `internalTrafficPolicy: Local`, and `kube-proxy`. If the direct Pod IP also times out, focus on NetworkPolicy, CNI routing, or node firewalls.
+3. **Test a selected Pod IP directly from `frontend`:** If `http://POD_IP:8080` answers while the Service ClusterIP fails, the application listener and Pod route work; inspect Service `port`/`targetPort`, `internalTrafficPolicy: Local`, and `kube-proxy`. If the direct Pod IP also times out, focus on NetworkPolicy, CNI routing, or node firewalls.
 4. **Check NetworkPolicy on both ends:** Test whether another Pod in `shop` or another namespace sees the same timeout. Inspect ingress policies selecting `orders` and egress policies selecting `frontend`. If `frontend` can reach an IP directly yet cannot resolve names, check for an egress policy missing UDP/TCP `53` to `kube-system` (`k8s-app=kube-dns`).
 5. **Check node placement, CNI, MTU, and `kube-proxy`:** Compare same-node vs cross-node behavior with `kubectl get pods -n shop -o wide`. Same-node success with cross-node failure points to CNI routes, overlay encapsulation, MTU mismatch (small handshakes pass while larger responses stall), inter-node firewalls, or `internalTrafficPolicy: Local`. Suspect `kube-proxy` only when many Services fail from a node or rules disagree with healthy EndpointSlices.
 6. **Check special Service types and dual-stack:**
@@ -595,7 +595,7 @@ No. When no `ready: true` endpoint is available, Kubernetes {{exam-version cka}}
 <details>
 <summary>Question 4: A Service has <code>internalTrafficPolicy: Local</code>. On a node with no local backend Pod, when does a client see a timeout versus <code>Connection refused</code> in <code>iptables</code> mode?</summary>
 
-When usable endpoints exist on **other** nodes in the cluster and none exist on the client's node, `kube-proxy` in `iptables` mode installs a `DROP` rule (`has no local endpoints`), so the client times out. When **zero** usable endpoints exist anywhere in the cluster, `kube-proxy` installs a `REJECT` rule (`has no endpoints`), so the client gets an immediate `Connection refused` ([`pkg/proxy/iptables/proxier.go` v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/iptables/proxier.go#L886-L916)). <!-- exam-version-literal: example 1.37 -->
+When usable endpoints exist on **other** nodes in the cluster and none exist on the client's node, `kube-proxy` in `iptables` mode installs a `DROP` rule (`has no local endpoints`), so the client times out. When **zero** usable endpoints exist anywhere in the cluster, `kube-proxy` installs a `REJECT` rule (`has no endpoints`), so the client receives `Connection refused` instead of timing out ([`pkg/proxy/iptables/proxier.go` v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/iptables/proxier.go#L886-L916)). <!-- exam-version-literal: example 1.37 -->
 
 </details>
 
@@ -1163,9 +1163,11 @@ docker exec "${NETLAB_NODE:?run Setup first}" ls /etc/cni/net.d/ /opt/cni/bin/ &
 )
 ```
 
+Expected observations from a healthy run: `/etc/cni/net.d/` holds `10-kindnet.conflist`, `/opt/cni/bin/` holds `host-local`, `loopback`, `portmap`, and `ptp`, `plumbing.txt` records `clusterDNS=10.96.0.10`, `kubeDnsIP=10.96.0.10`, and `proxyMode=iptables`, and `capture.txt` shows the TCP handshake (`Flags [S]`, `Flags [S.]`, `Flags [.]`) followed by `HTTP: GET / HTTP/1.1` and `HTTP: HTTP/1.1 200 OK` between the `client` Pod IP and the `web` ClusterIP on port `80`.
+
 ### Practice Drills
 
-Run these short drills inside the active practice cluster until each diagnostic check feels automatic. Outside this lab, replace `netlab` with `kubectl` and substitute your own Pod, Service, and namespace names.
+Run these short drills inside the active practice cluster until each diagnostic check feels automatic. Because Task 5 attached an ephemeral container to `client`, `netlab exec client` now prints `Defaulted container "client" out of: client, debugger-... (ephem)` — a direct reminder that ephemeral containers stay on a Pod until the Pod is deleted. Outside this lab, replace `netlab` with `kubectl` and substitute your own Pod, Service, and namespace names.
 
 ```bash
 # Drill 1: Test cluster DNS with an FQDN from the client Pod.
