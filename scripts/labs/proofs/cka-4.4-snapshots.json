@@ -1,0 +1,275 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/cka/part4-storage/module-4.4-snapshots.md",
+  "page_sha256": "20eba9af8bf3c637f1aacef29ff16b8a27444ebb6519f10c3898da6685125434",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 1200,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 615,
+      "lang": "bash",
+      "sha256": "288927dc8c2f43365822b427b7bb53f755096ad175ad383cd76c42567c27427c",
+      "statements": 6,
+      "run": "required",
+      "preconditions": [
+        "[[ -z ${SNAPLAB_DIR:-} && -z ${SNAPLAB_CREATED:-} && -z ${SNAPLAB_READY:-} ]]"
+      ],
+      "expect_output": [
+        "SNAPLAB_DIR=/tmp/cka-snaplab.",
+        "Server Version: v1.37.0",
+        "Setup ready: cka-snaplab-"
+      ],
+      "verify": [
+        "[[ ${SNAPLAB_CREATED:-} == true && ${SNAPLAB_READY:-} == true && -f $SNAPLAB_DIR/kubeconfig && -s $SNAPLAB_DIR/docker-id ]]",
+        "out=$(snaplab_setup 2>&1); rc=$?; [[ $rc -ne 0 && $out == *'already records lab cluster'* ]]",
+        "(unset SNAPLAB_READY; out=$(snaplab get pods 2>&1); rc=$?; [[ $rc -eq 2 && $out == *'Setup ready'* ]])",
+        "(unset SNAPLAB_CREATED SNAPLAB_DIR SNAPLAB_CLUSTER SNAPLAB_DOCKER_ID SNAPLAB_READY; before=$(ls -d /tmp/cka-snaplab.* 2>/dev/null | wc -l); PATH=/nonexistent out=$(snaplab_setup 2>&1); rc=$?; after=$(ls -d /tmp/cka-snaplab.* 2>/dev/null | wc -l); [[ $rc -ne 0 && $out == *'Missing required tool'* && $before == \"$after\" ]])"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Verify Snapshot Infrastructure and Create a Default VolumeSnapshotClass",
+      "line": 731,
+      "lang": "bash",
+      "sha256": "4add8da7818143aefa41c283b4bad3597409f0b2c6512a4ea5c0d65f445e9f4e",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "absent=$(snaplab_cluster get volumesnapshotclass csi-hostpath-snapclass --ignore-not-found -o name) && [[ -z $absent ]]"
+      ],
+      "expect_output": [
+        "volumesnapshotclasses.snapshot.storage.k8s.io",
+        "hostpath.csi.k8s.io",
+        "volumesnapshotclass.snapshot.storage.k8s.io/csi-hostpath-snapclass created"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 1: Verify Snapshot Infrastructure and Create a Default VolumeSnapshotClass",
+      "line": 753,
+      "lang": "bash",
+      "sha256": "b370924b5beeeaf09138888303585cc595ed9b88e5b32db588e618267041511a",
+      "statements": 3,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 2,
+          "output": [
+            "FAIL: VolumeSnapshotClass missing-snapclass"
+          ]
+        }
+      ],
+      "expect_output": [
+        "PASS: Task 1 verified default VolumeSnapshotClass csi-hostpath-snapclass"
+      ],
+      "verify": [
+        "printf '%s\\n' 'apiVersion: snapshot.storage.k8s.io/v1' 'kind: VolumeSnapshotClass' 'metadata:' '  name: wrong-policy-vsc' 'driver: hostpath.csi.k8s.io' 'deletionPolicy: Retain' | snaplab_cluster apply -f - && rc=0 && { check_task1 wrong-policy-vsc || rc=$?; } && snaplab_cluster delete volumesnapshotclass wrong-policy-vsc && [[ $rc == 1 ]]",
+        "(unset SNAPLAB_READY; rc=0; { check_task1 csi-hostpath-snapclass >/dev/null 2>&1 || rc=$?; }; [[ $rc == 2 ]])"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 2: Create a Source PVC, Write Data, and Capture a Ready VolumeSnapshot",
+      "line": 794,
+      "lang": "bash",
+      "sha256": "820da9ce78811bc8572b1c486bfcdcb4bf4eda6b064d1c55007f1ff965925006",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "absent=$(snaplab get pvc source-data --ignore-not-found -o name) && [[ -z $absent ]]"
+      ],
+      "expect_output": [
+        "persistentvolumeclaim/source-data created",
+        "pod/data-writer created",
+        "pod/data-writer condition met",
+        "original-v1",
+        "volumesnapshot.snapshot.storage.k8s.io/source-snapshot created",
+        "volumesnapshot.snapshot.storage.k8s.io/source-snapshot condition met"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 2: Create a Source PVC, Write Data, and Capture a Ready VolumeSnapshot",
+      "line": 845,
+      "lang": "bash",
+      "sha256": "633f5f462c589484beebdbcab507938fc0fe4443ef0a91ff11cbb64ca140f488",
+      "statements": 3,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 2,
+          "output": [
+            "FAIL: snapshot missing-snapshot"
+          ]
+        }
+      ],
+      "expect_output": [
+        "PASS: Task 2 verified ready snapshot source-snapshot (class=csi-hostpath-snapclass"
+      ],
+      "verify": [
+        "printf '%s\\n' 'apiVersion: snapshot.storage.k8s.io/v1' 'kind: VolumeSnapshot' 'metadata:' '  name: unready-near-miss' 'spec:' '  source:' '    persistentVolumeClaimName: no-such-pvc' | snaplab apply -f - && rc=0 && { check_task2 unready-near-miss || rc=$?; } && snaplab delete volumesnapshot unready-near-miss --wait=true && [[ $rc == 1 ]]"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 3: Corrupt the Source, Prove Restore Size & Immutability Rules, and Restore Clean Data",
+      "line": 887,
+      "lang": "bash",
+      "sha256": "25f1e2d13dfe7e9d79c8381edf7e1a2f1e6cc90622dc3390e5c4c7b2daf2c4d4",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "corrupted-v2",
+        "Observed ProvisioningFailed:",
+        "less than the size",
+        "Failed as expected:",
+        "spec is immutable",
+        "persistentvolumeclaim/restored-data created",
+        "pod/data-reader condition met",
+        "original-v1"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 3: Corrupt the Source, Prove Restore Size & Immutability Rules, and Restore Clean Data",
+      "line": 967,
+      "lang": "bash",
+      "sha256": "7304cb587ad3dd042118a0fd5ee82de0d4208651e6a2667e1be2b1a6e7d27b38",
+      "statements": 3,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 2,
+          "output": [
+            "FAIL: restore check failed"
+          ]
+        }
+      ],
+      "expect_output": [
+        "PASS: Task 3 verified restore PVC restored-data recovered original-v1 while source-data holds corrupted-v2."
+      ],
+      "verify": [
+        "printf '%s\\n' 'apiVersion: v1' 'kind: PersistentVolumeClaim' 'metadata:' '  name: empty-near-miss' 'spec:' '  accessModes: [ReadWriteOnce]' '  storageClassName: csi-hostpath-sc' '  resources:' '    requests:' '      storage: 1Gi' | snaplab apply -f - && snaplab wait --for=jsonpath='{.status.phase}'=Bound pvc/empty-near-miss --timeout=60s && rc=0 && { check_task3 empty-near-miss data-reader || rc=$?; } && snaplab delete pvc empty-near-miss --wait=true && [[ $rc == 1 ]]"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 4: Clone a PVC Directly and Prove Clone Independence",
+      "line": 1010,
+      "lang": "bash",
+      "sha256": "2f9420aeeb7c747a97945ac07eba8ec3261e6ed7f2fd2299108b10c4269ab7b8",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "absent=$(snaplab get pvc cloned-data --ignore-not-found -o name) && [[ -z $absent ]]"
+      ],
+      "expect_output": [
+        "pod \"data-reader\" deleted",
+        "persistentvolumeclaim/cloned-data created",
+        "pod/clone-reader condition met",
+        "original-v1",
+        "persistentvolumeclaim \"restored-data\" deleted",
+        "Bound"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 4: Clone a PVC Directly and Prove Clone Independence",
+      "line": 1056,
+      "lang": "bash",
+      "sha256": "94e8a3252c860c17531d154de71f39cc7378def1a4224be773354179c24a49cd",
+      "statements": 3,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 2,
+          "output": [
+            "FAIL: clone check failed"
+          ]
+        }
+      ],
+      "expect_output": [
+        "PASS: Task 4 verified independent clone cloned-data still holds original-v1 after source deletion."
+      ],
+      "verify": [
+        "rc=0; { check_task4 cloned-data data-writer || rc=$?; }; [[ $rc == 1 ]]",
+        "[[ $(snaplab get pvc cloned-data -o jsonpath='{.spec.dataSource.kind}/{.spec.dataSource.name}') == PersistentVolumeClaim/restored-data ]]"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 5: Compare `Delete` vs `Retain` Snapshot Deletion Policies",
+      "line": 1098,
+      "lang": "bash",
+      "sha256": "b3b76fc7aecd128956b5f8c8a498bf9390008b0b5c399c0653f10fc8e6d52fce",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "absent=$(snaplab_cluster get volumesnapshotclass csi-hostpath-retain --ignore-not-found -o name) && [[ -z $absent ]]"
+      ],
+      "expect_output": [
+        "volumesnapshotclass.snapshot.storage.k8s.io/csi-hostpath-retain created",
+        "volumesnapshot.snapshot.storage.k8s.io/retained-snapshot created",
+        "volumesnapshot.snapshot.storage.k8s.io/retained-snapshot condition met",
+        "condition met"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 5: Compare `Delete` vs `Retain` Snapshot Deletion Policies",
+      "line": 1130,
+      "lang": "bash",
+      "sha256": "a7d7feb3309f6a35a251133c681a110b90d375155af98df4012bbca501ef0b78",
+      "statements": 3,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 2,
+          "output": [
+            "FAIL: retention check failed"
+          ]
+        }
+      ],
+      "expect_output": [
+        "PASS: Task 5 verified Delete removed"
+      ],
+      "verify": [
+        "rc=0; { check_task5 \"$DELETE_VSC\" missing-vsc || rc=$?; }; [[ $rc == 1 ]]",
+        "[[ $(snaplab_cluster get volumesnapshotcontent \"$RETAIN_VSC\" -o jsonpath='{.spec.deletionPolicy}') == Retain ]]"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Practice Drills",
+      "line": 1158,
+      "lang": "bash",
+      "sha256": "6bb4947fbd5f2eb4b7422131aca53970499150e3a2415de91935c2e12d4313a1",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "volumesnapshots",
+        "ready=true restoreSize=1Gi content=snapcontent-",
+        "Observed: spec.dataSourceRef was stripped to empty by DropDisabledFields"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Cleanup",
+      "line": 1216,
+      "lang": "bash",
+      "sha256": "62cff0ad85301c9ec898f4cf747ad5fb6328ae0ad9569d8e92a0baf83f906889",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Removed kind cluster cka-snaplab-"
+      ],
+      "verify": [
+        "[[ -z ${SNAPLAB_DIR:-} && -z ${SNAPLAB_CREATED:-} && -z ${SNAPLAB_READY:-} ]]",
+        "out=$(snaplab_cleanup 2>&1); rc=$?; [[ $rc -eq 1 && $out == *'did not create a lab cluster; nothing removed'* ]]",
+        "(SNAPLAB_DOCKER_ID=$(docker info --format '{{.ID}}') && SNAPLAB_DIR=$(mktemp -d /tmp/cka-snaplab.XXXXXXXX) && SNAPLAB_CLUSTER=cka-snaplab-$(printf %s \"${SNAPLAB_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]') && printf '%s\\n' \"$SNAPLAB_DOCKER_ID\" > \"$SNAPLAB_DIR/docker-id\" && SNAPLAB_CREATED=true && snaplab_cleanup && [[ ! -e $SNAPLAB_DIR && -z ${SNAPLAB_CREATED:-} ]] && snaplab_setup && [[ ${SNAPLAB_READY:-} == true ]] && snaplab_cleanup && [[ -z ${SNAPLAB_DIR:-} && -z ${SNAPLAB_CREATED:-} ]])"
+      ]
+    }
+  ]
+}
