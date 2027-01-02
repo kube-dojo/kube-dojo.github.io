@@ -650,7 +650,7 @@ Sample output from `kubectl get nodes`:
 
 ```text
 NAME                           STATUS   ROLES           AGE   VERSION
-kubedojo-cka11-control-plane   Ready    control-plane   30s   v1.37.0
+kubedojo-cka11-control-plane   Ready    control-plane   22s   v1.37.0
 ```
 
 ---
@@ -751,7 +751,7 @@ Sample excerpt:
 ```text
 [+]shutdown ok
 readyz check passed
-https://127.0.0.1:2379 is healthy: successfully committed proposal: took = 6.199ms
+https://127.0.0.1:2379 is healthy: successfully committed proposal: took = 5.69529ms
 /registry/services/specs/default/kubernetes
 /registry/services/specs/kube-system/kube-dns
 ```
@@ -945,12 +945,19 @@ Capture `kube-apiserver`'s container ID with `crictl ps --name kube-apiserver -q
 <details>
 <summary>Solution</summary>
 
+First, restart `kubelet` and compare `kube-apiserver`'s container ID:
+
 ```bash
 API_BEFORE=$(docker exec kubedojo-cka11-control-plane crictl ps --name kube-apiserver -q)
 docker exec kubedojo-cka11-control-plane systemctl restart kubelet
 docker exec kubedojo-cka11-control-plane systemctl is-active kubelet
 API_AFTER=$(docker exec kubedojo-cka11-control-plane crictl ps --name kube-apiserver -q)
 printf 'kube-apiserver before=%s after=%s\n' "$API_BEFORE" "$API_AFTER"
+```
+
+Wait a few seconds (or confirm the node Lease `renewTime` advances) so the restarted `kubelet` finishes initializing its static-Pod watch before moving a manifest. Then restart `kube-scheduler` by moving its manifest out and back, and test scheduling `recovery-test`:
+
+```bash
 SCHED_BEFORE=$(docker exec kubedojo-cka11-control-plane crictl ps --name kube-scheduler -q)
 docker exec kubedojo-cka11-control-plane mv /etc/kubernetes/manifests/kube-scheduler.yaml /etc/kubernetes/cplab-backup/
 kubectl -n kube-system wait --for=delete pod/kube-scheduler-kubedojo-cka11-control-plane --timeout=60s
@@ -963,13 +970,6 @@ kubectl -n cplab-work wait --for=condition=Ready pod/recovery-test --timeout=120
 ```
 
 Because `containerd` owns running containers, restarting `kubelet` leaves `kube-apiserver` running with the exact same container ID. Moving `kube-scheduler.yaml` out and back replaces the `kube-scheduler` container with a new ID.
-
-Sample container ID comparison:
-
-```text
-kube-apiserver before=6692f1d4b64d... after=6692f1d4b64d...
-kube-scheduler before=f09d6faa3c48... after=11bece0c3847...
-```
 
 </details>
 

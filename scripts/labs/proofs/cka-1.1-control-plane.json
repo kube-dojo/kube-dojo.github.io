@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.1-control-plane.md",
-  "page_sha256": "dfbd938740b897e4c7d8309746bad10115fd0ba7fbb2e921142962d69b9c97d1",
+  "page_sha256": "a2dfd5a265d23eed9766e7e27500436eaa1c1081f5197a94993a479aea6cfef0",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -35,7 +35,7 @@
       "heading": "Setup",
       "line": 652,
       "lang": "text",
-      "sha256": "0640eaf460a9f57613b41a01896462f5fba7eb606ac263803896a11261ca41b7",
+      "sha256": "af7959405e50208cf761f1eae770cdefe34a6ad9cc995eb3eddadbb930cb7439",
       "run": "skip",
       "reason": "Representative Setup output from kubectl get nodes; not a command block."
     },
@@ -131,7 +131,7 @@
       "heading": "Task 2: Probe API Health, etcd, and Leader Leases",
       "line": 752,
       "lang": "text",
-      "sha256": "d4558f1dcb3546df32f53aa3006e9afb26a42d43530ac6e355ef291ee8581de4",
+      "sha256": "0d1789033f4304aef33e99b95ef53c4d83cb6e69e2b88602e26bd24bb113b12e",
       "run": "skip",
       "reason": "Representative Task 2 output; not a command block."
     },
@@ -331,10 +331,10 @@
     {
       "n": 19,
       "heading": "Task 6: Contrast Restarting `kubelet` with Restarting a Static Pod",
-      "line": 949,
+      "line": 951,
       "lang": "bash",
-      "sha256": "de5626feb6151a24b1364727e413ce1450efebef83cf0d72fd1ba3207773842a",
-      "statements": 14,
+      "sha256": "30eefb70df1dd8f61cd898453d0855e12b38d6dc800448d8549688ff9b8ce406",
+      "statements": 5,
       "run": "required",
       "preconditions": [
         "out=$(kubectl -n cplab-work get pod recovery-test --ignore-not-found --request-timeout=10s -o name) && [[ -z $out ]]",
@@ -342,21 +342,27 @@
       ],
       "expect_output": [
         "active",
-        "kube-apiserver before=",
-        "kube-scheduler before=",
-        "pod/kube-scheduler-kubedojo-cka11-control-plane condition met",
-        "pod/recovery-test created",
-        "pod/recovery-test condition met"
+        "kube-apiserver before="
+      ],
+      "verify": [
+        "source /tmp/cka11-proof-t6 && renewed=0 && for _i in $(seq 1 30); do cur=$(kubectl -n kube-node-lease get lease kubedojo-cka11-control-plane --request-timeout=10s -o jsonpath='{.spec.renewTime}' 2>/dev/null) && hz=$(docker exec kubedojo-cka11-control-plane curl -fsS http://127.0.0.1:10248/healthz 2>/dev/null || true); if [[ $hz == ok && -n $cur && $cur != \"$PRE_NODE_RENEW\" ]]; then renewed=1; break; fi; sleep 1; done && [[ $renewed == 1 ]]",
+        "source /tmp/cka11-proof-t6 && live_api=$(docker exec kubedojo-cka11-control-plane crictl ps --name kube-apiserver -q) && [[ $API_BEFORE == \"$PRE_API\" && $API_AFTER == \"$PRE_API\" && $live_api == \"$PRE_API\" ]]"
       ]
     },
     {
       "n": 20,
       "heading": "Task 6: Contrast Restarting `kubelet` with Restarting a Static Pod",
-      "line": 970,
-      "lang": "text",
-      "sha256": "40ec417d7c910c79c88623bff79f499afcb87b5a81c1d937afc36dc83c805fef",
-      "run": "skip",
-      "reason": "Representative Task 6 container-ID comparison; not a command block."
+      "line": 961,
+      "lang": "bash",
+      "sha256": "e4520f3aa6faf39d88322ed61cf2a422b1fef16d6efa9e10179e5282dfd1e3b5",
+      "statements": 9,
+      "run": "required",
+      "expect_output": [
+        "pod/kube-scheduler-kubedojo-cka11-control-plane condition met",
+        "kube-scheduler before=",
+        "pod/recovery-test created",
+        "pod/recovery-test condition met"
+      ]
     },
     {
       "n": 21,
@@ -374,7 +380,6 @@
         "scheduler:"
       ],
       "verify": [
-        "source /tmp/cka11-proof-t6 && renewed=0 && for _i in $(seq 1 30); do cur=$(kubectl -n kube-node-lease get lease kubedojo-cka11-control-plane --request-timeout=10s -o jsonpath='{.spec.renewTime}'); if [[ -n $cur && $cur != \"$PRE_NODE_RENEW\" ]]; then renewed=1; break; fi; sleep 1; done && [[ $renewed == 1 ]]",
         "source /tmp/cka11-proof-t6 && live_api=$(docker exec kubedojo-cka11-control-plane crictl ps --name kube-apiserver -q) && live_sched=$(docker exec kubedojo-cka11-control-plane crictl ps --name kube-scheduler -q) && [[ $API_BEFORE == \"$PRE_API\" && $API_AFTER == \"$PRE_API\" && $live_api == \"$PRE_API\" && $SCHED_BEFORE == \"$PRE_SCHED\" && $SCHED_AFTER != \"$PRE_SCHED\" && $live_sched == \"$SCHED_AFTER\" ]]",
         "[[ $(kubectl -n cplab-work get pod recovery-test --request-timeout=10s -o jsonpath='{.status.phase}/{.spec.nodeName}/{.status.conditions[?(@.type==\"Ready\")].status}') == 'Running/kubedojo-cka11-control-plane/True' ]]"
       ]
