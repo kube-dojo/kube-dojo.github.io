@@ -675,7 +675,7 @@ loglab_wait_match() {
   local deadline=$((SECONDS + limit))
   until loglab "$@" 2>/dev/null | grep -Eq -- "$pat"; do
     (( SECONDS >= deadline )) && { echo "Timed out waiting for '$pat'." >&2; return 1; }
-    sleep 2
+    sleep 1
   done
 }
 loglab_drop_incomplete() {
@@ -946,12 +946,12 @@ A wrong answer exits non-zero (count `0` or failed `loglab` call), includes `INF
 
 ### Task 3: Diagnose a Crashing Container with `--previous` and `Last State`
 
-**Goal:** Create a Pod named `crashy-pod` (container `crasher`, label `app=log-demo`, image `busybox:1.36`) in `logging-lab` backed by an `emptyDir` counter at `/state`. On attempts 1 and 2, it logs `Attempt N: starting up...`, pauses briefly, prints `FATAL: missing configuration (attempt N)` to `stderr`, and exits `1` (entering `CrashLoopBackOff` after attempt 2 exits); on attempt 3 (after the 10-second backoff), it logs `Attempt 3: configuration loaded, running normally` and stays `Running` and `Ready` (used in Drill 3). Wait until `crashy-pod` enters `CrashLoopBackOff`, then compare `get pod` `STATUS` (`CrashLoopBackOff`) against `.status.phase` (`Running`), inspect `Last State` (`Reason: Error`, `Exit Code: 1`), and read `--previous` logs.
+**Goal:** Create a Pod named `crashy-pod` (container `crasher`, label `app=log-demo`, image `busybox:1.36`) in `logging-lab` backed by an `emptyDir` counter at `/state`. On attempts 1 and 2, it logs `Attempt N: starting up...`, pauses briefly, prints `FATAL: missing configuration (attempt N)` to `stderr`, and exits `1` (entering the 10-second restart backoff and recording a `Warning BackOff` Event after attempt 2 exits); on attempt 3 (after the 10-second backoff), it logs `Attempt 3: configuration loaded, running normally` and stays `Running` and `Ready` (used in Drill 3). Wait until kubelet records the UID-scoped `Warning BackOff` Event for `crashy-pod`, then compare `get pod` `STATUS` (`Error` or `CrashLoopBackOff`) against `.status.phase` (`Running`), inspect `Last State` (`Reason: Error`, `Exit Code: 1`), and read `--previous` logs.
 
 <details>
 <summary>Hint</summary>
 
-Attempt 2 restarts immediately with zero backoff after attempt 1 exits, so waiting only for `restartCount >= 1` still sees `STATUS: Running`. Wait until `.status.containerStatuses[0].state.waiting.reason` reaches `CrashLoopBackOff` (after attempt 2 exits) to observe `STATUS: CrashLoopBackOff` alongside `.status.phase: Running`, then read `--previous` (`attempt 2`). The `/state/count` script in the manifest runs strictly inside the container's `emptyDir` volume (never run that fragment on your host). Attempt 3 recovers after the 10-second backoff so Drill 3 can compare live vs. `--previous` streams; if `crashy-pod` already recovered and you want to replay the backoff window, delete and recreate `crashy-pod` to reset its `emptyDir` counter.
+Attempt 2 restarts immediately with zero backoff after attempt 1 exits, so waiting only for `restartCount >= 1` still sees `STATUS: Running`. Waiting for `crashy-pod`'s UID-scoped `Warning BackOff` Event catches the 10-second backoff window right after attempt 2 exits—when `get pod` shows `0/1` `Error` (or `CrashLoopBackOff` after a status resync) while `.status.phase` stays `Running`. The `/state/count` script in the manifest runs strictly inside the container's `emptyDir` volume (never run that fragment on your host). Attempt 3 recovers after the 10-second backoff so Drill 3 can compare live vs. `--previous` streams; if `crashy-pod` already recovered and you want to replay the backoff window, delete and recreate `crashy-pod` to reset its `emptyDir` counter.
 
 </details>
 
@@ -1001,9 +1001,10 @@ spec:
   - name: state
     emptyDir: {}
 EOF
-  loglab_wait_match 90 '^CrashLoopBackOff$' -n logging-lab get pod crashy-pod -o jsonpath='{.status.containerStatuses[0].state.waiting.reason}' &&
+  crashy_uid=$(loglab -n logging-lab get pod crashy-pod -o jsonpath='{.metadata.uid}') &&
+  loglab_wait_match 90 "BackOff" -n logging-lab get events --field-selector "involvedObject.uid=${crashy_uid:?missing crashy-pod UID},type=Warning,reason=BackOff" &&
   loglab -n logging-lab get pod crashy-pod &&
-  loglab -n logging-lab get pod crashy-pod -o jsonpath='phase={.status.phase} restarts={.status.containerStatuses[0].restartCount} waiting={.status.containerStatuses[0].state.waiting.reason} lastReason={.status.containerStatuses[0].lastState.terminated.reason} exitCode={.status.containerStatuses[0].lastState.terminated.exitCode}{"\n"}' &&
+  loglab -n logging-lab get pod crashy-pod -o jsonpath='phase={.status.phase} restarts={.status.containerStatuses[0].restartCount} terminated={.status.containerStatuses[0].state.terminated.reason} waiting={.status.containerStatuses[0].state.waiting.reason} lastReason={.status.containerStatuses[0].lastState.terminated.reason} exitCode={.status.containerStatuses[0].lastState.terminated.exitCode}{"\n"}' &&
   loglab -n logging-lab logs crashy-pod --previous
 ```
 
@@ -1016,13 +1017,13 @@ loglab -n logging-lab get pod crashy-pod -o custom-columns='NAME:.metadata.name,
   loglab -n logging-lab logs crashy-pod --previous
 ```
 
-Expected output (`RESTARTS` is `1` during backoff or `2` after attempt 3 starts):
+Expected output (`RESTARTS` is `1` and `--previous` shows `attempt 1` while attempt 2 sits in `state.terminated`, or `RESTARTS` is `2` with `attempt 2` once attempt 3 starts):
 
 ```text
 NAME         APP        CONTAINER   PHASE     RESTARTS   LAST_REASON   EXIT
 crashy-pod   log-demo   crasher     Running   1          Error         1
-Attempt 2: starting up...
-FATAL: missing configuration (attempt 2)
+Attempt 1: starting up...
+FATAL: missing configuration (attempt 1)
 ```
 
 A wrong answer shows `APP` not `log-demo`, `CONTAINER` not `crasher`, `RESTARTS` `0`, `LAST_REASON` or `EXIT` missing/other than `Error`/`1`, or `--previous` failing or omitting `FATAL: missing configuration`.
@@ -1245,8 +1246,7 @@ Expected output (timestamps, node name, and PIDs will differ; the final command 
 ```text
 Jan 02 04:40:30.000000 cka-loglab-xxxxxxxx-control-plane kubelet[123]: ...
 Jan 02 04:40:30.000000 cka-loglab-xxxxxxxx-control-plane containerd[100]: ...
-Error from server (NotAcceptable): the server rejected our request for an unknown reason
-query: Invalid value: ["./containers"]: cannot specify file with options
+Error from server (NotAcceptable): query: Invalid value: ["./containers"]: cannot specify file with options
 ```
 
 A wrong answer prints an HTML `<pre>` directory listing, `try without specifying options`, or `log not found for ...` instead of `kubelet[...]` and `containerd[...]` journal entries, or fails to reject `?query=./containers&tailLines=5` with `NotAcceptable` and `cannot specify file with options`.
