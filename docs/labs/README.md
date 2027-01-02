@@ -14,23 +14,17 @@ own `lab-run-v1-<attempt>-<job id>-<manifest digest>` artifact holding the
 records of the proofs it ran; a page's lab record is in the artifact of the
 shard that ran its proof. A run started with a control runs one shard. A pull
 request runs only the proofs it changes, in fewer jobs; see
-[What a pull request runs](#what-a-pull-request-runs). The jobs run two kinds
-of proof:
+[What a pull request runs](#what-a-pull-request-runs). Every lab proof runs
+through the shared harness, `scripts/labs/lab_proof.py`, which runs a page's
+hands-on blocks from one proof file in `scripts/labs/proofs/`. The proof files
+are the index of these labs; a pull request adds its proof file and no line
+here. Print each proof with its page, and the pull requests that changed one
+proof:
 
-- **The shared harness, for every lab proof.** `scripts/labs/lab_proof.py` runs
-  a page's hands-on blocks from one proof file in `scripts/labs/proofs/`.
-  The proof files are the index of these labs; a pull request adds its proof
-  file and no line here. Print each proof with its page, and the pull requests
-  that changed one proof:
-
-  ```bash
-  grep -o '"page": *"[^"]*"' scripts/labs/proofs/*.json
-  git log --oneline -- scripts/labs/proofs/linux-2.2-cgroups.json
-  ```
-
-- **The CKA 5.1 pilot,** `scripts/labs/cka-5.1-methodology.sh`, which checks
-  each result the module states against a quoted module sentence. It predates
-  the harness and moves to it when its page is next changed. Shard 1 runs it.
+```bash
+grep -o '"page": *"[^"]*"' scripts/labs/proofs/*.json
+git log --oneline -- scripts/labs/proofs/linux-2.2-cgroups.json
+```
 
 ## Run just the Linux proofs
 
@@ -52,9 +46,8 @@ It compares the pull request's head with its merge base on `main`:
 | The pull request changed | The run executes |
 | --- | --- |
 | Proof files in `scripts/labs/proofs/` | Those proofs and the positive harness fixture, one job per proof, at most ten |
-| The CKA 5.1 script or page | Also the CKA 5.1 pilot |
-| The workflow, the harness, a fixture or any other file in `scripts/labs/` | Every proof and the pilot |
-| Something the job could not determine | Every proof and the pilot |
+| The workflow, the harness, a fixture or any other file in `scripts/labs/` | Every proof |
+| Something the job could not determine | Every proof |
 
 A push to `main` always runs the full set on Ubuntu 24.04. In every run, each lab
 job first checks that every proof still matches its page, including the proofs
@@ -153,7 +146,6 @@ Start the workflow with a `control` to check the checkers:
 | `harness-failed-and-list` | fail: an AND list whose middle command fails |
 | `harness-masked-later-command` | fail: a failed AND list followed on its line by a success |
 | `harness-positive` | pass, with state carried between blocks and one expected failure |
-| `task4-selector-typo` | fail the CKA 5.1 pilot at Task 4, with Cleanup still passing |
 
 The fixtures live in `scripts/labs/fixtures/`, and `tests/test_lab_proof.py`
 runs the same harness fixtures on every pull request.
@@ -167,20 +159,3 @@ and exit status). The job log has one collapsible group per statement with the
 command as written on the page and its output. The **Run record** table gives
 the tested commit, the PR head, the control, the tool versions, the runner
 image, the queue time and the execution time.
-
-## The CKA 5.1 pilot
-
-The pilot sources the module's blocks in one shell and, after each step,
-asserts the result the module states. Each assertion quotes its module
-sentence, and the expected value has to appear inside that sentence. Before
-any cluster exists, its drift check fails the job (exit 2) when the block
-layout, a quoted sentence or the Setup image no longer matches the module and
-`docs/pins/kubernetes.yaml`. Run the check, which needs no cluster, when you
-edit that lab:
-
-```bash
-bash scripts/labs/cka-5.1-methodology.sh --check-only "$(mktemp -d)"
-```
-
-Not executed: Task 6, the Part 4 worked example, and the learner-reasoning
-checklist items, which a machine cannot check.

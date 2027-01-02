@@ -1,28 +1,15 @@
-#!/usr/bin/env python3
-"""Extract a module's hands-on Bash blocks verbatim for the lab pilot.
-
-The extractor reads the module's "## Hands-On Exercise" section, assigns every
-fenced ```bash block to the nearest "### " heading above it, and writes each
-block byte for byte (fence lines removed) to OUT_DIR/NN.sh. OUT_DIR/index.tsv
-lists one block per line: sequence, section heading, block number within the
-section, file name and the module line of the block's first command.
-
-The runner sources these files, so the lab commands that run in CI are the
-module's own text, never a copy. The extractor fails (exit 2, reason on
-stderr) when the section is missing, a fence is unterminated or no block is
-found; the runner then checks the index against the structure it expects.
+"""Scan fenced code blocks in a module's Hands-On Exercise section.
 
 fenced_blocks() is the one fence scanner for scripts/labs: lab_proof.py uses
 it to bind every fenced block of a section, whatever its language.
+extract() returns only the ```bash blocks under "## Hands-On Exercise" for
+tests that exercise published lab helpers directly.
 """
 
 from __future__ import annotations
 
-import argparse
 import re
-import sys
 from dataclasses import dataclass
-from pathlib import Path
 
 SECTION = "## Hands-On Exercise"
 # An opening fence: three or more backticks or tildes, then an optional info
@@ -87,57 +74,3 @@ def extract(lines: list[str]) -> list[tuple[str, int, list[str]]]:
     if not blocks:
         raise ValueError(f"no bash blocks under {SECTION!r}")
     return blocks
-
-
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(
-        description=(
-            "Write a module's Hands-On Exercise bash blocks to OUT_DIR, one file per block.\n"
-            "Used by scripts/labs/cka-5.1-methodology.sh; lab proofs use lab_proof.py instead."
-        ),
-        epilog=(
-            "Example:\n"
-            "  python3 -I scripts/labs/extract_lab_blocks.py \\\n"
-            "    src/content/docs/k8s/cka/part5-troubleshooting/module-5.1-methodology.md /tmp/blocks\n\n"
-            "Outputs: OUT_DIR/NN.sh per block and OUT_DIR/index.tsv (sequence, heading,\n"
-            "  number within the heading, file name, module line); the index is also\n"
-            "  printed to stdout.\n"
-            "Exit codes: 0 written; 2 section missing, unterminated fence, a bash block\n"
-            "  before any ### heading, no bash block, or unreadable module.\n"
-            "Related: docs/labs/README.md, scripts/labs/lab_proof.py."
-        ),
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-    )
-    parser.add_argument(
-        "module",
-        type=Path,
-        help="module Markdown file, e.g. src/content/docs/.../module-5.1-methodology.md",
-    )
-    parser.add_argument(
-        "out_dir",
-        type=Path,
-        help="directory for NN.sh and index.tsv (created if missing)",
-    )
-    args = parser.parse_args(argv)
-    try:
-        blocks = extract(
-            args.module.read_text(encoding="utf-8").splitlines(keepends=True)
-        )
-    except (OSError, UnicodeDecodeError, ValueError) as exc:
-        print(f"extract_lab_blocks: {args.module}: {exc}", file=sys.stderr)
-        return 2
-    args.out_dir.mkdir(parents=True, exist_ok=True)
-    index = []
-    per_section: dict[str, int] = {}
-    for seq, (heading, first, body) in enumerate(blocks, start=1):
-        per_section[heading] = per_section.get(heading, 0) + 1
-        name = f"{seq:02d}.sh"
-        (args.out_dir / name).write_text("".join(body), encoding="utf-8")
-        index.append(f"{seq}\t{heading}\t{per_section[heading]}\t{name}\t{first}\n")
-    (args.out_dir / "index.tsv").write_text("".join(index), encoding="utf-8")
-    sys.stdout.write("".join(index))
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())

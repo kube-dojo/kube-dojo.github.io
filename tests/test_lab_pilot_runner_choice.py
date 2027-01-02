@@ -32,3 +32,17 @@ def test_shell_reads_inputs_from_env_without_expression_interpolation(workflow):
     assert lab["env"]["LAB_RUNNER"] == lab["runs-on"]
     assert "inputs.runner" in lab["runs-on"]
     assert "inputs.proofs" in lab["env"]["PROOFS"]
+
+
+def test_dispatch_control_and_select_outputs_cover_only_harness_proofs(workflow):
+    """Defect class: stale dispatch controls or select outputs linger in the workflow contract."""
+    control = workflow["on"]["workflow_dispatch"]["inputs"]["control"]
+    assert control["type"] == "choice"
+    assert control["default"] == "none"
+    assert control["options"] == [
+        "none",
+        "harness-failed-and-list",
+        "harness-masked-later-command",
+        "harness-positive",
+    ]
+    assert set(workflow["jobs"]["select"]["outputs"]) == {"proofs", "shards"}

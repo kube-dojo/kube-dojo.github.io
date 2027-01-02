@@ -47,14 +47,12 @@ SECONDS = {
     "positive": 1,
 }
 OTHER = 20
-PILOT = 95
 
 
-def share(proofs: list[str], shards: int, pilot: bool = False) -> list[list[str]]:
-    """Split PROOFS into SHARDS lists; with PILOT, the first job also runs the CKA 5.1 pilot."""
+def share(proofs: list[str], shards: int) -> list[list[str]]:
+    """Split PROOFS into SHARDS lists balanced by measured time."""
     jobs: list[list[str]] = [[] for _ in range(shards)]
     load = [0] * shards
-    load[0] = PILOT if pilot else 0
     ordered = sorted(set(proofs), key=lambda name: (-SECONDS.get(PurePath(name).stem, OTHER), name))
     for done, proof in enumerate(ordered):
         # The last proofs go to the jobs that have none yet: a job without a proof fails.
@@ -70,12 +68,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Print the proofs of one lab job, one per line.")
     parser.add_argument("--shard", type=int, required=True, help="number of this job, from 1")
     parser.add_argument("--shards", type=int, required=True, help="number of jobs")
-    parser.add_argument("--pilot", action="store_true", help="job 1 also runs the CKA 5.1 pilot")
     parser.add_argument("proofs", nargs="+", help="every proof file of the run, the same list in every job")
     args = parser.parse_args()
     if not 1 <= args.shard <= args.shards:
         parser.error(f"invalid shard {args.shard} of {args.shards}")
-    own = share(args.proofs, args.shards, args.pilot)[args.shard - 1]
+    own = share(args.proofs, args.shards)[args.shard - 1]
     if not own:
         parser.error(f"shard {args.shard} of {args.shards} has no proofs")
     print("\n".join(own))
