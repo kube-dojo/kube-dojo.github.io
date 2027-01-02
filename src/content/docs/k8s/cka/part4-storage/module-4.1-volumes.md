@@ -35,7 +35,7 @@ Kubernetes **volumes** solve both problems by giving containers a declared direc
 - A **`hostPath` volume** is a key to a room on the host machine itself—useful for node-level system agents, but risky for ordinary application Pods.
 - A **PersistentVolumeClaim** is a leased storage unit outside the Pod altogether, covered in depth in the next module.
 
-On the CKA exam (Kubernetes {{exam-version cka}}), storage questions often appear inside ordinary Pod troubleshooting: a Pod stuck in `Pending` (`FailedScheduling`) with an unbound PersistentVolumeClaim, a scheduled Pod stuck in `ContainerCreating` (`FailedMount`) from a missing Secret key or bad `hostPath` type, or a running Pod serving stale config through a `subPath` mount.
+In daily cluster work and CKA troubleshooting on Kubernetes {{exam-version cka}}, volume failures commonly appear as ordinary Pod symptoms: a Pod stuck in `Pending` (`FailedScheduling`) with an unbound PersistentVolumeClaim, a scheduled Pod stuck in `ContainerCreating` (`FailedMount`) from a missing Secret key or bad `hostPath` type, or a running Pod serving stale config through a `subPath` mount.
 
 ## Container Filesystems and Pod-Scoped Storage
 
@@ -150,7 +150,7 @@ spec:
 By default, an `emptyDir` uses whatever storage medium backs the node's kubelet root directory (local disk or SSD) ([Volume Types: emptyDir](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#emptydir)). Setting `emptyDir.medium: Memory` mounts a RAM-backed **`tmpfs`** filesystem instead. How `sizeLimit` behaves is completely different for the two media:
 
 - **Disk-backed (default medium)**: storage comes from the node's local ephemeral storage pool alongside container logs and writable layers ([Manage Resources: Local ephemeral storage](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/#resource-monitoring-for-local-ephemeral-storage)). Setting `sizeLimit` does **not** enforce an instant hard filesystem write error: under default periodic scanning, kubelet checks usage on a schedule and **evicts** the Pod when it exceeds its limit ([Local Ephemeral Storage](https://v1-37.docs.kubernetes.io/docs/concepts/storage/ephemeral-storage/#resource-emphemeralstorage-consumption)). If other Pods fill node ephemeral storage first, the `emptyDir` can run out of space before reaching `sizeLimit`.
-- **Memory-backed (`medium: Memory`)**: kubelet sizes the `tmpfs` mount to the smallest positive value among `emptyDir.sizeLimit`, the Pod's memory limit (when set), and node allocatable memory ([Volume Types: emptyDir](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#emptydir), [Manage Resources: Memory-backed emptyDir](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/#memory-backed-emptydir)). Crucially, files written to `tmpfs` count against the **memory limit of the container that wrote them**, and neither Kubernetes nor the OS can swap or reclaim them under pressure. If a container has a `512Mi` memory limit, uses `350Mi` of heap, and writes `200Mi` into a memory-backed `emptyDir`, the combined `550Mi` triggers `OOMKilled`. Always budget `sizeLimit` inside the container's memory limit:
+- **Memory-backed (`medium: Memory`)**: kubelet sizes the `tmpfs` mount to the smallest positive value among `emptyDir.sizeLimit`, the Pod's memory limit (when set), and node allocatable memory ([Volume Types: emptyDir](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#emptydir), [Manage Resources: Memory-backed emptyDir](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/#memory-backed-emptydir)). Crucially, files written to `tmpfs` count against the **memory limit of the container that wrote them**; neither Kubernetes nor the OS deletes those files to reclaim memory under pressure, and on Linux kubelet applies the `noswap` mount option where supported ([Swap memory management](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/swap-memory-management/#memory-backed-volumes)). If a container has a `512Mi` memory limit, uses `350Mi` of heap, and writes `200Mi` into a memory-backed `emptyDir`, the combined `550Mi` triggers `OOMKilled`. Always budget `sizeLimit` inside the container's memory limit:
 
 ```yaml
 # Reference manifest (RAM-backed emptyDir budgeted inside container memory limit):
@@ -271,7 +271,7 @@ spec:
 Configuration volumes inject Kubernetes API objects into a Pod as read-only files ([Volumes: Pod-lifetime volume types](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volumes/#pod-lifetime-volume-types)):
 
 - **`configMap`** exposes non-confidential UTF-8 keys (or `binaryData`) as files ([Volume Types: configMap](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#configmap)).
-- **`secret`** exposes sensitive data (up to `1MiB` per Secret) ([Secrets: Restrictions](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#restriction-data-size)). On Linux nodes, Secret volumes are backed by `tmpfs` so files stay in RAM ([Volume Types: secret](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#secret)); Windows nodes write them to node-local storage and rely on file ACLs and volume encryption ([Windows Security](https://v1-37.docs.kubernetes.io/docs/concepts/security/windows-security/#protection-for-secret-data-on-nodes)).
+- **`secret`** exposes sensitive data (up to `1MiB` per Secret) ([Secrets: Restrictions](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#restriction-data-size)). On Linux nodes, Secret volumes are backed by `tmpfs` (using `noswap` where supported so files stay in RAM) ([Volume Types: secret](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#secret), [Swap memory management](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/swap-memory-management/#memory-backed-volumes)); Windows nodes write them to node-local storage and rely on file ACLs and volume encryption ([Windows Security](https://v1-37.docs.kubernetes.io/docs/concepts/security/windows-security/#protection-for-secret-data-on-nodes)).
 - **`downwardAPI`** exposes Pod metadata (labels, annotations) and container resource limits/requests as files ([Downward API Volumes](https://v1-37.docs.kubernetes.io/docs/tasks/inject-data-application/downward-api-volume-expose-pod-information/#store-pod-fields)).
 - **`projected`** combines several sources into a single mounted directory ([Projected Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/projected-volumes/#introduction)).
 
@@ -355,11 +355,7 @@ Notice two syntax rules inside `projected.sources` ([Projected Volumes](https://
 
 Namespaced sources (`configMap`, `secret`, `downwardAPI`, `serviceAccountToken`) must live in the Pod's namespace; any non-optional `configMap` or `secret` referenced must exist with the requested keys before the Pod can start ([ConfigMap restrictions](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/#restrictions), [Using a Secret](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#using-a-secret)).
 
-Three projected identity sources matter on Kubernetes {{exam-version cka}}:
-
-- **`serviceAccountToken`** (usable only inside `projected.sources`) injects a bound, time-limited JWT that kubelet rotates automatically before expiry; `expirationSeconds` defaults to `3600` (minimum `600`) and `audience` defaults to the API server ([`serviceAccountToken`](https://v1-37.docs.kubernetes.io/docs/concepts/storage/projected-volumes/#serviceaccounttoken), [Bound service account token volume](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/#bound-service-account-token-volume)).
-- **`clusterTrustBundle`** (stable and enabled by default in Kubernetes 1.37) injects PEM CA bundles from cluster-scoped `ClusterTrustBundle` objects selected by `name` or by `signerName` + `labelSelector` and keeps them updated ([`clusterTrustBundle`](https://v1-37.docs.kubernetes.io/docs/concepts/storage/projected-volumes/#clustertrustbundle), [ClusterTrustBundle v1](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/certificates/cluster-trust-bundle-v1/)). <!-- exam-version-literal: historical 1.37 -->
-- **`podCertificate`** (stable and enabled by default in Kubernetes 1.37) provisions a per-Pod private key and X.509 certificate chain from a signer and automatically refreshes them before expiration ([`podCertificate`](https://v1-37.docs.kubernetes.io/docs/concepts/storage/projected-volumes/#podcertificate)). <!-- exam-version-literal: historical 1.37 -->
+By default, Kubernetes projects API credentials (a bound ServiceAccount token, CA certificate, and namespace file) into ordinary Pods unless `automountServiceAccountToken: false` is set ([Configure Service Accounts](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/#opt-out-of-api-credential-automounting)). When a workload needs a custom audience or shorter lifetime, add a **`serviceAccountToken`** source inside `projected.sources`: kubelet rotates the bound JWT automatically before expiry (`expirationSeconds` defaults to `3600`, minimum `600`, and `audience` defaults to the API server) ([`serviceAccountToken`](https://v1-37.docs.kubernetes.io/docs/concepts/storage/projected-volumes/#serviceaccounttoken), [Bound service account token volume](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/#bound-service-account-token-volume)). On Kubernetes {{exam-version cka}}, projected volumes can also deliver CA bundles via [`clusterTrustBundle`](https://v1-37.docs.kubernetes.io/docs/concepts/storage/projected-volumes/#clustertrustbundle) and per-Pod X.509 certificates via [`podCertificate`](https://v1-37.docs.kubernetes.io/docs/concepts/storage/projected-volumes/#podcertificate).
 
 ### Automatic Updates vs `subPath`
 
@@ -378,7 +374,7 @@ flowchart LR
     B -.-> Caveats
 ```
 
-Two practical rules trip people up in production and on the CKA exam:
+Two practical rules trip people up most often:
 
 1. **Disk update is not an application reload**: kubelet replaces the file on disk, but the running process keeps its old settings in memory until it watches/polls the file, receives a reload signal (such as `nginx -s reload`), or restarts.
 2. **`subPath` mounts never auto-update**: `subPath` mounts one file or subdirectory from a volume into an existing container directory **without hiding sibling image files** ([Volumes: Using subPath](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volumes/#using-subpath)), but a running container using a ConfigMap, Secret, Downward API, or projected volume via `subPath` does **not** receive automatic updates ([ConfigMaps](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#mounted-configmaps-are-updated-automatically), [Projected Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/projected-volumes/#serviceaccounttoken)). Also match `subPath` to the relative path *inside the volume* (`items[*].path` when `items` is set, or the key name otherwise):
@@ -427,7 +423,7 @@ kubectl describe pod POD_NAME -n NAMESPACE
 
 Work through these four checks in order:
 
-1. **Required vs `optional: true`**: by default (`optional` unset or `false`), a missing ConfigMap, Secret, or `items` key blocks startup with `FailedMount` ([Optional ConfigMaps](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/#optional-configmaps), [Optional Secrets](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#restriction-secret-must-exist)). With `optional: true`, kubelet skips the missing object or key and starts the container with an empty directory—so a running app complaining about a missing file can be a typo hidden by `optional: true`.
+1. **Required vs `optional: true`**: by default (`optional` unset or `false`), a missing ConfigMap, Secret, or `items` key blocks startup with `FailedMount` ([Optional ConfigMaps](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/#optional-configmaps), [Optional Secrets](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#restriction-secret-must-exist)). With `optional: true`, a missing object produces an empty directory and a missing requested key is omitted while available keys still mount—so a running app complaining about a missing file can be a typo hidden by `optional: true`.
 2. **In-place object repair vs Pod replacement**: creating a missing Secret/ConfigMap—or patching a missing key into a **mutable** one—unblocks a waiting Pod without changing its UID. An `immutable: true` ConfigMap or Secret cannot be edited in place ([Immutable ConfigMaps](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#configmap-immutable)), and `spec.volumes`, `spec.containers[*].volumeMounts`, and adding regular containers are immutable on an existing Pod, requiring Pod replacement ([Pod update and replacement](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/#pod-update-and-replacement)).
 3. **Node locality and permissions**: for `hostPath`, check `.spec.nodeName` first—a path on your laptop or another node proves nothing about the scheduled node. Inside containers, run `ls -lL` to follow ConfigMap/Secret symlinks and inspect real target permissions.
 4. **Mount update vs app reload**: for stale non-sensitive config, read the mounted file inside the container; for Secrets, inspect metadata (`ls -lL`) or a hash instead of printing secret values to logs ([Secrets Good Practices](https://v1-37.docs.kubernetes.io/docs/concepts/security/secrets-good-practices/#protect-secret-data-after-reading)). If the file is still old after kubelet sync, check for `subPath` or `immutable: true`; if the file is new, reload or restart the process.
@@ -458,12 +454,6 @@ flowchart TD
 | Live-update ConfigMap files in place | Full ConfigMap directory mount | `subPath` | Full mounts auto-update; `subPath` mounts stay frozen |
 | Replace one file inside a populated image directory | `subPath` + Pod rollout on changes | Full directory mount | Keeps sibling image files intact at the cost of no auto-updates |
 
-## Did You Know?
-
-- Every Pod automatically receives a projected `kube-api-access-*` volume (holding its ServiceAccount token, CA certificate, and namespace file) unless `automountServiceAccountToken: false` is set ([Configure Service Accounts](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/#opt-out-of-api-credential-automounting)).
-- Kubernetes {{exam-version cka}} no longer includes legacy in-tree cloud volume drivers (`awsElasticBlockStore`, `azureDisk`, `azureFile`, `gcePersistentDisk`, `cinder`, `cephfs`, `glusterfs`); migrated cloud types redirect to out-of-tree **Container Storage Interface (CSI)** drivers, while non-migrated types like `cephfs` and `glusterfs` no longer work ([Volume Types: Removed volume types](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#removed-volume-types)).
-- Kubernetes {{exam-version cka}} adds two alpha `emptyDir` gates (disabled by default): `EmptyDirVolumeMode` for setting Unix permission bits via `emptyDir.mode` instead of the default `0777`, and `InPlacePodVerticalScalingMemoryBackedVolumes` for resizing a memory-backed `sizeLimit` without restarting the Pod ([Volume Types: emptyDir](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#emptydir), [Memory-backed emptyDir](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/#memory-backed-emptydir)).
-
 ## Common Mistakes
 
 | Mistake | Why It Happens | How to Fix It |
@@ -488,7 +478,7 @@ The logs are **not** lost when only the writer container crashes, because a cont
 <details>
 <summary>Question 2: A Pod uses <code>emptyDir.medium: Memory</code> with a <code>256Mi</code> size limit and a container memory limit of <code>512Mi</code>. The app heap is <code>350Mi</code>, tmpfs files take <code>200Mi</code>, and the container is <code>OOMKilled</code>. Why?</summary>
 
-Files written into a memory-backed (`tmpfs`) `emptyDir` count against the memory limit of the container that wrote them, and neither Kubernetes nor the OS can reclaim them under memory pressure ([Memory-backed emptyDir](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/#memory-backed-emptydir)). Combined usage (`350Mi + 200Mi = 550Mi`) exceeded `512Mi`. Raise the container memory limit to include expected tmpfs usage, shrink `sizeLimit`, or use disk-backed `emptyDir`.
+Files written into a memory-backed (`tmpfs`) `emptyDir` count against the memory limit of the container that wrote them, and neither Kubernetes nor the OS automatically deletes them to reclaim memory under pressure ([Memory-backed emptyDir](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/#memory-backed-emptydir)). Combined usage (`350Mi + 200Mi = 550Mi`) exceeded `512Mi`. Raise the container memory limit to include expected tmpfs usage, shrink `sizeLimit`, or use disk-backed `emptyDir`.
 
 </details>
 
@@ -507,21 +497,14 @@ Use one `projected` volume mounted `readOnly: true` at `/etc/app` with `defaultM
 </details>
 
 <details>
-<summary>Question 5: After patching a ConfigMap, a full directory mount shows the new file content while the app still serves old behavior; a separate <code>subPath</code> mount still shows the old file content. Explain both symptoms.</summary>
-
-On the full directory mount, kubelet updated the files after its sync period plus cache propagation delay via an atomic `..data` symlink swap on Linux, but the running process never reloaded the file from disk—signal or restart the app to re-read it. On the `subPath` mount, running containers do not receive automatic ConfigMap updates ([ConfigMaps](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#mounted-configmaps-are-updated-automatically)); replace the Pod to pick up the change, or use a full directory mount if live updates are required.
-
-</details>
-
-<details>
-<summary>Question 6: A StatefulSet loses database files after Pod rescheduling because its template uses <code>emptyDir</code>. What should you change?</summary>
+<summary>Question 5: A StatefulSet loses database files after Pod rescheduling because its template uses <code>emptyDir</code>. What should you change?</summary>
 
 An existing StatefulSet rejects editing `spec.volumeClaimTemplates` in place, so back up any surviving data from the current Pods first, then create a replacement StatefulSet using `volumeClaimTemplates` so each replica gets a PersistentVolumeClaim decoupled from Pod scheduling ([Persistent Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#introduction)). Verify the StorageClass `volumeBindingMode`, reclaim policy, and access mode (`ReadWriteOnce` or `ReadWriteOncePod`).
 
 </details>
 
 <details>
-<summary>Question 7: A Pod is stuck in <code>ContainerCreating</code> after adding a non-optional Secret volume. The Secret exists, but one key named in <code>secret.items</code> is misspelled. How do you diagnose it, and what are your two repair options?</summary>
+<summary>Question 6: A Pod is stuck in <code>ContainerCreating</code> after adding a non-optional Secret volume. The Secret exists, but one key named in <code>secret.items</code> is misspelled. How do you diagnose it, and what are your two repair options?</summary>
 
 Run `kubectl describe pod POD_NAME -n NAMESPACE` to see the `FailedMount` event naming the missing Secret key. Because `spec.volumes` on an existing Pod is immutable ([Pod update and replacement](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/#pod-update-and-replacement)), you have two fixes: (1) if the Secret is mutable, add the expected key to it so kubelet mounts it without replacing the Pod, or (2) if the Secret is immutable or you must fix the Pod's key name, update or recreate the Secret if needed and replace the Pod.
 
@@ -533,7 +516,7 @@ Practice every core volume pattern on a disposable Kubernetes {{exam-version cka
 
 ### Setup
 
-Run this exercise in a dedicated Bash terminal with Docker, `kind`, and `kubectl` installed.
+Run this exercise in a dedicated Bash terminal with Docker, `kind` (v0.32.0+, recommended v0.33.0), and `kubectl` installed.
 
 ```bash
 kind get clusters            # kubedojo-cka41 must not be in the list, otherwise run Cleanup first
@@ -592,11 +575,11 @@ kubectl exec log-processor -c reader -- cat /logs/app.log
 kubectl exec log-processor -c reader -- touch /logs/blocked
 ```
 
-Output shows `size=50Mi restarts=1`, `/logs/app.log` containing `entry-1`, `survived-restart`, and a second `entry-1` after the restart, and `touch: /logs/blocked: Read-only file system` (exit code 1). A wrong answer shows `restarts=0`, omits `survived-restart`, or allows `touch /logs/blocked` to succeed.
+On a fresh Pod, output shows `size=50Mi restarts=1` (or a higher `restarts` count if you repeat the restart), `/logs/app.log` keeping `entry-1` and `survived-restart` plus another `entry-1` after each restart, and `touch: /logs/blocked: Read-only file system` (exit code 1). A wrong answer shows `restarts=0`, omits `survived-restart`, or allows `touch /logs/blocked` to succeed.
 
 ### Task 2: Combine Four Sources in One Projected Volume
 
-**Goal:** Create ConfigMap `app-config` (`app.properties=mode=production`) and Secret `app-secrets` (`password=example-lab-pass`), then create Pod `projected-demo` (`busybox:1.36`, labels `app=demo` and `tier=backend`, CPU limit `200m`) mounting one `projected` volume (`defaultMode: 0400`) read-only at `/etc/config` that maps:
+**Goal:** Create ConfigMap `app-config` (`app.properties=mode=production`) and Secret `app-secrets` (`password=example-lab-pass`), then create Pod `projected-demo` (`busybox:1.36`, labels `app=demo` and `tier=backend`, CPU limit `200m`) mounting one `projected` volume named `all-config` (`defaultMode: 0400`) read-only at `/etc/config` that maps:
 
 - `app-config` key `app.properties` to `app.conf`
 - `app-secrets` key `password` to `credentials/password`
@@ -634,7 +617,16 @@ spec:
       sources:
       - configMap: { name: app-config, items: [{ key: app.properties, path: app.conf }] }
       - secret: { name: app-secrets, items: [{ key: password, path: credentials/password }] }
-      - downwardAPI: { items: [{ path: labels, fieldRef: { fieldPath: metadata.labels } }, { path: cpu-limit, resourceFieldRef: { containerName: app, resource: limits.cpu, divisor: 1m } }] }
+      - downwardAPI:
+          items:
+          - path: labels
+            fieldRef:
+              fieldPath: metadata.labels
+          - path: cpu-limit
+            resourceFieldRef:
+              containerName: app
+              resource: limits.cpu
+              divisor: 1m
       - serviceAccountToken: { path: token, expirationSeconds: 3600, audience: api }
 EOF
 kubectl wait --for=condition=Ready pod/projected-demo --timeout=120s
@@ -692,7 +684,7 @@ kubectl patch configmap nginx-site --type=merge -p '{"data":{"default.conf":"ser
 
 </details>
 
-Wait up to a minute for kubelet to sync `/etc/nginx/conf.d/default.conf`, then run the Check.
+Repeat the first Check command until `/etc/nginx/conf.d/default.conf` shows `v2-config` (kubelet sync plus jitter can take up to two minutes), then run the full Check.
 
 **Check:**
 
@@ -702,7 +694,7 @@ kubectl exec nginx-config -- ls /etc/nginx/nginx.conf /etc/nginx/frozen.conf
 kubectl exec nginx-config -- wget -q -O - http://127.0.0.1/
 ```
 
-Output shows `/etc/nginx/conf.d/default.conf:v2-config`, `/etc/nginx/frozen.conf:v1-config`, both `/etc/nginx/nginx.conf` and `/etc/nginx/frozen.conf` present, and `v1-config` from HTTP (running `kubectl exec nginx-config -- nginx -s reload` updates HTTP to `v2-config`). A wrong answer shows `v1-config` in both files (sync not finished or `subPath` used on both) or `v2-config` in `frozen.conf`.
+Output shows `/etc/nginx/conf.d/default.conf:v2-config`, `/etc/nginx/frozen.conf:v1-config`, both `/etc/nginx/nginx.conf` and `/etc/nginx/frozen.conf` present, and `v1-config` from HTTP (running `kubectl exec nginx-config -- nginx -s reload` updates HTTP to `v2-config`). A wrong answer still shows `v1-config` in both files after kubelet sync (for example, `subPath` used on both mounts) or shows `v2-config` in `frozen.conf`.
 
 ### Task 4: Mount Node Logs Read-Only with `hostPath` and Observe `FileOrCreate`
 
@@ -725,7 +717,7 @@ kind: Pod
 metadata: { name: host-logs }
 spec:
   containers:
-  - { name: reader, image: busybox:1.36, command: ["sleep", "3600"], volumeMounts: [{ name: pods, mountPath: /var/log/pods, readOnly: true }, { name: containers, mountPath: /var/log/containers, readOnly: true }] }
+  - { name: reader, image: busybox:1.36, command: ["sh", "-c", "echo ready; sleep 3600"], volumeMounts: [{ name: pods, mountPath: /var/log/pods, readOnly: true }, { name: containers, mountPath: /var/log/containers, readOnly: true }] }
   volumes:
   - { name: pods, hostPath: { path: /var/log/pods, type: Directory } }
   - { name: containers, hostPath: { path: /var/log/containers, type: Directory } }
@@ -739,19 +731,22 @@ spec:
   volumes: [{ name: state, hostPath: { path: /tmp/nonexistent-cka41/state.txt, type: FileOrCreate } }]
 EOF
 kubectl wait --for=condition=Ready pod/host-logs --timeout=120s
+kubectl exec host-logs -- sh -c 'ls -l /var/log/containers/host-logs_*.log'
 ```
 
 </details>
 
+Wait a few seconds if `bad-hostpath` has not yet emitted `FailedMount`, and repeat the event query until kubelet attempts the mount before diagnosing a missing event.
+
 **Check:**
 
 ```bash
-kubectl exec host-logs -- sh -c 'f=$(find /var/log/containers -maxdepth 1 -type l -name "*.log" | head -n 1); readlink "$f"; test -r "$f" && echo readable'
+kubectl exec host-logs -- sh -c 'ls -lL /var/log/containers/host-logs_*.log'
 kubectl exec host-logs -- touch /var/log/pods/blocked
 kubectl get events --field-selector involvedObject.name=bad-hostpath,reason=FailedMount -o custom-columns=REASON:.reason,MESSAGE:.message --no-headers
 ```
 
-Output shows a symlink target under `/var/log/pods/...` followed by `readable`, `touch: /var/log/pods/blocked: Read-only file system` (exit code 1), and a `FailedMount` event mentioning `/tmp/nonexistent-cka41/state.txt`. A wrong answer leaves symlinks unreadable (when `/var/log/pods` was omitted), allows writes to `/var/log/pods`, or shows no `FailedMount` event on `bad-hostpath`.
+Output shows a regular file (permissions starting with `-`, not a broken link) for `host-logs`'s symlinked log under `/var/log/containers/`, `touch: /var/log/pods/blocked: Read-only file system` (exit code 1), and a `FailedMount` event mentioning `/tmp/nonexistent-cka41/state.txt`. A wrong answer fails `ls -lL` with `No such file or directory` (when `/var/log/pods` was omitted), allows writes to `/var/log/pods`, or shows no `FailedMount` event on `bad-hostpath` even after kubelet attempts the mount.
 
 ### Task 5: Fix a Missing Secret Key in Place and Contrast `optional: true`
 
@@ -791,10 +786,16 @@ EOF
 kubectl wait --for=condition=Ready pod/optional-cm --timeout=120s
 ```
 
-Inspect the `FailedMount` event on `secret-check`, then patch `db-creds` in place and wait for `secret-check` to become Ready:
+Repeat the event command below until `FailedMount` mentioning `password` appears, and note the `UID` of `secret-check` before repairing the Secret:
 
 ```bash
+kubectl get pod secret-check -o custom-columns=NAME:.metadata.name,UID:.metadata.uid
 kubectl get events --field-selector involvedObject.name=secret-check,reason=FailedMount -o custom-columns=REASON:.reason,MESSAGE:.message --no-headers
+```
+
+Once `FailedMount` appears, patch `db-creds` in place and wait for `secret-check` to become Ready:
+
+```bash
 kubectl patch secret db-creds --type=merge -p '{"stringData":{"password":"repaired-lab-pass"}}'
 kubectl wait --for=condition=Ready pod/secret-check --timeout=120s
 ```
@@ -804,12 +805,12 @@ kubectl wait --for=condition=Ready pod/secret-check --timeout=120s
 **Check:**
 
 ```bash
-kubectl get pod secret-check optional-cm
+kubectl get pod secret-check optional-cm -o custom-columns=NAME:.metadata.name,STATUS:.status.phase,READY:.status.containerStatuses[0].ready,UID:.metadata.uid
 kubectl exec secret-check -- cat /etc/secret/pw
 kubectl exec optional-cm -- ls /etc/opt-config
 ```
 
-Output shows both Pods `1/1` `Running`, `repaired-lab-pass`, and empty output from `/etc/opt-config`. A wrong answer leaves `secret-check` in `ContainerCreating` (`0/1`), prints unexpected files in `/etc/opt-config`, or replaces `secret-check` instead of patching `db-creds`.
+Output shows both Pods `Running` with `READY` `true` and the same `UID` for `secret-check` as before the patch, `repaired-lab-pass`, and empty output from `/etc/opt-config`. A wrong answer leaves `secret-check` not `Running` with `READY` `true`, shows a different `UID` for `secret-check` (the Pod was replaced instead of patching `db-creds`), or prints unexpected files in `/etc/opt-config`.
 
 ### Challenge: Memory-Backed `emptyDir` Loss vs PVC Survival Across Pod Replacement
 
@@ -893,19 +894,6 @@ kind delete cluster --name kubedojo-cka41
 rm -f "$HOME/kubedojo-cka41.yaml"
 ```
 
-## Learner Check
-
-> By default, kubelet directs your container runtime to write logs into directories within `/var/log/pods` ([Logging Architecture](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/logging/#log-location-node)).
-
-On a CRI Linux node such as the kind cluster in Task 4, `/var/log/containers` holds symlinks pointing into `/var/log/pods`. Why does mounting only `/var/log/containers` into a log-collector Pod fail to read container logs even when `ls /var/log/containers` lists every symlink, and what should the Pod mount instead?
-
-<details>
-<summary>Reveal the answer</summary>
-
-The entries in `/var/log/containers` are symlinks whose targets live under `/var/log/pods`. Mounting only `/var/log/containers` leaves those targets outside the container's filesystem view, so opening any log file fails. Mount both `/var/log/pods` and `/var/log/containers` (or `/var/log`) with `type: Directory` and `readOnly: true`.
-
-</details>
-
 ## Sources
 
 - [Kubernetes v1.37: Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volumes/) <!-- exam-version-literal: example 1.37 -->
@@ -928,7 +916,7 @@ The entries in `/var/log/containers` are symlinks whose targets live under `/var
 - [Kubernetes v1.37: Resource Management for Pods and Containers](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/) <!-- exam-version-literal: example 1.37 -->
 - [Kubernetes v1.37: Local Ephemeral Storage](https://v1-37.docs.kubernetes.io/docs/concepts/storage/ephemeral-storage/) <!-- exam-version-literal: example 1.37 -->
 - [Kubernetes v1.37: Migrating from dockershim](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/migrating-from-dockershim/) <!-- exam-version-literal: example 1.37 -->
-- [Kubernetes v1.37: ClusterTrustBundle v1 API Reference](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/certificates/cluster-trust-bundle-v1/) <!-- exam-version-literal: example 1.37 -->
+- [Kubernetes v1.37: Swap Memory Management](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/swap-memory-management/) <!-- exam-version-literal: example 1.37 -->
 - [Kubernetes v1.37: Kubelet Configuration (v1beta1)](https://v1-37.docs.kubernetes.io/docs/reference/config-api/kubelet-config.v1beta1/) <!-- exam-version-literal: example 1.37 -->
 - [Kubernetes v1.37: Debugging Pods](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-application/debug-pods/) <!-- exam-version-literal: example 1.37 -->
 - [Kubernetes v1.37: Windows Security (Secret Protection)](https://v1-37.docs.kubernetes.io/docs/concepts/security/windows-security/) <!-- exam-version-literal: example 1.37 -->

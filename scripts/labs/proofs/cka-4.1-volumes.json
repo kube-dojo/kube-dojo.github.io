@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part4-storage/module-4.1-volumes.md",
-  "page_sha256": "ddc182512be0e7671d9ed4dbf43718a19689eda4000d46d22d1c8d8b822649f8",
+  "page_sha256": "45d17dd5b6c19398653a4179116250d6f37cde36a811fd67adb6d68f9212f354",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 539,
+      "line": 522,
       "lang": "bash",
       "sha256": "96349e744de3a4e78f2a91d4a1805aa4d91697d9a821c283ab9facacf68ad633",
       "statements": 4,
@@ -30,7 +30,7 @@
     {
       "n": 2,
       "heading": "Task 1: Share an `emptyDir` Between Containers and Survive a Restart",
-      "line": 562,
+      "line": 545,
       "lang": "bash",
       "sha256": "8a31d2ba7f14f5233644088785d2d27b478fdacdfea1704a6c3b1f6bc34509d2",
       "statements": 4,
@@ -49,7 +49,7 @@
     {
       "n": 3,
       "heading": "Task 1: Share an `emptyDir` Between Containers and Survive a Restart",
-      "line": 590,
+      "line": 573,
       "lang": "bash",
       "sha256": "ca233554b626af7f2b2c97c7941aadfc8635ba5985c957b06766f9d0fadeaa0a",
       "statements": 3,
@@ -75,9 +75,9 @@
     {
       "n": 4,
       "heading": "Task 2: Combine Four Sources in One Projected Volume",
-      "line": 617,
+      "line": 600,
       "lang": "bash",
-      "sha256": "60cb7ee21cfdeacfb39cd616159a349ed4e9149109c45ff13d8f1d8b7699854b",
+      "sha256": "9e8a379d7b5b9bee069fb8252e34fa34dea641520a1e60f156bf5f7608dfc63d",
       "statements": 4,
       "run": "required",
       "preconditions": [
@@ -93,7 +93,7 @@
     {
       "n": 5,
       "heading": "Task 2: Combine Four Sources in One Projected Volume",
-      "line": 648,
+      "line": 640,
       "lang": "bash",
       "sha256": "e1e118472ec988b589469c414c6c8f50a151f985fa78f6946306cef752ccc4e8",
       "statements": 3,
@@ -107,13 +107,13 @@
         "defaultMode=256 audience=api"
       ],
       "verify": [
-        "set -eu\n[[ $(kubectl exec projected-demo -- cat /etc/config/credentials/password) == 'example-lab-pass' ]]\n[[ $(kubectl get pod projected-demo -o jsonpath='{.spec.containers[0].volumeMounts[?(@.mountPath==\"/etc/config\")].readOnly}') == true ]]\n[[ $(kubectl get pod projected-demo -o jsonpath='{.spec.volumes[?(@.name==\"all-config\")].projected.sources[*].serviceAccountToken.expirationSeconds}') == 3600 ]]\naud=$(kubectl exec projected-demo -- sh -ec 'p=$(cut -d. -f2 /etc/config/token | tr \"_-\" \"/+\"); while [ $((${#p} % 4)) -ne 0 ]; do p=\"${p}=\"; done; printf \"%s\" \"$p\" | base64 -d | grep -o \"\\\"aud\\\":\\[\\\"[^\\\"]*\\\"\\]\"')\n[[ $aud == '\"aud\":[\"api\"]' ]]\nset -eu\nnm_ns=nm-t2\nkubectl create ns \"$nm_ns\" >/dev/null\ntmp_kc=$(mktemp)\ntrap 'rm -f -- \"$tmp_kc\"; kubectl delete ns \"$nm_ns\" --wait=false >/dev/null 2>&1 || true' EXIT\ncp \"$KUBECONFIG\" \"$tmp_kc\"\nexport KUBECONFIG=\"$tmp_kc\"\nkubectl config set-context --current --namespace=\"$nm_ns\" >/dev/null\nkubectl wait --for=create serviceaccount/default --timeout=60s >/dev/null\n\n# Near miss: defaultMode omitted and wrong audience\nkubectl create configmap app-config --from-literal=app.properties=mode=production >/dev/null\nkubectl create secret generic app-secrets --from-literal=password=example-lab-pass >/dev/null\nkubectl apply -f - >/dev/null <<'EOF'\napiVersion: v1\nkind: Pod\nmetadata: { name: projected-demo, labels: { app: demo, tier: backend } }\nspec:\n  containers:\n  - name: app\n    image: busybox:1.36\n    command: [\"sleep\", \"3600\"]\n    resources: { limits: { cpu: \"200m\" } }\n    volumeMounts: [{ name: all-config, mountPath: /etc/config, readOnly: true }]\n  volumes:\n  - name: all-config\n    projected:\n      sources:\n      - configMap: { name: app-config, items: [{ key: app.properties, path: app.conf }] }\n      - secret: { name: app-secrets, items: [{ key: password, path: credentials/password }] }\n      - downwardAPI: { items: [{ path: labels, fieldRef: { fieldPath: metadata.labels } }, { path: cpu-limit, resourceFieldRef: { containerName: app, resource: limits.cpu, divisor: 1m } }] }\n      - serviceAccountToken: { path: token, expirationSeconds: 600, audience: other }\nEOF\nkubectl wait --for=condition=Ready pod/projected-demo --timeout=120s >/dev/null\ns1=$(source \"$__lp_out/b5s1.sh\" 2>&1)\ns3=$(source \"$__lp_out/b5s3.sh\" 2>&1)\n[[ $s1 == *'-rw-r--r--'* && $s1 != *'-r--------'* ]]\n[[ $s3 == 'defaultMode=420 audience=other' ]]\n"
+        "set -eu\n[[ $(kubectl exec projected-demo -- cat /etc/config/credentials/password) == 'example-lab-pass' ]]\n[[ $(kubectl get pod projected-demo -o jsonpath='{.spec.containers[0].volumeMounts[?(@.mountPath==\"/etc/config\")].readOnly}') == true ]]\n[[ $(kubectl get pod projected-demo -o jsonpath='{.spec.volumes[?(@.name==\"all-config\")].projected.sources[*].serviceAccountToken.expirationSeconds}') == 3600 ]]\naud=$(kubectl exec projected-demo -- sh -ec 'p=$(cut -d. -f2 /etc/config/token | tr \"_-\" \"/+\"); while [ $((${#p} % 4)) -ne 0 ]; do p=\"${p}=\"; done; printf \"%s\" \"$p\" | base64 -d | grep -o \"\\\"aud\\\":\\[\\\"[^\\\"]*\\\"\\]\"')\n[[ $aud == '\"aud\":[\"api\"]' ]]\nset -eu\nnm_ns=nm-t2\nkubectl create ns \"$nm_ns\" >/dev/null\ntmp_kc=$(mktemp)\ntrap 'rm -f -- \"$tmp_kc\"; kubectl delete ns \"$nm_ns\" --wait=false >/dev/null 2>&1 || true' EXIT\ncp \"$KUBECONFIG\" \"$tmp_kc\"\nexport KUBECONFIG=\"$tmp_kc\"\nkubectl config set-context --current --namespace=\"$nm_ns\" >/dev/null\nkubectl wait --for=create serviceaccount/default --timeout=60s >/dev/null\n\n# Near miss: defaultMode omitted and wrong audience\nkubectl create configmap app-config --from-literal=app.properties=mode=production >/dev/null\nkubectl create secret generic app-secrets --from-literal=password=example-lab-pass >/dev/null\nkubectl apply -f - >/dev/null <<'EOF'\napiVersion: v1\nkind: Pod\nmetadata: { name: projected-demo, labels: { app: demo, tier: backend } }\nspec:\n  containers:\n  - name: app\n    image: busybox:1.36\n    command: [\"sleep\", \"3600\"]\n    resources: { limits: { cpu: \"200m\" } }\n    volumeMounts: [{ name: all-config, mountPath: /etc/config, readOnly: true }]\n  volumes:\n  - name: all-config\n    projected:\n      sources:\n      - configMap: { name: app-config, items: [{ key: app.properties, path: app.conf }] }\n      - secret: { name: app-secrets, items: [{ key: password, path: credentials/password }] }\n      - downwardAPI:\n          items:\n          - path: labels\n            fieldRef:\n              fieldPath: metadata.labels\n          - path: cpu-limit\n            resourceFieldRef:\n              containerName: app\n              resource: limits.cpu\n              divisor: 1m\n      - serviceAccountToken: { path: token, expirationSeconds: 600, audience: other }\nEOF\nkubectl wait --for=condition=Ready pod/projected-demo --timeout=120s >/dev/null\ns1=$(source \"$__lp_out/b5s1.sh\" 2>&1)\ns3=$(source \"$__lp_out/b5s3.sh\" 2>&1)\n[[ $s1 == *'-rw-r--r--'* && $s1 != *'-r--------'* ]]\n[[ $s3 == 'defaultMode=420 audience=other' ]]\n"
       ]
     },
     {
       "n": 6,
       "heading": "Task 3: Compare Full-Directory ConfigMap Updates vs `subPath`",
-      "line": 670,
+      "line": 662,
       "lang": "bash",
       "sha256": "c668adadd5e1f9adac0abe3074fea9c0f99977176febfff058af9c9d04df18a2",
       "statements": 3,
@@ -128,13 +128,13 @@
         "configmap/nginx-site patched"
       ],
       "verify": [
-        "set -eu\nfor ((i=0; i<60; i++)); do\n  if kubectl exec nginx-config -- grep -q 'v2-config' /etc/nginx/conf.d/default.conf; then\n    exit 0\n  fi\n  sleep 2\ndone\necho \"kubelet did not sync v2-config to /etc/nginx/conf.d/default.conf in time\" >&2\nexit 1\n"
+        "set -eu\nfor ((i=0; i<75; i++)); do\n  if kubectl exec nginx-config -- grep -q 'v2-config' /etc/nginx/conf.d/default.conf; then\n    exit 0\n  fi\n  sleep 2\ndone\necho \"kubelet did not sync v2-config to /etc/nginx/conf.d/default.conf in time\" >&2\nexit 1\n"
       ]
     },
     {
       "n": 7,
       "heading": "Task 3: Compare Full-Directory ConfigMap Updates vs `subPath`",
-      "line": 700,
+      "line": 692,
       "lang": "bash",
       "sha256": "ba59f0292c181aea84919c3b32814eaf7de0c084a2460936dc6e6ac5e70a332d",
       "statements": 3,
@@ -153,10 +153,10 @@
     {
       "n": 8,
       "heading": "Task 4: Mount Node Logs Read-Only with `hostPath` and Observe `FileOrCreate`",
-      "line": 722,
+      "line": 714,
       "lang": "bash",
-      "sha256": "58cb8cb155def8720092c415d1229f677913fa5e9fbad324c978383a7360c344",
-      "statements": 2,
+      "sha256": "eb587363a329e31bff6f7a53555852db64fa14b41a63feb83bd2681560235460",
+      "statements": 3,
       "run": "required",
       "preconditions": [
         "[[ -z $(kubectl get pod host-logs bad-hostpath --ignore-not-found -o name) ]]"
@@ -164,7 +164,8 @@
       "expect_output": [
         "pod/host-logs created",
         "pod/bad-hostpath created",
-        "pod/host-logs condition met"
+        "pod/host-logs condition met",
+        "/var/log/pods/"
       ],
       "verify": [
         "set -eu\nbad_uid=$(kubectl get pod bad-hostpath -o jsonpath='{.metadata.uid}')\n[[ -n $bad_uid ]]\nfor ((i=0; i<30; i++)); do\n  ev=$(kubectl get events --field-selector \"involvedObject.uid=$bad_uid,reason=FailedMount\" -o jsonpath='{.items[*].message}')\n  if [[ $ev == *\"/tmp/nonexistent-cka41/state.txt\"* ]]; then\n    exit 0\n  fi\n  sleep 2\ndone\necho \"bad-hostpath did not emit FailedMount in time\" >&2\nexit 1\n"
@@ -173,9 +174,9 @@
     {
       "n": 9,
       "heading": "Task 4: Mount Node Logs Read-Only with `hostPath` and Observe `FileOrCreate`",
-      "line": 749,
+      "line": 744,
       "lang": "bash",
-      "sha256": "ded35ed2a8dfbad54c8904cc1b6a8c4657a3831aab4f1e34897bcf65a3fb15a6",
+      "sha256": "55fb8db53797a17f3d6c6c48a636d48c50f69308a4425be5758ac8472c944162",
       "statements": 3,
       "run": "required",
       "expect_failures": [
@@ -187,20 +188,19 @@
         }
       ],
       "expect_output": [
-        "/var/log/pods/",
-        "readable",
+        "/var/log/containers/host-logs_",
         "Read-only file system",
         "FailedMount",
         "/tmp/nonexistent-cka41/state.txt"
       ],
       "verify": [
-        "set -eu\nnm_ns=nm-t4\nkubectl create ns \"$nm_ns\" >/dev/null\ntmp_kc=$(mktemp)\ntrap 'rm -f -- \"$tmp_kc\"; kubectl delete ns \"$nm_ns\" --wait=false >/dev/null 2>&1 || true' EXIT\ncp \"$KUBECONFIG\" \"$tmp_kc\"\nexport KUBECONFIG=\"$tmp_kc\"\nkubectl config set-context --current --namespace=\"$nm_ns\" >/dev/null\nkubectl wait --for=create serviceaccount/default --timeout=60s >/dev/null\n\n# Near miss: mounting only /var/log/containers without /var/log/pods leaves dangling symlinks\nkubectl apply -f - >/dev/null <<'EOF'\napiVersion: v1\nkind: Pod\nmetadata: { name: host-logs }\nspec:\n  containers:\n  - { name: reader, image: busybox:1.36, command: [\"sleep\", \"3600\"], volumeMounts: [{ name: containers, mountPath: /var/log/containers, readOnly: true }] }\n  volumes: [{ name: containers, hostPath: { path: /var/log/containers, type: Directory } }]\nEOF\nkubectl wait --for=condition=Ready pod/host-logs --timeout=120s >/dev/null\nif out=$(source \"$__lp_out/b9s1.sh\" 2>&1); then\n  echo \"expected dangling symlink check to fail without /var/log/pods: $out\" >&2\n  exit 1\nfi\n[[ $out != *'readable'* ]]\n"
+        "set -eu\nkubectl exec host-logs -- sh -c 'grep -q ready /var/log/containers/host-logs_*.log'\nls_out=$(kubectl exec host-logs -- sh -c 'ls -lL /var/log/containers/host-logs_*.log')\n[[ $ls_out == -* ]]\nnm_ns=nm-t4\nkubectl create ns \"$nm_ns\" >/dev/null\ntmp_kc=$(mktemp)\ntrap 'rm -f -- \"$tmp_kc\"; kubectl delete ns \"$nm_ns\" --wait=false >/dev/null 2>&1 || true' EXIT\ncp \"$KUBECONFIG\" \"$tmp_kc\"\nexport KUBECONFIG=\"$tmp_kc\"\nkubectl config set-context --current --namespace=\"$nm_ns\" >/dev/null\nkubectl wait --for=create serviceaccount/default --timeout=60s >/dev/null\n\n# Near miss: mounting only /var/log/containers without /var/log/pods leaves dangling symlinks\nkubectl apply -f - >/dev/null <<'EOF'\napiVersion: v1\nkind: Pod\nmetadata: { name: host-logs }\nspec:\n  containers:\n  - { name: reader, image: busybox:1.36, command: [\"sh\", \"-c\", \"echo ready; sleep 3600\"], volumeMounts: [{ name: containers, mountPath: /var/log/containers, readOnly: true }] }\n  volumes: [{ name: containers, hostPath: { path: /var/log/containers, type: Directory } }]\nEOF\nkubectl wait --for=condition=Ready pod/host-logs --timeout=120s >/dev/null\nif out=$(source \"$__lp_out/b9s1.sh\" 2>&1); then\n  echo \"expected ls -lL to fail without /var/log/pods: $out\" >&2\n  exit 1\nfi\n[[ $out == *'No such file or directory'* ]]\n"
       ]
     },
     {
       "n": 10,
       "heading": "Task 5: Fix a Missing Secret Key in Place and Contrast `optional: true`",
-      "line": 773,
+      "line": 768,
       "lang": "bash",
       "sha256": "ca43f31ca343a6b5fb080624fa0b26b7311ec0156551835e2523fd26ec783922",
       "statements": 3,
@@ -221,41 +221,53 @@
     {
       "n": 11,
       "heading": "Task 5: Fix a Missing Secret Key in Place and Contrast `optional: true`",
-      "line": 797,
+      "line": 792,
       "lang": "bash",
-      "sha256": "63d5df36dd8f05332814670e5d16ec120945cf288a54a939eaedf9d3e4c57a2a",
-      "statements": 3,
+      "sha256": "c63bb761e4d19dc2838310f140d8c09378f49cd2c06e540d207a56b11f590077",
+      "statements": 2,
       "run": "required",
       "expect_output": [
+        "secret-check",
         "FailedMount",
-        "password",
-        "secret/db-creds patched",
-        "pod/secret-check condition met"
+        "password"
       ]
     },
     {
       "n": 12,
       "heading": "Task 5: Fix a Missing Secret Key in Place and Contrast `optional: true`",
-      "line": 807,
+      "line": 799,
       "lang": "bash",
-      "sha256": "d94f18d1c434eb4f580a60a05a7ddb9e082906ea13c8d25d418ccabed9f3c09f",
+      "sha256": "de615ee794b8e88d8e79b458648fb58b8fde4a1e16967910d885734ca6e91bb6",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "secret/db-creds patched",
+        "pod/secret-check condition met"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Task 5: Fix a Missing Secret Key in Place and Contrast `optional: true`",
+      "line": 808,
+      "lang": "bash",
+      "sha256": "cf3d9b3caa1a404922ce2bff3db7a8e2767c0bca255c2ea352bef0ba441a80ab",
       "statements": 3,
       "run": "required",
       "expect_output": [
         "secret-check",
         "optional-cm",
-        "1/1",
         "Running",
+        "true",
         "repaired-lab-pass"
       ],
       "verify": [
-        "set -eu\nuid=$(kubectl get pod secret-check -o jsonpath='{.metadata.uid}')\nev=$(kubectl get events --field-selector \"involvedObject.uid=$uid,reason=FailedMount\" -o jsonpath='{.items[*].message}')\n[[ $ev == *\"password\"* ]]\n[[ -z $(kubectl exec optional-cm -- ls /etc/opt-config) ]]\n[[ -z $(kubectl get configmap not-created-yet --ignore-not-found -o name) ]]\nset -eu\nnm_ns=nm-t5\nkubectl create ns \"$nm_ns\" >/dev/null\ntmp_kc=$(mktemp)\ntrap 'rm -f -- \"$tmp_kc\"; kubectl delete ns \"$nm_ns\" --wait=false >/dev/null 2>&1 || true' EXIT\ncp \"$KUBECONFIG\" \"$tmp_kc\"\nexport KUBECONFIG=\"$tmp_kc\"\nkubectl config set-context --current --namespace=\"$nm_ns\" >/dev/null\nkubectl wait --for=create serviceaccount/default --timeout=60s >/dev/null\n\n# Near miss 1: optional-cm mounts a populated ConfigMap -> ls /etc/opt-config is non-empty\nkubectl create configmap real-cm --from-literal=k=v >/dev/null\nkubectl apply -f - >/dev/null <<'EOF'\napiVersion: v1\nkind: Pod\nmetadata: { name: optional-cm }\nspec:\n  containers:\n  - { name: app, image: busybox:1.36, command: [\"sleep\", \"3600\"], volumeMounts: [{ name: opt, mountPath: /etc/opt-config, readOnly: true }] }\n  volumes: [{ name: opt, configMap: { name: real-cm, optional: true } }]\nEOF\nkubectl wait --for=condition=Ready pod/optional-cm --timeout=120s >/dev/null\n[[ $(source \"$__lp_out/b12s3.sh\") == 'k' ]]\n# Near miss 2: optional-cm forgets volumeMount -> ls /etc/opt-config exits non-zero\nkubectl delete pod optional-cm >/dev/null\nkubectl apply -f - >/dev/null <<'EOF'\napiVersion: v1\nkind: Pod\nmetadata: { name: optional-cm }\nspec:\n  containers:\n  - { name: app, image: busybox:1.36, command: [\"sleep\", \"3600\"] }\n  volumes: [{ name: opt, configMap: { name: not-created-yet, optional: true } }]\nEOF\nkubectl wait --for=condition=Ready pod/optional-cm --timeout=120s >/dev/null\nif source \"$__lp_out/b12s3.sh\" >/dev/null 2>&1; then\n  echo \"expected ls /etc/opt-config to fail when volumeMount is missing\" >&2\n  exit 1\nfi\n"
+        "set -eu\nuid=$(kubectl get pod secret-check -o jsonpath='{.metadata.uid}')\nev=$(kubectl get events --field-selector \"involvedObject.uid=$uid,reason=FailedMount\" -o jsonpath='{.items[*].message}')\n[[ $ev == *\"password\"* ]]\n[[ -z $(kubectl exec optional-cm -- ls /etc/opt-config) ]]\n[[ -z $(kubectl get configmap not-created-yet --ignore-not-found -o name) ]]\nnm_ns=nm-t5\nkubectl create ns \"$nm_ns\" >/dev/null\ntmp_kc=$(mktemp)\ntrap 'rm -f -- \"$tmp_kc\"; kubectl delete ns \"$nm_ns\" --wait=false >/dev/null 2>&1 || true' EXIT\ncp \"$KUBECONFIG\" \"$tmp_kc\"\nexport KUBECONFIG=\"$tmp_kc\"\nkubectl config set-context --current --namespace=\"$nm_ns\" >/dev/null\nkubectl wait --for=create serviceaccount/default --timeout=60s >/dev/null\n\n# Near miss 1: optional-cm mounts a populated ConfigMap -> ls /etc/opt-config is non-empty\nkubectl create configmap real-cm --from-literal=k=v >/dev/null\nkubectl apply -f - >/dev/null <<'EOF'\napiVersion: v1\nkind: Pod\nmetadata: { name: optional-cm }\nspec:\n  containers:\n  - { name: app, image: busybox:1.36, command: [\"sleep\", \"3600\"], volumeMounts: [{ name: opt, mountPath: /etc/opt-config, readOnly: true }] }\n  volumes: [{ name: opt, configMap: { name: real-cm, optional: true } }]\nEOF\nkubectl wait --for=condition=Ready pod/optional-cm --timeout=120s >/dev/null\n[[ $(source \"$__lp_out/b13s3.sh\") == 'k' ]]\n# Near miss 2: optional-cm forgets volumeMount -> ls /etc/opt-config exits non-zero\nkubectl delete pod optional-cm >/dev/null\nkubectl apply -f - >/dev/null <<'EOF'\napiVersion: v1\nkind: Pod\nmetadata: { name: optional-cm }\nspec:\n  containers:\n  - { name: app, image: busybox:1.36, command: [\"sleep\", \"3600\"] }\n  volumes: [{ name: opt, configMap: { name: not-created-yet, optional: true } }]\nEOF\nkubectl wait --for=condition=Ready pod/optional-cm --timeout=120s >/dev/null\nif source \"$__lp_out/b13s3.sh\" >/dev/null 2>&1; then\n  echo \"expected ls /etc/opt-config to fail when volumeMount is missing\" >&2\n  exit 1\nfi\n# Near miss 3: replacing secret-check changes its UID in Check output\nkubectl create secret generic db-creds --from-literal=password=repaired-lab-pass >/dev/null\nkubectl apply -f - >/dev/null <<'EOF'\napiVersion: v1\nkind: Pod\nmetadata: { name: secret-check }\nspec:\n  containers:\n  - { name: app, image: busybox:1.36, command: [\"sleep\", \"3600\"], volumeMounts: [{ name: db, mountPath: /etc/secret, readOnly: true }] }\n  volumes: [{ name: db, secret: { secretName: db-creds, items: [{ key: password, path: pw }] } }]\nEOF\nold_uid=$(kubectl get pod secret-check -o jsonpath='{.metadata.uid}')\nkubectl delete pod secret-check >/dev/null\nkubectl apply -f - >/dev/null <<'EOF'\napiVersion: v1\nkind: Pod\nmetadata: { name: secret-check }\nspec:\n  containers:\n  - { name: app, image: busybox:1.36, command: [\"sleep\", \"3600\"], volumeMounts: [{ name: db, mountPath: /etc/secret, readOnly: true }] }\n  volumes: [{ name: db, secret: { secretName: db-creds, items: [{ key: password, path: pw }] } }]\nEOF\nkubectl wait --for=condition=Ready pod/secret-check --timeout=120s >/dev/null\ns1=$(source \"$__lp_out/b13s1.sh\")\nnew_uid=$(kubectl get pod secret-check -o jsonpath='{.metadata.uid}')\n[[ -n $old_uid && -n $new_uid && $new_uid != \"$old_uid\" && $s1 == *\"$new_uid\"* && $s1 != *\"$old_uid\"* ]]\n"
       ]
     },
     {
-      "n": 13,
+      "n": 14,
       "heading": "Challenge: Memory-Backed `emptyDir` Loss vs PVC Survival Across Pod Replacement",
-      "line": 831,
+      "line": 832,
       "lang": "bash",
       "sha256": "f4897e9e5e4a8c45729b2dd74abbba5936534eea2e3dd70cea641703e5490c79",
       "statements": 1,
@@ -269,9 +281,9 @@
       ]
     },
     {
-      "n": 14,
+      "n": 15,
       "heading": "Challenge: Memory-Backed `emptyDir` Loss vs PVC Survival Across Pod Replacement",
-      "line": 862,
+      "line": 863,
       "lang": "bash",
       "sha256": "dd832a58adc2e33450e4b0d5a34b89e2e2de12a403738002f4e15ed47e9cb347",
       "statements": 4,
@@ -285,9 +297,9 @@
       ]
     },
     {
-      "n": 15,
+      "n": 16,
       "heading": "Challenge: Memory-Backed `emptyDir` Loss vs PVC Survival Across Pod Replacement",
-      "line": 873,
+      "line": 874,
       "lang": "bash",
       "sha256": "eb283c60ffbdeb6eb8f0a84c04bee174819cc54bca4cfdbf13816d3f75a5abac",
       "statements": 3,
@@ -301,13 +313,13 @@
         "first-pod"
       ],
       "verify": [
-        "set -eu\n[[ $(kubectl get pvc demo-pvc -o jsonpath='{.spec.resources.requests.storage} {.spec.accessModes[0]}') == '100Mi ReadWriteOnce' ]]\n[[ $(kubectl get deploy persist-demo -o jsonpath='{.spec.template.spec.containers[0].resources.limits.memory} {.spec.template.spec.volumes[0].emptyDir.medium} {.spec.template.spec.volumes[0].emptyDir.sizeLimit}') == '128Mi Memory 64Mi' ]]\nset -eu\nnm_ns=nm-c1\nkubectl create ns \"$nm_ns\" >/dev/null\ntmp_kc=$(mktemp)\ntrap 'rm -f -- \"$tmp_kc\"; kubectl delete ns \"$nm_ns\" --wait=false >/dev/null 2>&1 || true' EXIT\ncp \"$KUBECONFIG\" \"$tmp_kc\"\nexport KUBECONFIG=\"$tmp_kc\"\nkubectl config set-context --current --namespace=\"$nm_ns\" >/dev/null\nkubectl wait --for=create serviceaccount/default --timeout=60s >/dev/null\n\n# Near miss: disk emptyDir instead of medium: Memory and Pod not replaced after seeding\nkubectl apply -f - >/dev/null <<'EOF'\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata: { name: demo-pvc }\nspec: { accessModes: [ReadWriteOnce], resources: { requests: { storage: 100Mi } } }\n---\napiVersion: apps/v1\nkind: Deployment\nmetadata: { name: persist-demo }\nspec:\n  replicas: 1\n  selector: { matchLabels: { app: persist-demo } }\n  template:\n    metadata: { labels: { app: persist-demo } }\n    spec:\n      containers:\n      - name: app\n        image: busybox:1.36\n        command: [\"sleep\", \"3600\"]\n        volumeMounts: [{ name: scratch, mountPath: /scratch }, { name: durable, mountPath: /data }]\n      volumes:\n      - { name: scratch, emptyDir: {} }\n      - { name: durable, persistentVolumeClaim: { claimName: demo-pvc } }\nEOF\nkubectl rollout status deploy/persist-demo --timeout=120s >/dev/null\nkubectl exec deploy/persist-demo -- sh -c 'echo first-pod > /scratch/marker && echo first-pod > /data/marker'\ns2=$(source \"$__lp_out/b15s2.sh\" 2>&1)\ns3=$(source \"$__lp_out/b15s3.sh\" 2>&1)\n[[ $s2 != *'tmpfs'* && $s2 != *'size=65536k'* ]]\n[[ $s3 == *'/scratch/marker'* && $s3 != *'No such file or directory'* ]]\n"
+        "set -eu\n[[ $(kubectl get pvc demo-pvc -o jsonpath='{.spec.resources.requests.storage} {.spec.accessModes[0]}') == '100Mi ReadWriteOnce' ]]\n[[ $(kubectl get deploy persist-demo -o jsonpath='{.spec.template.spec.containers[0].resources.limits.memory} {.spec.template.spec.volumes[0].emptyDir.medium} {.spec.template.spec.volumes[0].emptyDir.sizeLimit}') == '128Mi Memory 64Mi' ]]\nset -eu\nnm_ns=nm-c1\nkubectl create ns \"$nm_ns\" >/dev/null\ntmp_kc=$(mktemp)\ntrap 'rm -f -- \"$tmp_kc\"; kubectl delete ns \"$nm_ns\" --wait=false >/dev/null 2>&1 || true' EXIT\ncp \"$KUBECONFIG\" \"$tmp_kc\"\nexport KUBECONFIG=\"$tmp_kc\"\nkubectl config set-context --current --namespace=\"$nm_ns\" >/dev/null\nkubectl wait --for=create serviceaccount/default --timeout=60s >/dev/null\n\n# Near miss: disk emptyDir instead of medium: Memory and Pod not replaced after seeding\nkubectl apply -f - >/dev/null <<'EOF'\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata: { name: demo-pvc }\nspec: { accessModes: [ReadWriteOnce], resources: { requests: { storage: 100Mi } } }\n---\napiVersion: apps/v1\nkind: Deployment\nmetadata: { name: persist-demo }\nspec:\n  replicas: 1\n  selector: { matchLabels: { app: persist-demo } }\n  template:\n    metadata: { labels: { app: persist-demo } }\n    spec:\n      containers:\n      - name: app\n        image: busybox:1.36\n        command: [\"sleep\", \"3600\"]\n        volumeMounts: [{ name: scratch, mountPath: /scratch }, { name: durable, mountPath: /data }]\n      volumes:\n      - { name: scratch, emptyDir: {} }\n      - { name: durable, persistentVolumeClaim: { claimName: demo-pvc } }\nEOF\nkubectl rollout status deploy/persist-demo --timeout=120s >/dev/null\nkubectl exec deploy/persist-demo -- sh -c 'echo first-pod > /scratch/marker && echo first-pod > /data/marker'\ns2=$(source \"$__lp_out/b16s2.sh\" 2>&1)\ns3=$(source \"$__lp_out/b16s3.sh\" 2>&1)\n[[ $s2 != *'tmpfs'* && $s2 != *'size=65536k'* ]]\n[[ $s3 == *'/scratch/marker'* && $s3 != *'No such file or directory'* ]]\n"
       ]
     },
     {
-      "n": 16,
+      "n": 17,
       "heading": "Cleanup",
-      "line": 892,
+      "line": 893,
       "lang": "bash",
       "sha256": "8f8c9e752a95d88427a32daeec66d37d8b73558faecbaa8090879612bb22ced6",
       "statements": 2,
