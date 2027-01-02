@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part5-troubleshooting/module-5.2-application-failures.md",
-  "page_sha256": "23828e3a27a955886465f87c3c61b02e3c51a7629354ae68ad9a95607141218c",
+  "page_sha256": "5342b1218743589e35d10dafde2f9d9ab41106930c4f3ad0cf27ea6bc63704b9",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -43,7 +43,7 @@
         "pod/crash-app created"
       ],
       "verify": [
-        "set -eo pipefail\nkubectl -n app-debug-lab wait --for=jsonpath='{.status.containerStatuses[0].lastState.terminated.exitCode}'=1 pod/crash-app --timeout=90s\nkubectl -n app-debug-lab logs crash-app --previous | grep -q 'Starting...'\nstatus=0\nout=$(source \"$__lp_out/b4s1.sh\" 2>&1) || status=$?\n[[ $status != 0 && $out == *'not found'* ]]\necho \"Confirmed Task 1 check fails on unfixed state (exit $status).\"\ntrap 'kubectl -n app-debug-lab delete pod crash-app-fixed --ignore-not-found --wait=true >/dev/null 2>&1 || true' EXIT\nkubectl -n app-debug-lab run crash-app-fixed --image=busybox:1.36 --command -- sh -c 'echo \"Starting...\"; sleep 5; exit 1' >/dev/null\nkubectl -n app-debug-lab wait --for=condition=Ready pod/crash-app-fixed --timeout=60s >/dev/null\nnear_out=$(source \"$__lp_out/b4s3.sh\" 2>&1)\nlast_line=$(printf '%s\\n' \"$near_out\" | tail -n 1)\n[[ $last_line != *'True'*'0' ]]\nkubectl -n app-debug-lab delete pod crash-app-fixed --wait=true >/dev/null\ntrap - EXIT\necho 'Confirmed Task 1 5s-crash near-miss fails the 8s repeat check.'"
+        "set -eo pipefail\nkubectl -n app-debug-lab wait --for=jsonpath='{.status.containerStatuses[0].lastState.terminated.exitCode}'=1 pod/crash-app --timeout=90s\nstatus=0\nout=$(source \"$__lp_out/b4s1.sh\" 2>&1) || status=$?\n[[ $status != 0 && $out == *'not found'* ]]\necho \"Confirmed Task 1 check fails on unfixed state (exit $status).\"\ntrap 'kubectl -n app-debug-lab delete pod crash-app-fixed --ignore-not-found --wait=true >/dev/null 2>&1 || true' EXIT\nkubectl -n app-debug-lab run crash-app-fixed --image=busybox:1.36 --command -- sh -c 'echo \"Starting...\"; sleep 5; exit 1' >/dev/null\nkubectl -n app-debug-lab wait --for=condition=Ready pod/crash-app-fixed --timeout=60s >/dev/null\nnear_out=$(source \"$__lp_out/b4s3.sh\" 2>&1)\nlast_line=$(printf '%s\\n' \"$near_out\" | tail -n 1)\n[[ $last_line != *'True'*'0' ]]\nkubectl -n app-debug-lab delete pod crash-app-fixed --wait=true >/dev/null\ntrap - EXIT\necho 'Confirmed Task 1 5s-crash near-miss fails the 8s repeat check.'\ndeadline=$((SECONDS + 60))\nwhile (( SECONDS < deadline )); do\n  kubectl -n app-debug-lab logs crash-app --previous 2>/dev/null | grep -Fxq 'Starting...' && break\n  sleep 2\ndone\nkubectl -n app-debug-lab logs crash-app --previous | grep -Fx 'Starting...'"
       ]
     },
     {
@@ -188,7 +188,7 @@
     {
       "n": 11,
       "heading": "Task 4: Confirm and Fix an `OOMKilled` Pod",
-      "line": 680,
+      "line": 681,
       "lang": "bash",
       "sha256": "b3a2bf753045f4c916b6705cd9c61544a9bc0e8471a6a5f9e7ee01f0bc2cf9c4",
       "statements": 1,
@@ -203,7 +203,7 @@
     {
       "n": 12,
       "heading": "Task 4: Confirm and Fix an `OOMKilled` Pod",
-      "line": 714,
+      "line": 715,
       "lang": "bash",
       "sha256": "0976907128430e81195be509ff3cda3aec328348f849475bc724b1a664496a04",
       "statements": 3,
@@ -220,7 +220,7 @@
     {
       "n": 13,
       "heading": "Task 4: Confirm and Fix an `OOMKilled` Pod",
-      "line": 742,
+      "line": 743,
       "lang": "bash",
       "sha256": "4910c9847efede024850bbbe51870c82340af6d6156f0d95d67170d60374b8a0",
       "statements": 3,
@@ -242,7 +242,7 @@
     {
       "n": 14,
       "heading": "Task 5: Fix a Broken Readiness Probe",
-      "line": 763,
+      "line": 764,
       "lang": "bash",
       "sha256": "3cef40422ec5940c78f59976e79aa059dae2789152d17ec0c0b6c99c74d8c1d6",
       "statements": 2,
@@ -258,7 +258,7 @@
     {
       "n": 15,
       "heading": "Task 5: Fix a Broken Readiness Probe",
-      "line": 799,
+      "line": 800,
       "lang": "bash",
       "sha256": "268de062c393046d27a6650936d4ad5e5f16f8fcd6c7df38af9d64e9a681d65e",
       "statements": 3,
@@ -275,7 +275,7 @@
     {
       "n": 16,
       "heading": "Task 5: Fix a Broken Readiness Probe",
-      "line": 809,
+      "line": 810,
       "lang": "bash",
       "sha256": "a214b60897d8460c51f84548f3d9cf6c7f834f4bb99946974963e6e1d61f6bdf",
       "statements": 2,
@@ -294,7 +294,7 @@
     {
       "n": 17,
       "heading": "Challenge: Multi-Fault Triage (Init Container + Multi-Container Pod)",
-      "line": 826,
+      "line": 827,
       "lang": "bash",
       "sha256": "d3a0a41d105b9a0824fdd776ab283d00c48e65fe1992e316e8618a88dcce1369",
       "statements": 1,
@@ -309,7 +309,7 @@
     {
       "n": 18,
       "heading": "Challenge: Multi-Fault Triage (Init Container + Multi-Container Pod)",
-      "line": 869,
+      "line": 870,
       "lang": "bash",
       "sha256": "f79f66b6124ccfb17289aaf452142be4e7d2370994fa65370ed2ad54fc42c4d8",
       "statements": 7,
@@ -329,7 +329,7 @@
     {
       "n": 19,
       "heading": "Challenge: Multi-Fault Triage (Init Container + Multi-Container Pod)",
-      "line": 883,
+      "line": 884,
       "lang": "bash",
       "sha256": "d845dddc7a092d7feb71b4e4e63a64b5a18bbd3ddad0d6d1baded2259e47aad6",
       "statements": 3,
@@ -351,7 +351,7 @@
     {
       "n": 20,
       "heading": "Cleanup",
-      "line": 900,
+      "line": 901,
       "lang": "bash",
       "sha256": "36bc407ac511430bda9aa497f18b597299cdca38f0e69febf4ec5adbd3995eeb",
       "statements": 2,

@@ -524,7 +524,7 @@ kubectl -n app-debug-lab run crash-app --image=busybox:1.36 --command -- sh -c '
 <details>
 <summary>Hint</summary>
 
-Check `kubectl -n app-debug-lab describe pod crash-app --show-events=true` and `kubectl -n app-debug-lab logs crash-app --previous`. Create `crash-app-fixed` with `kubectl run` replacing `exit 1` with `sleep 3600`.
+Check `kubectl -n app-debug-lab describe pod crash-app --show-events=true` and `kubectl -n app-debug-lab logs crash-app --previous` (if `STATUS` is briefly `Error`, plain `kubectl -n app-debug-lab logs crash-app` reads that just-exited container; once `STATUS` is `Running` or `CrashLoopBackOff`, `--previous` reads the prior crash). Create `crash-app-fixed` with `kubectl run` replacing `exit 1` with `sleep 3600`.
 
 </details>
 
@@ -551,7 +551,7 @@ sleep 8 && kubectl -n app-debug-lab get pod crash-app-fixed -o custom-columns='N
 Expected output (values for `RESTARTS` on `crash-app` can be `1` or higher):
 
 > `NAME              IMAGE          READY   RESTARTS   LAST_EXIT`
-> `crash-app         busybox:1.36   False   2          1`
+> `crash-app         busybox:1.36   False   1          1`
 > `crash-app-fixed   busybox:1.36   True    0          <none>`
 > `Starting...`
 > `NAME              READY   RESTARTS`
@@ -669,6 +669,7 @@ Expected output:
 > `NAME            IMAGE        DESIRED   READY   UPDATED   AVAILABLE   REASON`
 > `image-rollout   nginx:1.30   2         2       2         2           NewReplicaSetAvailable`
 > `Welcome to nginx!`
+> `Welcome to nginx!`
 
 A wrong result fails `rollout status` (or shows `ProgressDeadlineExceeded`), runs a non-nginx or broken image, reports replica counts other than `2`, or fails the HTTP check.
 
@@ -746,12 +747,12 @@ sleep 15 && kubectl -n app-debug-lab get pod oom-app-fixed -o custom-columns='NA
 
 Expected output (`STARTED` timestamps match between the two lines):
 
-> `NAME            IMAGE                       MEM_LIM   READY   RESTARTS   LAST        EXIT   STARTED`
-> `oom-app         python:3.12.14-alpine3.24   100Mi     False   3          OOMKilled   137    <none>`
-> `oom-app-fixed   python:3.12.14-alpine3.24   600Mi     True    0          <none>      <none> 2027-01-02T05:30:55Z`
+> `NAME            IMAGE                       MEM_LIM   READY   RESTARTS   LAST        EXIT     STARTED`
+> `oom-app         python:3.12.14-alpine3.24   100Mi     False   2          OOMKilled   137      <none>`
+> `oom-app-fixed   python:3.12.14-alpine3.24   600Mi     True    0          <none>      <none>   2027-01-02T07:21:57Z`
 > `allocated=524288000`
 > `NAME            READY   RESTARTS   STARTED`
-> `oom-app-fixed   True    0          2027-01-02T05:30:55Z`
+> `oom-app-fixed   True    0          2027-01-02T07:21:57Z`
 
 A wrong result deletes `oom-app`, uses another image or limit on `oom-app-fixed`, omits `allocated=524288000` from logs, or shows `RESTARTS > 0` or a changed `STARTED` timestamp after 15 seconds.
 
@@ -814,7 +815,7 @@ Expected output (your Pod IP will differ):
 
 > `NAME        READY   PATH`
 > `probe-web   1       /`
-> `10.244.0.10	ready=true`
+> `10.244.0.21	ready=true`
 
 A wrong result leaves `READY` empty or `<none>`, removes the readiness probe (`PATH=<none>`), or shows `ready=false` in the EndpointSlice.
 
@@ -888,8 +889,8 @@ kubectl -n app-debug-lab logs deploy/checkout -c app
 Expected output (Pod suffix will differ):
 
 > `deployment "checkout" successfully rolled out`
-> `NAME                        READY   INIT        CONTAINERS    RESTARTS`
-> `checkout-6f8b4c9d7f-abcde   True    Completed   app,sidecar   0,0`
+> `NAME                       READY   INIT        CONTAINERS    RESTARTS`
+> `checkout-774685978-pdt52   True    Completed   app,sidecar   0,0`
 > `serving`
 
 A wrong result leaves `READY=False`, drops `load-token` or `sidecar`, shows nonzero restarts on `app`, or prints `FATAL: missing --serve flag` instead of `serving`.
