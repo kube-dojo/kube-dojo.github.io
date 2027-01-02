@@ -66,19 +66,6 @@ A Pod and any [ConfigMap](https://v1-37.docs.kubernetes.io/docs/concepts/configu
 3. As files in a read-only volume mounted into the container.
 4. By running code in the Pod that calls the Kubernetes API directly (the only mode that can read a ConfigMap in another namespace or subscribe to API watches directly).
 
-```ascii
-+----------------------+        +----------------------+        +-------------------------+
-| Container Image      |        | Kubernetes Object    |        | Runtime View in Pod     |
-|----------------------|        |----------------------|        |-------------------------|
-| app binary           |        | ConfigMap            |        | env vars, args, or files|
-| libraries            |        | Secret               |        | env vars or files       |
-| default config       |        | projected volume     |        | merged read-only tree   |
-+----------------------+        +----------------------+        +-------------------------+
-          |                              |                              |
-          | same image across envs       | environment-specific data    | delivered by kubelet
-          +------------------------------+------------------------------+
-```
-
 **Lesson advice.** Classify every setting by two questions before writing YAML: is it confidential (ConfigMap vs Secret), and does the application read it once at startup or reload it from files? Match the Kubernetes injection method to the application's actual read behavior rather than the shortest manifest.
 
 > **Active learning prompt:** Your service needs `PAYMENTS_API_URL`, `FEATURE_CHECKOUT_V2`, and `PAYMENTS_API_TOKEN`. Which values belong in a ConfigMap, which belong in a Secret, and which injection pattern fits if the application reads only environment variables at startup?
@@ -94,40 +81,31 @@ A Pod and any [ConfigMap](https://v1-37.docs.kubernetes.io/docs/concepts/configu
 
 Every key under `data` maps to a UTF-8 string value, whereas `--from-file` stores non-UTF-8 file bytes under `binaryData` (base64-encoded), which `envFrom` does not import ([create_configmap.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/create/create_configmap.go#L296-L371), [kubelet_pods.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet_pods.go#L819-L826)). A text value can be a short setting like `info` or an entire multi-line file like `nginx.conf`. Kubernetes does not guess whether a file should stay whole or be split into individual keys; the `kubectl create configmap` flag decides ([kubectl create configmap](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_configmap/)).
 
-#### From literals (`--from-literal`)
+#### Imperative creation flags (`--from-literal`, `--from-file`, `--from-env-file`)
 
-Use `--from-literal=KEY=VALUE` when you have a small number of known key-value pairs ([kubectl create configmap](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_configmap/)). Add `--dry-run=client -o yaml` to preview the exact manifest before creating anything in a cluster:
+- [`--from-literal=KEY=VALUE`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_configmap/): creates one key per flag for short known values.
+- [`--from-file=PATH`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_configmap/) (or `--from-file=KEY=PATH`): stores an entire file under one key (its basename by default, or custom `KEY`), which becomes the filename in a mounted volume unless remapped with `items`. Kubernetes does **not** split `key=value` lines inside a file passed to `--from-file`.
+- [`--from-env-file=PATH`](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/#create-configmaps-from-files): parses each `KEY=VALUE` line into its own key. Blank lines and lines starting with `#` are ignored, quotes are kept literally as part of the value, and `--from-env-file` can be repeated to merge multiple env files.
+- [`--from-file=DIR/`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_configmap/): packages every regular file in the directory using its basename as the key. Non-regular entries (subdirectories, symlinks, devices, and pipes) are ignored. Because `.` is a valid ConfigMap key character (`[-._a-zA-Z0-9]+`), **regular dotfiles such as `.env` are included**, while a regular file with an invalid key name such as `notes.txt~` causes `kubectl` to fail with an error ([create_configmap.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/create/create_configmap.go#L296-L371), [validation.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apimachinery/pkg/util/validation/validation.go#L405-L420)).
+
+Add `--dry-run=client -o yaml` to preview any generated manifest before writing to a cluster:
 
 ```bash
+# Literals (one key per flag)
 kubectl create configmap app-config \
-  --from-literal=LOG_LEVEL=info \
-  --from-literal=CACHE_TTL_SECONDS=300 \
-  --from-literal=FEATURE_CHECKOUT_V2=true \
-  --dry-run=client -o yaml
+  --from-literal=LOG_LEVEL=info --from-literal=CACHE_TTL_SECONDS=300 \
+  --from-literal=FEATURE_CHECKOUT_V2=true --dry-run=client -o yaml
+
+# Single file (whole file under basename or custom key)
+kubectl create configmap app-file-config --from-file=/path/to/CONFIG.PROPERTIES --dry-run=client -o yaml
+kubectl create configmap app-file-config-v2 --from-file=application.properties=/path/to/CONFIG.PROPERTIES --dry-run=client -o yaml
+
+# Env file (each KEY=VALUE line becomes its own key) and directory import
+kubectl create configmap app-env-config --from-env-file=/path/to/APP.ENV --dry-run=client -o yaml
+kubectl create configmap app-directory-config --from-file=/path/to/CONFIG_DIR/ --dry-run=client -o yaml
 ```
 
-```yaml
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: app-config
-data:
-  CACHE_TTL_SECONDS: "300"
-  FEATURE_CHECKOUT_V2: "true"
-  LOG_LEVEL: info
-```
-
-#### From a single file (`--from-file`)
-
-[Use `--from-file=PATH` when the application expects an entire file under a single key.](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_configmap/) By default, the key name is the file's basename and the value is the full file content. Kubernetes does **not** split `key=value` lines inside a file passed to `--from-file`.
-
-```bash
-kubectl create configmap app-file-config \
-  --from-file=/path/to/CONFIG.PROPERTIES \
-  --dry-run=client -o yaml
-```
-
-For a file named `config.properties` containing three `key=value` lines, the resulting manifest keeps the whole file under one key:
+Compare how `--from-file=config.properties` keeps the whole file under one key whereas `--from-env-file=app.env` splits each line into its own key:
 
 ```yaml
 apiVersion: v1
@@ -139,29 +117,7 @@ data:
     database.host=orders-db.default.svc.cluster.local
     database.port=5432
     cache.enabled=true
-```
-
-To assign a custom key name instead of the local filename, pass `--from-file=KEY=PATH` ([kubectl create configmap](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_configmap/)). That key name becomes the filename inside a mounted volume unless the Pod remaps it with `items`:
-
-```bash
-kubectl create configmap app-file-config-v2 \
-  --from-file=application.properties=/path/to/CONFIG.PROPERTIES \
-  --dry-run=client -o yaml
-```
-
-#### From an env file (`--from-env-file`)
-
-[Use `--from-env-file=PATH` when each `KEY=VALUE` line in the file should become its own ConfigMap key.](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/#create-configmaps-from-files) Blank lines and lines starting with `#` are ignored, quotes are kept literally as part of the value, and `--from-env-file` can be repeated to merge multiple env files ([Configure a Pod to Use a ConfigMap](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/#create-configmaps-from-files)).
-
-```bash
-kubectl create configmap app-env-config \
-  --from-env-file=/path/to/APP.ENV \
-  --dry-run=client -o yaml
-```
-
-Unlike `--from-file`, the resulting manifest splits each parsed line into its own key:
-
-```yaml
+---
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -170,16 +126,6 @@ data:
   CACHE_TTL_SECONDS: "120"
   FEATURE_CHECKOUT_V2: "false"
   LOG_LEVEL: debug
-```
-
-#### From a directory (`--from-file=DIR/`)
-
-[When you pass a directory to `--from-file`, `kubectl` packages every regular file in that directory into the ConfigMap using its basename as the key.](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_configmap/) Non-regular entries (subdirectories, symlinks, devices, and pipes) are ignored ([kubectl create configmap](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_configmap/)). Because `.` is a valid ConfigMap key character (`[-._a-zA-Z0-9]+`), **regular dotfiles such as `.env` are included**, while a regular file with an invalid key name such as `notes.txt~` causes `kubectl` to fail with an error ([create_configmap.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/create/create_configmap.go#L296-L371), [validation.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apimachinery/pkg/util/validation/validation.go#L405-L420)).
-
-```bash
-kubectl create configmap app-directory-config \
-  --from-file=/path/to/CONFIG_DIR/ \
-  --dry-run=client -o yaml
 ```
 
 **Lesson advice.** Inspect a directory with `ls -la` before importing it with `--from-file=DIR/`. An overlooked `.env` file with local tokens will be copied straight into a plaintext ConfigMap.
@@ -273,32 +219,9 @@ spec:
       prefix: APP_
 ```
 
-#### Full volume mount
+#### Full volume mount and `items` projection
 
-[When you mount a ConfigMap as a volume without `items`, every key in the ConfigMap becomes a file named after the key inside `mountPath`.](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#using-configmaps-as-files-from-a-pod) [A ConfigMap volume is always mounted `readOnly`.](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#configmap) Because `orders-config` contains `LOG_LEVEL`, `application.yaml`, and `routes.yaml`, mounting it at `/etc/app` creates `/etc/app/LOG_LEVEL`, `/etc/app/application.yaml`, and `/etc/app/routes.yaml`:
-
-```yaml
-apiVersion: v1
-kind: Pod
-metadata:
-  name: app-config-volume
-spec:
-  containers:
-  - name: app
-    image: nginx:1.30.8
-    volumeMounts:
-    - name: app-config-volume
-      mountPath: /etc/app
-      readOnly: true
-  volumes:
-  - name: app-config-volume
-    configMap:
-      name: orders-config
-```
-
-Mounting a volume at an existing container directory hides the original files that the container image had in that directory ([Configure a Pod to Use a ConfigMap](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/#populate-a-volume-with-data-stored-in-a-configmap)). **Lesson advice.** Mount ConfigMaps into a dedicated directory (such as `/etc/app`) unless you intentionally want to replace the entire directory, or use `subPath` when you must replace only one file inside an existing directory.
-
-#### Selecting and renaming files with `items`
+[When you mount a ConfigMap as a volume without `items`, every key in the ConfigMap becomes a file named after the key inside `mountPath`.](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#using-configmaps-as-files-from-a-pod) [A ConfigMap volume is always mounted `readOnly`.](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#configmap) Mounting `orders-config` at `/etc/app` without `items` creates `/etc/app/LOG_LEVEL`, `/etc/app/application.yaml`, and `/etc/app/routes.yaml`. Mounting a volume at an existing container directory hides the original files that the container image had in that directory ([Configure a Pod to Use a ConfigMap](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/#populate-a-volume-with-data-stored-in-a-configmap)). **Lesson advice.** Mount ConfigMaps into a dedicated directory (such as `/etc/app`) unless you intentionally want to replace the entire directory, or use `subPath` when you must replace only one file inside an existing directory.
 
 [Add `items` to a ConfigMap volume when you want only specific keys projected or want different relative paths inside `mountPath`.](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#configmaps-and-pods) Unlisted keys are not created as files. [If an `items` entry names a key that does not exist in the ConfigMap, volume setup fails and blocks the Pod from starting unless the volume sets `optional: true`.](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/core/pod-v1/#ConfigMapVolumeSource)
 
@@ -395,18 +318,13 @@ kubectl create secret generic db-creds \
   --dry-run=client -o yaml
 ```
 
-To decode one key in a lab or approved debugging session, use JSONPath and `base64 -d`:
-
-```bash
-kubectl get secret <SECRET_NAME> -n <NAMESPACE> \
-  -o jsonpath='{.data.password}' | base64 -d
-```
-
-**Lesson advice.** Avoid printing real production Secrets into terminal scrollback, CI logs, or shell history.
+To decode one key in a lab or approved debugging session, run `kubectl get secret <SECRET_NAME> -n <NAMESPACE> -o jsonpath='{.data.password}' | base64 -d`. **Lesson advice.** Avoid printing real production Secrets into terminal scrollback, CI logs, or shell history.
 
 #### Writing Secret manifests: `stringData` vs `data`
 
 [In a hand-written manifest, `stringData` accepts plain text and Kubernetes merges it into `data` as base64 when storing the object.](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#restriction-names-data) If the same key appears in both `data` and `stringData`, `stringData` wins. Note that [`stringData` does not work well with Server-Side Apply](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#basic-authentication-secret), because the server clears `stringData` after merging it into `data`.
+
+[If you write `data` directly, every value must be a valid standard base64 string.](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#restriction-names-data) Characters outside standard base64 (such as `-` in `example-db-password`) are rejected by the API server with an illegal base64 error. When encoding a value on the command line, use `printf '%s' 'example-db-password' | base64` or `echo -n`—never plain `echo`, which appends a trailing newline (`\n`) that becomes part of the stored credential:
 
 ```yaml
 apiVersion: v1
@@ -417,15 +335,7 @@ type: Opaque
 stringData:
   username: orders_user
   password: example-db-password
-```
-
-[If you write `data` directly, every value must be a valid standard base64 string.](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#restriction-names-data) Characters outside standard base64 (such as `-` in `example-db-password`) are rejected by the API server with an illegal base64 error. When encoding a value on the command line, use `printf '%s'` or `echo -n`—never plain `echo`, which appends a trailing newline (`\n`) that becomes part of the stored credential:
-
-```bash
-printf '%s' 'example-db-password' | base64
-```
-
-```yaml
+---
 apiVersion: v1
 kind: Secret
 metadata:
@@ -502,34 +412,7 @@ spec:
 
 **Important permission check:** Because kubelet exposes Secret files as symlinks into `..data/`, `ls -l /etc/db-creds` prints symlink modes (`lrwxrwxrwx`) regardless of `defaultMode` ([atomic_writer.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/util/atomic_writer.go#L50-L56)). Use `ls -lL /etc/db-creds` to dereference the symlinks and inspect the real target file mode (`-r--------` for `0400`). Also check which UID (user ID) runs your application process: a root-owned `0400` file is readable by root, whereas a non-root container process needs matching group ownership (`fsGroup`, the Pod filesystem group ID, with `0440`) or matching file ownership.
 
-For TLS certificates, `kubectl create secret tls` requires an existing PEM-encoded (Privacy-Enhanced Mail text format) certificate and matching private key ([kubectl create secret tls](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_secret_tls/)):
-
-```bash
-kubectl create secret tls web-tls \
-  --cert=/path/to/TLS.CRT \
-  --key=/path/to/TLS.KEY \
-  --dry-run=client -o yaml
-```
-
-```yaml
-apiVersion: v1
-kind: Pod
-metadata:
-  name: tls-nginx
-spec:
-  containers:
-  - name: nginx
-    image: nginx:1.30.8
-    volumeMounts:
-    - name: tls-certs
-      mountPath: /etc/nginx/tls
-      readOnly: true
-  volumes:
-  - name: tls-certs
-    secret:
-      secretName: web-tls
-      defaultMode: 0400
-```
+For TLS certificates, preview a `kubernetes.io/tls` Secret from an existing PEM-encoded (Privacy-Enhanced Mail text format) certificate and matching private key with `kubectl create secret tls web-tls --cert=/path/to/TLS.CRT --key=/path/to/TLS.KEY --dry-run=client -o yaml` ([kubectl create secret tls](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_secret_tls/)), then mount `web-tls` using the same read-only `defaultMode: 0400` Secret volume pattern (for example at `/etc/nginx/tls`).
 
 | Secret Delivery Choice | Exposure Inside Container | Update Behavior | Typical Fit |
 |---|---|---|---|
@@ -560,29 +443,13 @@ Mount the Secret as a read-only volume (`readOnly: true`) with a restrictive `de
 
 #### Comparing update behavior
 
-Patching a mutable ConfigMap or Secret updates the API object in etcd once the request succeeds, but running Pods respond differently depending on how they consume it (syntax for patching a ConfigMap on `<CONTEXT>`):
-
-```bash
-kubectl --context <CONTEXT> patch configmap <CONFIGMAP_NAME> -n <NAMESPACE> \
-  --type merge \
-  -p '{"data":{"LOG_LEVEL":"debug"}}'
-```
-
-```ascii
-+----------------------+        +----------------------+        +-------------------------+
-| ConfigMap update     |        | Injection method     |        | Running Pod outcome     |
-|----------------------|        |----------------------|        |-------------------------|
-| LOG_LEVEL=debug      | -----> | env / envFrom        | -----> | old value until restart |
-| app.yaml changed     | -----> | full volume mount    | -----> | file refresh after sync |
-| nginx.conf changed   | -----> | subPath file mount   | -----> | stale until restart     |
-+----------------------+        +----------------------+        +-------------------------+
-```
+Patching a mutable ConfigMap or Secret (syntax: `kubectl --context <CONTEXT> patch configmap <CONFIGMAP_NAME> -n <NAMESPACE> --type merge -p '{"data":{"LOG_LEVEL":"debug"}}'`) updates the API object in etcd once the request succeeds, but running Pods respond differently depending on how they consume it: `env` / `envFrom` keep the startup value until container restart, full volume mounts refresh files after kubelet sync (requiring an app reload to apply), and `subPath` mounts stay stale until Pod recreation.
 
 #### Immutable ConfigMaps and Secrets
 
 [Since Kubernetes v1.21, you can set `immutable: true` on any ConfigMap or Secret.](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#configmap-immutable) <!-- exam-version-literal: historical 1.21 --> Once `immutable: true` is set, Kubernetes rejects changes to `data`, `binaryData`, and `immutable` (you cannot switch it back to mutable), while **object metadata such as labels and annotations can still be modified** ([ConfigMap API v1](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/core/config-map-v1/#ConfigMap), [Secret API v1](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/core/secret-v1/#Secret)).
 
-Immutability provides two production benefits: it prevents accidental in-place mutations that break running Pods, and it reduces load on `kube-apiserver` in large clusters because kubelet closes watches on immutable objects ([Immutable ConfigMaps](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#configmap-immutable)). To roll out a change, create a new versioned object (such as `app-config-v2`) and update the Deployment's Pod template so Kubernetes performs a tracked rolling update:
+Immutability provides two production benefits: it prevents accidental in-place mutations that break running Pods, and it reduces load on `kube-apiserver` in large clusters because kubelet closes watches on immutable objects ([Immutable ConfigMaps](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#configmap-immutable)). To roll out a change, create a new versioned object (such as `app-config-v2`) and update the Deployment's `spec.template` to reference `app-config-v2` so Kubernetes performs a tracked rolling update:
 
 ```yaml
 apiVersion: v1
@@ -593,29 +460,6 @@ immutable: true
 data:
   LOG_LEVEL: info
   CACHE_TTL_SECONDS: "300"
-```
-
-```yaml
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: orders-api
-spec:
-  replicas: 3
-  selector:
-    matchLabels:
-      app: orders-api
-  template:
-    metadata:
-      labels:
-        app: orders-api
-    spec:
-      containers:
-      - name: orders-api
-        image: nginx:1.30.8
-        envFrom:
-        - configMapRef:
-            name: app-config-v2
 ```
 
 #### Projected volumes
