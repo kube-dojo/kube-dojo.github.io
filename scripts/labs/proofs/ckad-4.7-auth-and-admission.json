@@ -1,0 +1,212 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/ckad/part4-environment/module-4.7-auth-and-admission.md",
+  "page_sha256": "cb9150a0638e6521b8c406ece06c916b3849bf690072cf094a3345c37e532675",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 1200,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 665,
+      "lang": "bash",
+      "sha256": "8c93a90da9b17008f2a71b5196cdd39a7e4a68464f16cb104c01bf723fe41b27",
+      "statements": 6,
+      "run": "required",
+      "preconditions": [
+        "rc=0; out=$(bash -c 'source \"$1\"; source \"$2\"' _ \"$__lp_out/b12s1.sh\" \"$__lp_out/b12s2.sh\" 2>&1) || rc=$?; printf 'standalone-cleanup rc=%s\\n%s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'This session did not create a lab cluster; nothing removed.'* ]]",
+        "set -e\nfor s in 1 2 3 4 5; do source \"$__lp_out/b1s${s}.sh\"; done\nstub=$(mktemp -d)\ntrap 'rm -rf -- \"$stub\"' EXIT\n# Missing kind\nmkdir -p \"$stub/nokind\"\nfor cmd in docker kubectl mktemp grep tr sed find rm rmdir printf; do p=$(command -v \"$cmd\") && ln -s \"$p\" \"$stub/nokind/$cmd\"; done\nrc=0; out=$(PATH=\"$stub/nokind\" authlab_setup 2>&1) || rc=$?; printf 'missing-kind rc=%s %s\\n' \"$rc\" \"$out\"\n[[ $rc -ne 0 && $out == *\"Missing required tool 'kind'\"* && -z ${AUTHLAB_DIR:-} ]]\n# Unsupported kubectl minor\nmkdir -p \"$stub/badkube\"\nprintf '#!/usr/bin/env bash\\necho \"Client Version: v1.34.0\"\\n' > \"$stub/badkube/kubectl\" && chmod +x \"$stub/badkube/kubectl\"\nrc=0; out=$(PATH=\"$stub/badkube:$PATH\" authlab_setup 2>&1) || rc=$?; printf 'bad-kubectl rc=%s %s\\n' \"$rc\" \"$out\"\n[[ $rc -ne 0 && $out == *'outside 1.36-1.38'* && -z ${AUTHLAB_DIR:-} ]]\n# Stopped Docker daemon\nmkdir -p \"$stub/nodocker\"\nprintf '#!/usr/bin/env bash\\nexit 1\\n' > \"$stub/nodocker/docker\" && chmod +x \"$stub/nodocker/docker\"\nrc=0; out=$(PATH=\"$stub/nodocker:$PATH\" authlab_setup 2>&1) || rc=$?; printf 'no-docker rc=%s %s\\n' \"$rc\" \"$out\"\n[[ $rc -ne 0 && $out == *'needs a running Docker daemon'* && -z ${AUTHLAB_DIR:-} ]]\n# Failed kind create cluster -> authk refused -> authlab_reset_setup recovers cleanly\nmkdir -p \"$stub/failkind\"\nprintf '#!/usr/bin/env bash\\nif [[ $1 == get ]]; then exit 0; fi\\necho \"simulated kind create failure\" >&2; exit 1\\n' > \"$stub/failkind/kind\" && chmod +x \"$stub/failkind/kind\"\nrc=0; PATH=\"$stub/failkind:$PATH\" authlab_setup || rc=$?\n[[ $rc -ne 0 && -d ${AUTHLAB_DIR:-} && -f \"$AUTHLAB_DIR/docker-id\" && -z ${AUTHLAB_CREATED:-} && -z ${AUTHLAB_READY:-} ]]\nrc=0; out=$(authk get pods 2>&1) || rc=$?; [[ $rc -ne 0 && $out == *'Setup did not finish'* ]]\nsaved_dir=$AUTHLAB_DIR\nrc=0; out=$(authlab_reset_setup 2>&1) || rc=$?; printf 'reset rc=%s %s\\n' \"$rc\" \"$out\"\n[[ $rc -eq 0 && $out == *'Reset failed Setup cleanly'* && ! -e $saved_dir ]]",
+        "set -e\nfor s in 1 2 3 4 5; do source \"$__lp_out/b1s${s}.sh\"; done\nauthlab_setup\nunset AUTHLAB_READY\nrc=0; out=$(authk get pods 2>&1) || rc=$?; [[ $rc -ne 0 && $out == *'Setup did not finish'* ]]\nprintf 'keep me\\n' > \"$AUTHLAB_DIR/learner-note.txt\"\nsource \"$__lp_out/b12s1.sh\"\nrc=0; out=$(source \"$__lp_out/b12s2.sh\" 2>&1) || rc=$?; printf 'extra-file-cleanup rc=%s\\n%s\\n' \"$rc\" \"$out\"\n[[ $rc -ne 0 && $out == *'holds files this lab did not create'* && -f \"$AUTHLAB_DIR/learner-note.txt\" ]]\nrm -f -- \"$AUTHLAB_DIR/learner-note.txt\"\nrc=0; out=$(source \"$__lp_out/b12s2.sh\" 2>&1) || rc=$?; printf 'retry-cleanup rc=%s\\n%s\\n' \"$rc\" \"$out\"\n[[ $rc -eq 0 && $out == *'Removed kind cluster'* ]]"
+      ],
+      "expect_output": [
+        "AUTHLAB_DIR=/tmp/ckad-authlab.",
+        "AUTHLAB_CLUSTER=ckad-authlab-",
+        "AUTHLAB_DOCKER_ID=",
+        "namespace/auth-lab created",
+        "serviceaccount/default condition met",
+        "Setup ready: cluster=ckad-authlab-"
+      ],
+      "verify": [
+        "[[ ${AUTHLAB_CREATED:-} == true && ${AUTHLAB_READY:-} == true && -d $AUTHLAB_DIR && -f $AUTHLAB_DIR/kubeconfig && -f $AUTHLAB_DIR/docker-id ]]",
+        "authk version | grep -Fq 'Server Version: v1.37.0'",
+        "set -eu\n# Verify theory preview commands (--dry-run=client -o yaml) and whoami -o yaml\ny=$(kubectl create role pod-inspector --dry-run=client -o yaml -n payments --verb=get,list,watch --resource=pods,deployments.apps) && [[ $y == *'name: pod-inspector'* && $y == *'apps'* ]]\ny=$(kubectl create role pod-log-reader --dry-run=client -o yaml -n payments --verb=get --resource=pods/log) && [[ $y == *'pods/log'* ]]\ny=$(kubectl create rolebinding pod-inspector-binding --dry-run=client -o yaml -n payments --role=pod-inspector --serviceaccount=payments:status-checker) && [[ $y == *'name: status-checker'* ]]\ny=$(kubectl create rolebinding pod-log-reader-binding --dry-run=client -o yaml -n payments --role=pod-log-reader --serviceaccount=payments:status-checker) && [[ $y == *'name: pod-log-reader'* ]]\ny=$(authk auth whoami -o yaml) && [[ $y == *'kind: SelfSubjectReview'* && $y == *'kubernetes-admin'* ]]"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Verify Your Identity and Build Least-Privilege App RBAC",
+      "line": 811,
+      "lang": "bash",
+      "sha256": "70f84896b934902ba35fdc00477c7e81a8eab0afcca5b2a57f8a9e22a5302641",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "rc=0; out=$(source \"$__lp_out/b3s1.sh\" 2>&1) || rc=$?; printf 'task1-missing rc=%s %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL:'* ]]",
+        "set -e\ntrap 'authk delete rolebinding app-reader-binding -n auth-lab --ignore-not-found >/dev/null 2>&1; authk delete role config-and-pod-reader -n auth-lab --ignore-not-found >/dev/null 2>&1; authk delete serviceaccount app-reader -n auth-lab --ignore-not-found >/dev/null 2>&1' EXIT\nauthk create serviceaccount app-reader -n auth-lab >/dev/null\nauthk apply -f - <<'EOF' >/dev/null\napiVersion: rbac.authorization.k8s.io/v1\nkind: Role\nmetadata:\n  name: config-and-pod-reader\n  namespace: auth-lab\nrules:\n- apiGroups: [\"\"]\n  resources: [\"pods\", \"configmaps\"]\n  verbs: [\"get\", \"list\", \"watch\"]\n- apiGroups: [\"\"]\n  resources: [\"pods/log\"]\n  verbs: [\"get\", \"list\"]\nEOF\nauthk create rolebinding app-reader-binding -n auth-lab --role=config-and-pod-reader --serviceaccount=auth-lab:app-reader >/dev/null\nrc=0; out=$(source \"$__lp_out/b3s1.sh\" 2>&1) || rc=$?; printf 'task1-nearmiss rc=%s %s\\n' \"$rc\" \"$out\"\n[[ $rc -ne 0 && $out == *'FAIL:'* ]]"
+      ],
+      "expect_output": [
+        "kubernetes-admin",
+        "serviceaccount/app-reader created",
+        "role.rbac.authorization.k8s.io/config-and-pod-reader created",
+        "rolebinding.rbac.authorization.k8s.io/app-reader-binding created",
+        "system:serviceaccount:auth-lab:app-reader",
+        "yes",
+        "Failed as expected: no"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 1: Verify Your Identity and Build Least-Privilege App RBAC",
+      "line": 845,
+      "lang": "bash",
+      "sha256": "fa61975cd674b14f3d49645b2beaa34098ee3133eca406d750f3cecacb3c927f",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS: Task 1 verified"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 2: Scope a `ClusterRole` to One Namespace and Observe `roleRef` Immutability",
+      "line": 890,
+      "lang": "bash",
+      "sha256": "b65bc3e2043c65bd174df4aebf09f100b6f1f2f8d1be9eafbfa9ea3221db1b62",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "rc=0; out=$(source \"$__lp_out/b5s1.sh\" 2>&1) || rc=$?; printf 'task2-missing rc=%s %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL:'* ]]",
+        "set -e\ntrap 'authk delete clusterrolebinding deploy-viewer-too-wide --ignore-not-found >/dev/null 2>&1; authk delete clusterrole deploy-viewer --ignore-not-found >/dev/null 2>&1' EXIT\nauthk create clusterrole deploy-viewer --verb=get,list --resource=deployments.apps >/dev/null\nauthk create clusterrolebinding deploy-viewer-too-wide --clusterrole=deploy-viewer --serviceaccount=auth-lab:app-reader >/dev/null\nrc=0; out=$(source \"$__lp_out/b5s1.sh\" 2>&1) || rc=$?; printf 'task2-nearmiss rc=%s %s\\n' \"$rc\" \"$out\"\n[[ $rc -ne 0 && $out == *'FAIL:'* ]]"
+      ],
+      "expect_output": [
+        "clusterrole.rbac.authorization.k8s.io/deploy-viewer created",
+        "rolebinding.rbac.authorization.k8s.io/deploy-viewer-auth-lab created",
+        "yes",
+        "Failed as expected: no",
+        "field is immutable"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 2: Scope a `ClusterRole` to One Namespace and Observe `roleRef` Immutability",
+      "line": 909,
+      "lang": "bash",
+      "sha256": "b70af6aef62ceab3dd039d073931c59308737a1c3096eb9605619017b3755cd1",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS: Task 2 verified"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 3: Enforce PSA `restricted:v1.37` and Diagnose a Blocked Deployment",
+      "line": 952,
+      "lang": "bash",
+      "sha256": "40fbdc250e940537510ec28a7f6567d023bf886397488a33c6c1ec2396febcac",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "rc=0; out=$(source \"$__lp_out/b7s1.sh\" 2>&1) || rc=$?; printf 'task3-missing rc=%s %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL:'* ]]",
+        "set -e\ntrap 'authk delete deploy web-check -n auth-lab --ignore-not-found --wait=true --timeout=60s >/dev/null 2>&1; authk label namespace auth-lab pod-security.kubernetes.io/enforce- pod-security.kubernetes.io/enforce-version- pod-security.kubernetes.io/warn- pod-security.kubernetes.io/warn-version- >/dev/null 2>&1' EXIT\nauthk label --overwrite namespace auth-lab pod-security.kubernetes.io/enforce=baseline pod-security.kubernetes.io/enforce-version=v1.37 pod-security.kubernetes.io/warn=restricted pod-security.kubernetes.io/warn-version=v1.37 >/dev/null\nauthk apply -f - <<'EOF' >/dev/null\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: web-check\n  namespace: auth-lab\nspec:\n  replicas: 1\n  selector:\n    matchLabels:\n      app: web-check\n  template:\n    metadata:\n      labels:\n        app: web-check\n    spec:\n      serviceAccountName: app-reader\n      terminationGracePeriodSeconds: 5\n      containers:\n      - name: app\n        image: busybox:1.37.0@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec\n        command: ['sh', '-c', 'sleep 3600']\nEOF\nauthk rollout status deploy/web-check -n auth-lab --timeout=180s >/dev/null\nrc=0; out=$(source \"$__lp_out/b7s1.sh\" 2>&1) || rc=$?; printf 'task3-nearmiss rc=%s %s\\n' \"$rc\" \"$out\"\n[[ $rc -ne 0 && $out == *'FAIL:'* ]]"
+      ],
+      "expect_output": [
+        "namespace/auth-lab labeled",
+        "deployment.apps/web-check created",
+        "violates PodSecurity \"restricted:v1.37\""
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 3: Enforce PSA `restricted:v1.37` and Diagnose a Blocked Deployment",
+      "line": 1019,
+      "lang": "bash",
+      "sha256": "7461b003d757c9146cac75e11acfe24e1d9bf747689ebaa70305fed4ea96c3c4",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS: Task 3 verified"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 4: Remediate the Deployment to Pass `restricted` and Start Non-Root",
+      "line": 1066,
+      "lang": "bash",
+      "sha256": "7fc2a9f9cf0912982d287346e26b8b6a7779a76b78027d6671e3f0299e3cf3fb",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "rc=0; out=$(source \"$__lp_out/b9s1.sh\" 2>&1) || rc=$?; printf 'task4-blocked rc=%s %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL:'* ]]",
+        "set -e\ntrap 'authk label --overwrite namespace auth-lab pod-security.kubernetes.io/enforce=restricted >/dev/null 2>&1; authk delete pods -l app=web-check -n auth-lab --ignore-not-found --wait=true --timeout=60s >/dev/null 2>&1' EXIT\nauthk label --overwrite namespace auth-lab pod-security.kubernetes.io/enforce=baseline >/dev/null\nauthk rollout status deploy/web-check -n auth-lab --timeout=180s >/dev/null\nrc=0; out=$(source \"$__lp_out/b9s1.sh\" 2>&1) || rc=$?; printf 'task4-nearmiss rc=%s %s\\n' \"$rc\" \"$out\"\n[[ $rc -ne 0 && $out == *'FAIL:'* ]]"
+      ],
+      "expect_output": [
+        "deployment.apps/web-check configured",
+        "successfully rolled out",
+        "1000"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 4: Remediate the Deployment to Pass `restricted` and Start Non-Root",
+      "line": 1108,
+      "lang": "bash",
+      "sha256": "4e74fc52b27a540fe9ca025e5fba209f2afeb92cd77918dddb09dfcd3bdfdcd0",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS: Task 4 verified"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 5: Enforce a `ValidatingAdmissionPolicy` on Direct Deployment Writes",
+      "line": 1152,
+      "lang": "bash",
+      "sha256": "6ecb827fa81f715d68410171aac469ea1189ceb26db1860500396d5c7cc53b9e",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "rc=0; out=$(source \"$__lp_out/b11s1.sh\" 2>&1) || rc=$?; printf 'task5-missing rc=%s %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL:'* ]]",
+        "set -e\ntrap 'authk delete validatingadmissionpolicybinding max-three-replicas-staging.example.com --ignore-not-found >/dev/null 2>&1; authk delete validatingadmissionpolicy max-three-replicas.example.com --ignore-not-found >/dev/null 2>&1; authk label namespace auth-lab environment- >/dev/null 2>&1' EXIT\nauthk label namespace auth-lab environment=staging --overwrite >/dev/null\nauthk apply -f - <<'EOF' >/dev/null\napiVersion: admissionregistration.k8s.io/v1\nkind: ValidatingAdmissionPolicy\nmetadata:\n  name: max-three-replicas.example.com\nspec:\n  failurePolicy: Fail\n  matchConstraints:\n    resourceRules:\n    - apiGroups: [\"apps\"]\n      apiVersions: [\"v1\"]\n      operations: [\"CREATE\", \"UPDATE\"]\n      resources: [\"deployments\"]\n  validations:\n  - expression: \"object.spec.replicas <= 3\"\n    message: \"Direct Deployment writes in staging may not exceed 3 replicas.\"\n---\napiVersion: admissionregistration.k8s.io/v1\nkind: ValidatingAdmissionPolicyBinding\nmetadata:\n  name: max-three-replicas-staging.example.com\nspec:\n  policyName: max-three-replicas.example.com\n  validationActions: [Warn]\n  matchResources:\n    namespaceSelector:\n      matchLabels:\n        environment: staging\nEOF\nrc=0; out=$(source \"$__lp_out/b11s1.sh\" 2>&1) || rc=$?; printf 'task5-nearmiss rc=%s %s\\n' \"$rc\" \"$out\"\n[[ $rc -ne 0 && $out == *'FAIL:'* ]]"
+      ],
+      "expect_output": [
+        "namespace/auth-lab labeled",
+        "validatingadmissionpolicy.admissionregistration.k8s.io/max-three-replicas.example.com created",
+        "validatingadmissionpolicybinding.admissionregistration.k8s.io/max-three-replicas-staging.example.com created",
+        "Failed as expected:",
+        "Direct Deployment writes in staging may not exceed 3 replicas.",
+        "successfully rolled out"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 5: Enforce a `ValidatingAdmissionPolicy` on Direct Deployment Writes",
+      "line": 1211,
+      "lang": "bash",
+      "sha256": "5b2ce1c1453fb98030e214fc44662fbe77b39231ad68fbc1106b05fb09751ca4",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS: Task 5 verified"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Cleanup",
+      "line": 1240,
+      "lang": "bash",
+      "sha256": "fc33660cb62c77da759ee06c6d6f499003235cdc32184ebfec2651f82a321fd6",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Removed kind cluster ckad-authlab-"
+      ],
+      "verify": [
+        "[[ -z ${AUTHLAB_CREATED+x} && -z ${AUTHLAB_READY+x} && -z ${AUTHLAB_CLUSTER+x} && -z ${AUTHLAB_DIR+x} && -z ${AUTHLAB_DOCKER_ID+x} ]] && ! declare -F authk >/dev/null",
+        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -q '^ckad-authlab-' <<<\"$clusters\"",
+        "! compgen -G '/tmp/ckad-authlab.*' >/dev/null"
+      ]
+    }
+  ]
+}
