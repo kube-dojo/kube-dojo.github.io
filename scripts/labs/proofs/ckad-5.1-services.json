@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckad/part5-networking/module-5.1-services.md",
-  "page_sha256": "208d7840912670ce68767a7b73a3a0ba18473d716956b6466ffb871304d4b47f",
+  "page_sha256": "86109cdbbbd19f5193f13e48359b5323a241b1e21838b798836fbb1e849ad286",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -10,7 +10,7 @@
       "heading": "Setup",
       "line": 569,
       "lang": "bash",
-      "sha256": "d418feb4b27438f2bbdfff6a35721af3ae30dc08d84259b103b427e2ea34e120",
+      "sha256": "c8213f3e320fb9b35ac789bf3687c733318c7ecd5f444631b0cb1afb90af4151",
       "statements": 8,
       "run": "required",
       "preconditions": [
@@ -35,7 +35,7 @@
     {
       "n": 2,
       "heading": "Setup",
-      "line": 702,
+      "line": 689,
       "lang": "bash",
       "sha256": "fd6bb125a7100d3fa97a6d6fb14ae2e496933a94abb79fb8ddd8557c1a820109",
       "statements": 4,
@@ -55,7 +55,7 @@
     {
       "n": 3,
       "heading": "Part 1: ClusterIP Service and DNS",
-      "line": 756,
+      "line": 743,
       "lang": "bash",
       "sha256": "7bd0a31579f9e8257eb11cac9b9a8395342b08181d48102a115d994b3ae5acd8",
       "statements": 6,
@@ -73,9 +73,9 @@
     {
       "n": 4,
       "heading": "Part 1: ClusterIP Service and DNS",
-      "line": 769,
+      "line": 756,
       "lang": "bash",
-      "sha256": "2faab038c767e1d2ab6f2d9d5eb9f72701b297a83898e140a90a0382e70026ea",
+      "sha256": "c07454cb9bae9ff081886278cd0e337d0a61d01ead8650f244b0cf7cedb8e024",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -89,7 +89,7 @@
     {
       "n": 5,
       "heading": "Part 2: NodePort Service",
-      "line": 800,
+      "line": 785,
       "lang": "bash",
       "sha256": "501d1e632f7c80eb4c1f8073b4d7bb284a63cd372dcc031526ddaa2fb1603617",
       "statements": 6,
@@ -107,9 +107,9 @@
     {
       "n": 6,
       "heading": "Part 2: NodePort Service",
-      "line": 813,
+      "line": 798,
       "lang": "bash",
-      "sha256": "3bccf18c24ebc7d9d3dc9a3e33353a94e915280c6c1549e2b7faf35fd8d3456e",
+      "sha256": "3fbe676abcb918c84450e4dc3b89edde872acb54e875b86f7dafb8a0f27f57bd",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -124,7 +124,7 @@
     {
       "n": 7,
       "heading": "Part 3: Debug No Endpoints",
-      "line": 845,
+      "line": 828,
       "lang": "bash",
       "sha256": "1354274037b90206ffa544de6e5f44ea5142b2ed53b8a0e133dfab6f10f46fa4",
       "statements": 7,
@@ -145,9 +145,9 @@
     {
       "n": 8,
       "heading": "Part 3: Debug No Endpoints",
-      "line": 870,
+      "line": 853,
       "lang": "bash",
-      "sha256": "a357f9bc276a0e6f68d3c13cf81e38538b5eba366f13577e94ab3afcb12b45ce",
+      "sha256": "598181ea3c8f1f6e9f455548700e7d5eb2ce06f1748d512274a3d0c6c7ef0b37",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -160,7 +160,7 @@
     {
       "n": 9,
       "heading": "Part 4: Multi-Port, Session Affinity, Headless, ExternalName, and LoadBalancer",
-      "line": 902,
+      "line": 883,
       "lang": "bash",
       "sha256": "35ba5eab66df5bc2b2450b651d9e0ae4d01c05cd7db6a838ea242cde35236ce3",
       "statements": 10,
@@ -184,9 +184,9 @@
     {
       "n": 10,
       "heading": "Part 4: Multi-Port, Session Affinity, Headless, ExternalName, and LoadBalancer",
-      "line": 959,
+      "line": 940,
       "lang": "bash",
-      "sha256": "378336236949a57a93ea9bb41754a2430b372f04359764e123af684c0868201d",
+      "sha256": "e93928c0d61b4e3176eda097fb217434a69ea5365e2043a853eb8182a84d1460",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -196,14 +196,14 @@
         "svclab() { if [[ $* == *'get svc web-multi'* && $* == *'.spec.ports[*]'* ]]; then printf 'metrics:9090:9090\\nhttp:80:http\\n'; else command kubectl --kubeconfig \"$SVCLAB_DIR/kubeconfig\" --cache-dir \"$SVCLAB_DIR/cache\" --context \"kind-$SVCLAB_CLUSTER\" --namespace ckad-svc-lab \"$@\"; fi; }; out=$(source \"$__lp_out/b10s1.sh\" 2>&1); rc=$?; printf 'reversed-ports Part 4 rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -eq 0 && $out == *'PASS: Part 4 verified'* ]]",
         "svclab() { if [[ $* == *'sessionAffinity'* ]]; then echo 'None/'; else command kubectl --kubeconfig \"$SVCLAB_DIR/kubeconfig\" --cache-dir \"$SVCLAB_DIR/cache\" --context \"kind-$SVCLAB_CLUSTER\" --namespace ckad-svc-lab \"$@\"; fi; }; out=$(source \"$__lp_out/b10s1.sh\" 2>&1); rc=$?; printf 'wrong-affinity Part 4 rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: web-multi affinity mismatch'* ]]",
         "svclab() { if [[ $* == *'get svc web-multi'* && $* == *'.spec.ports[*]'* ]]; then printf 'http:80:8080\\nmetrics:9090:9090\\n'; else command kubectl --kubeconfig \"$SVCLAB_DIR/kubeconfig\" --cache-dir \"$SVCLAB_DIR/cache\" --context \"kind-$SVCLAB_CLUSTER\" --namespace ckad-svc-lab \"$@\"; fi; }; out=$(source \"$__lp_out/b10s1.sh\" 2>&1); rc=$?; printf 'wrong-targetPort Part 4 rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: web-multi ports mismatch'* ]]",
-        "svclab() { if [[ $* == *'kubernetes.io/service-name=web-multi'* ]]; then echo ''; else command kubectl --kubeconfig \"$SVCLAB_DIR/kubeconfig\" --cache-dir \"$SVCLAB_DIR/cache\" --context \"kind-$SVCLAB_CLUSTER\" --namespace ckad-svc-lab \"$@\"; fi; }; out=$(source \"$__lp_out/b10s1.sh\" 2>&1); rc=$?; printf 'zero-endpoints Part 4 rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: expected 3 ready endpoints for web-multi'* ]]",
+        "svclab() { if [[ $* == *'kubernetes.io/service-name=web-multi'* ]]; then echo ''; else command kubectl --kubeconfig \"$SVCLAB_DIR/kubeconfig\" --cache-dir \"$SVCLAB_DIR/cache\" --context \"kind-$SVCLAB_CLUSTER\" --namespace ckad-svc-lab \"$@\"; fi; }; out=$(source \"$__lp_out/b10s1.sh\" 2>&1); rc=$?; printf 'zero-endpoints Part 4 rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: web-multi did not reach 3 ready endpoints'* ]]",
         "svclab() { if [[ $* == *'nslookup web-alias.ckad-svc-lab.svc.cluster.local'* ]]; then echo 'Name: web-alias'; else command kubectl --kubeconfig \"$SVCLAB_DIR/kubeconfig\" --cache-dir \"$SVCLAB_DIR/cache\" --context \"kind-$SVCLAB_CLUSTER\" --namespace ckad-svc-lab \"$@\"; fi; }; out=$(source \"$__lp_out/b10s1.sh\" 2>&1); rc=$?; printf 'missing-cname Part 4 rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: web-alias DNS missing CNAME'* ]]"
       ]
     },
     {
       "n": 11,
       "heading": "Drill 1: Create ClusterIP Service (Target: 1 minute)",
-      "line": 1006,
+      "line": 985,
       "lang": "bash",
       "sha256": "a0d3ccdc3d64132484b22c715b2f3d593d99a89a54a0fe3ccd42b01e276a2202",
       "statements": 4,
@@ -221,9 +221,9 @@
     {
       "n": 12,
       "heading": "Drill 1: Create ClusterIP Service (Target: 1 minute)",
-      "line": 1017,
+      "line": 996,
       "lang": "bash",
-      "sha256": "622e899e40c89a5434a0243a75539c5544e5b63853beb570a03453b597b967f9",
+      "sha256": "72e7b0ccb824fe0f78f4b1c870f8e5999eaa212ad44675190a905fa482b04b89",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -233,7 +233,7 @@
     {
       "n": 13,
       "heading": "Drill 1: Create ClusterIP Service (Target: 1 minute)",
-      "line": 1032,
+      "line": 1009,
       "lang": "bash",
       "sha256": "bc3ae3dde21638042b1502c09ee69cd21384bcc59a7ff9ec2127bcdeddf059e4",
       "statements": 1,
@@ -246,7 +246,7 @@
     {
       "n": 14,
       "heading": "Drill 2: Create NodePort Service (Target: 2 minutes)",
-      "line": 1050,
+      "line": 1027,
       "lang": "bash",
       "sha256": "17cce19cf41e3a3a64e5adc17e83c32e9a0222aea50b0ca6a04a5a0140ba6460",
       "statements": 5,
@@ -264,9 +264,9 @@
     {
       "n": 15,
       "heading": "Drill 2: Create NodePort Service (Target: 2 minutes)",
-      "line": 1062,
+      "line": 1039,
       "lang": "bash",
-      "sha256": "2e83e8d636dc96d33e8b07003c685280dc13e3f95cc0ea4f65a6caa4721ef391",
+      "sha256": "82af86514d75cfca78dea8b80c511366fc5ef13a16d4c48d667cb2ae2de0d38a",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -279,7 +279,7 @@
     {
       "n": 16,
       "heading": "Drill 2: Create NodePort Service (Target: 2 minutes)",
-      "line": 1080,
+      "line": 1055,
       "lang": "bash",
       "sha256": "b40535de4ba60c72fe05dc56bd357d6e7eefa0b947a618eb00626487657f9fbd",
       "statements": 1,
@@ -292,7 +292,7 @@
     {
       "n": 17,
       "heading": "Drill 3: Test DNS Resolution (Target: 2 minutes)",
-      "line": 1098,
+      "line": 1073,
       "lang": "bash",
       "sha256": "f4735d48773a7015991762dd6d7bfc6921e038adb94c0a49fc8a497aeca82ada",
       "statements": 5,
@@ -311,22 +311,22 @@
     {
       "n": 18,
       "heading": "Drill 3: Test DNS Resolution (Target: 2 minutes)",
-      "line": 1110,
+      "line": 1085,
       "lang": "bash",
-      "sha256": "01c996086cc6f621e46508964b109b84ada243613dece6cd7e9e615348ab117a",
+      "sha256": "4f381fca90d65acec5d15ba6ce064685b0cf1c4ebc274de11c9c2ee4f746c6d5",
       "statements": 1,
       "run": "required",
       "expect_output": [
         "PASS: Drill 3 verified (DNS returned "
       ],
       "verify": [
-        "svclab() { if [[ $* == *'kubernetes.io/service-name=drill3'* ]]; then echo ''; else command kubectl --kubeconfig \"$SVCLAB_DIR/kubeconfig\" --cache-dir \"$SVCLAB_DIR/cache\" --context \"kind-$SVCLAB_CLUSTER\" --namespace ckad-svc-lab \"$@\"; fi; }; out=$(source \"$__lp_out/b18s1.sh\" 2>&1); rc=$?; printf 'zero-endpoints Drill 3 rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: expected 1 ready endpoint for drill3'* ]]"
+        "svclab() { if [[ $* == *'kubernetes.io/service-name=drill3'* ]]; then echo ''; else command kubectl --kubeconfig \"$SVCLAB_DIR/kubeconfig\" --cache-dir \"$SVCLAB_DIR/cache\" --context \"kind-$SVCLAB_CLUSTER\" --namespace ckad-svc-lab \"$@\"; fi; }; out=$(source \"$__lp_out/b18s1.sh\" 2>&1); rc=$?; printf 'zero-endpoints Drill 3 rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: drill3 did not reach 1 ready endpoints'* ]]"
       ]
     },
     {
       "n": 19,
       "heading": "Drill 3: Test DNS Resolution (Target: 2 minutes)",
-      "line": 1128,
+      "line": 1101,
       "lang": "bash",
       "sha256": "3936c96c44ac82bd605c0a6dc566f5804813b40ef5125ad30eb4111ed0184170",
       "statements": 1,
@@ -339,7 +339,7 @@
     {
       "n": 20,
       "heading": "Drill 4: Multi-Port Service with Named Ports (Target: 2 minutes)",
-      "line": 1146,
+      "line": 1119,
       "lang": "bash",
       "sha256": "bf28944dfd70c0019cb05a09785cfc976f2c3b21ae7188177ac3719ebcd56711",
       "statements": 5,
@@ -357,9 +357,9 @@
     {
       "n": 21,
       "heading": "Drill 4: Multi-Port Service with Named Ports (Target: 2 minutes)",
-      "line": 1191,
+      "line": 1164,
       "lang": "bash",
-      "sha256": "e7192e4e2bb76763fd275ab9ca600394522eadf386b673438d676f9c60e5cc9d",
+      "sha256": "f24838adeea0024e500a65c36e7086bd6075fec4a1ec1e464440da3cad423ec7",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -372,7 +372,7 @@
     {
       "n": 22,
       "heading": "Drill 4: Multi-Port Service with Named Ports (Target: 2 minutes)",
-      "line": 1210,
+      "line": 1181,
       "lang": "bash",
       "sha256": "1a3fd11e425bcf6948c2560beb2581c032535bd98abbf78fbcadbb59e0dcc3f8",
       "statements": 1,
@@ -385,7 +385,7 @@
     {
       "n": 23,
       "heading": "Drill 5: Debug Service Connectivity (Target: 3 minutes)",
-      "line": 1228,
+      "line": 1199,
       "lang": "bash",
       "sha256": "e9c228b1f88b5289679c13189dca5c04f0594bf2397c1df2067f4c5ffe408b8b",
       "statements": 9,
@@ -406,9 +406,9 @@
     {
       "n": 24,
       "heading": "Drill 5: Debug Service Connectivity (Target: 3 minutes)",
-      "line": 1255,
+      "line": 1226,
       "lang": "bash",
-      "sha256": "276bc8e89dc1cd19fae25bf1a665199ed3efb256df68c7c448abeef0dcdb72ed",
+      "sha256": "0dc232f90224b726812ed121a9fd2c507bf2d83f5e3a91db9c00da06f53f366b",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -418,7 +418,7 @@
     {
       "n": 25,
       "heading": "Drill 5: Debug Service Connectivity (Target: 3 minutes)",
-      "line": 1271,
+      "line": 1240,
       "lang": "bash",
       "sha256": "f00b6e73409b0c17faf21e3ef9472e09ea65f9a454fde1436c50209148272762",
       "statements": 1,
@@ -431,7 +431,7 @@
     {
       "n": 26,
       "heading": "Drill 6: Cross-Namespace Service Access (Target: 3 minutes)",
-      "line": 1289,
+      "line": 1258,
       "lang": "bash",
       "sha256": "c8a6ff4a1e792c5a8446a001fa9e954e0806df7b99cd07af36ae02146f7cccda",
       "statements": 1,
@@ -453,7 +453,7 @@
     {
       "n": 27,
       "heading": "Cleanup",
-      "line": 1349,
+      "line": 1318,
       "lang": "bash",
       "sha256": "ac736104a39f249b42b4a0a05dbbea6dc14c24dbc3d6fb6fe20bf9bd34c68156",
       "statements": 2,

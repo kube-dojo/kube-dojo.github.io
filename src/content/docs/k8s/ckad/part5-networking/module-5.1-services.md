@@ -590,7 +590,7 @@ svclab_wait_ready() {  # usage: svclab_wait_ready <service> <ready count> [max a
         return 0
       fi
     fi
-    sleep 2
+    (( attempt < max )) && sleep 2
   done
   echo "FAIL: $1 did not reach $2 ready endpoints (last kubectl exit $rc, last ready count $count)" >&2
   return 1
@@ -621,39 +621,26 @@ svclab_must_fail() {  # usage: svclab_must_fail '<expected substring>' <command.
 }
 svclab_reset_setup() {  # usage: svclab_reset_setup [--keep-cluster]
   local clusters daemon recorded extra keep=false
-  if [[ ${1:-} == --keep-cluster && $# -eq 1 ]]; then
-    keep=true
-  elif [[ $# -ne 0 ]]; then
-    echo 'Usage: svclab_reset_setup [--keep-cluster]' >&2; return 1
-  fi
-  if [[ ${SVCLAB_CREATED:-} == true ]]; then
-    echo "Cluster '${SVCLAB_CLUSTER:-unknown}' was already created; run the Cleanup block below before retrying Setup." >&2; return 1
-  fi
-  if [[ ! ${SVCLAB_DIR:-} =~ ^/tmp/ckad-svc\.[[:alnum:]]{8}$ || ! -d $SVCLAB_DIR ||
-    ${SVCLAB_CLUSTER:-} != "ckad-svc-$(printf %s "${SVCLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
+  [[ ${1:-} == --keep-cluster && $# -eq 1 ]] && keep=true || [[ $# -eq 0 ]] || { echo 'Usage: svclab_reset_setup [--keep-cluster]' >&2; return 1; }
+  [[ ${SVCLAB_CREATED:-} != true ]] || { echo "Cluster '${SVCLAB_CLUSTER:-unknown}' was already created; run the Cleanup block below before retrying Setup." >&2; return 1; }
+  [[ ${SVCLAB_DIR:-} =~ ^/tmp/ckad-svc\.[[:alnum:]]{8}$ && -d $SVCLAB_DIR &&
+    ${SVCLAB_CLUSTER:-} == "ckad-svc-$(printf %s "${SVCLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]] || {
     echo 'No failed Setup directory recorded in this shell; nothing removed.' >&2; return 1
-  fi
-  if ! recorded=$(<"$SVCLAB_DIR/docker-id") || [[ -z $recorded || $recorded != "${SVCLAB_DOCKER_ID:-}" ]]; then
+  }
+  recorded=$(<"$SVCLAB_DIR/docker-id") && [[ -n $recorded && $recorded == "${SVCLAB_DOCKER_ID:-}" ]] || {
     echo "The daemon record $SVCLAB_DIR/docker-id is missing or differs from SVCLAB_DOCKER_ID; nothing removed." >&2; return 1
-  fi
+  }
   if [[ $keep == false ]]; then
-    if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
-      echo "Docker is not answering from the daemon Setup used ($recorded); nothing removed." >&2; return 1
-    fi
-    if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
-      echo "Cannot list kind clusters; kept $SVCLAB_DIR." >&2; return 1
-    fi
-    if grep -qx -- "$SVCLAB_CLUSTER" <<<"$clusters"; then
+    daemon=$(docker info --format '{{.ID}}' 2>/dev/null) && [[ $daemon == "$recorded" ]] || { echo "Docker is not answering from the daemon Setup used ($recorded); nothing removed." >&2; return 1; }
+    clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || { echo "Cannot list kind clusters; kept $SVCLAB_DIR." >&2; return 1; }
+    ! grep -qx -- "$SVCLAB_CLUSTER" <<<"$clusters" || {
       echo "Cluster $SVCLAB_CLUSTER exists. If it already existed before Setup, run: svclab_reset_setup --keep-cluster; if Setup created it, set SVCLAB_CREATED=true and run the Cleanup block." >&2; return 1
-    fi
+    }
   fi
-  if ! extra=$(find "$SVCLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id ! -name kubeconfig ! -name cache -print -quit) || [[ -n $extra ]]; then
+  extra=$(find "$SVCLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id ! -name kubeconfig ! -name cache -print -quit) && [[ -z $extra ]] || {
     echo "$SVCLAB_DIR holds unexpected files (${extra:-unreadable}); move them out and retry." >&2; return 1
-  fi
-  rm -rf -- "$SVCLAB_DIR/cache" &&
-    rm -f -- "$SVCLAB_DIR/kubeconfig" &&
-    rm -f -- "$SVCLAB_DIR/docker-id" &&
-    rmdir -- "$SVCLAB_DIR" || { printf '%s\n' "$recorded" > "$SVCLAB_DIR/docker-id"; return 1; }
+  }
+  rm -rf -- "$SVCLAB_DIR/cache" && rm -f -- "$SVCLAB_DIR/kubeconfig" "$SVCLAB_DIR/docker-id" && rmdir -- "$SVCLAB_DIR" || { printf '%s\n' "$recorded" > "$SVCLAB_DIR/docker-id"; return 1; }
   echo "Cleared failed Setup state ($SVCLAB_DIR); you can re-run Setup."
   unset SVCLAB_DIR SVCLAB_CLUSTER SVCLAB_DOCKER_ID
 }
@@ -772,9 +759,7 @@ svclab_wait_http http://web:80
   spec=$(svclab get svc web -o jsonpath='{.spec.type}/{.spec.ports[0].port}/{.spec.ports[0].targetPort}')
   [[ $spec == "ClusterIP/80/http" ]] || { echo "FAIL: expected ClusterIP/80/http, got $spec" >&2; exit 1; }
   vip=$(svclab get svc web -o jsonpath='{.spec.clusterIP}')
-  ready=$(svclab get endpointslices -l kubernetes.io/service-name=web \
-    -o jsonpath='{range .items[*].endpoints[*]}{.conditions.ready}{"\n"}{end}' | grep -cx true || true)
-  [[ $ready -eq 3 ]] || { echo "FAIL: expected 3 ready endpoints for web, got $ready" >&2; exit 1; }
+  svclab_wait_ready web 3 1 >/dev/null
   dns=$(svclab exec client -- nslookup web.ckad-svc-lab.svc.cluster.local)
   grep -Fx "Address: $vip" <<<"$dns" >/dev/null || { echo "FAIL: DNS did not return $vip" >&2; exit 1; }
   svclab_wait_http http://web:80 5 >/dev/null
@@ -818,9 +803,7 @@ svclab_wait_http "http://${SVCLAB_NODE_IP}:${SVCLAB_NP}"
   [[ $spec == "NodePort/80/http" && $np -ge 30000 && $np -le 32767 ]] || {
     echo "FAIL: expected NodePort/80/http with nodePort in 30000-32767, got spec=$spec nodePort=$np" >&2; exit 1
   }
-  ready=$(svclab get endpointslices -l kubernetes.io/service-name=web-np \
-    -o jsonpath='{range .items[*].endpoints[*]}{.conditions.ready}{"\n"}{end}' | grep -cx true || true)
-  [[ $ready -eq 3 ]] || { echo "FAIL: expected 3 ready endpoints for web-np, got $ready" >&2; exit 1; }
+  svclab_wait_ready web-np 3 1 >/dev/null
   node_ip=$(svclab_cluster get node "$SVCLAB_CLUSTER-control-plane" -o jsonpath='{.status.addresses[?(@.type=="InternalIP")].address}')
   svclab_wait_http "http://${node_ip}:${np}" 5 >/dev/null
   echo "PASS: Part 2 verified (web-np NodePort $np via $node_ip)"
@@ -872,9 +855,7 @@ svclab_wait_http http://broken-svc:80
   : "${SVCLAB_DIR:?run the Setup block first}" "${SVCLAB_CLUSTER:?run the Setup block first}"
   sel=$(svclab get svc broken-svc -o jsonpath='{.spec.selector.app}')
   [[ $sel == web ]] || { echo "FAIL: expected selector app=web, got app=${sel:-<empty>}" >&2; exit 1; }
-  ready=$(svclab get endpointslices -l kubernetes.io/service-name=broken-svc \
-    -o jsonpath='{range .items[*].endpoints[*]}{.conditions.ready}{"\n"}{end}' | grep -cx true || true)
-  [[ $ready -eq 3 ]] || { echo "FAIL: expected 3 ready endpoints for broken-svc, got $ready" >&2; exit 1; }
+  svclab_wait_ready broken-svc 3 1 >/dev/null
   svclab_wait_http http://broken-svc:80 5 >/dev/null
   echo "PASS: Part 3 verified (broken-svc selector repaired, 3 ready endpoints, HTTP OK)"
 )
@@ -963,9 +944,7 @@ svclab_must_fail 'services "web-lb" not found' svclab get svc web-lb
   [[ $aff == "ClientIP/10800" ]] || { echo "FAIL: web-multi affinity mismatch: $aff" >&2; exit 1; }
   mports=$(svclab get svc web-multi -o jsonpath='{range .spec.ports[*]}{.name}:{.port}:{.targetPort}{"\n"}{end}' | sort | paste -sd, -)
   [[ $mports == "http:80:http,metrics:9090:9090" ]] || { echo "FAIL: web-multi ports mismatch: $mports" >&2; exit 1; }
-  mready=$(svclab get endpointslices -l kubernetes.io/service-name=web-multi \
-    -o jsonpath='{range .items[*].endpoints[*]}{.conditions.ready}{"\n"}{end}' | grep -cx true || true)
-  [[ $mready -eq 3 ]] || { echo "FAIL: expected 3 ready endpoints for web-multi, got $mready" >&2; exit 1; }
+  svclab_wait_ready web-multi 3 1 >/dev/null
   hl_ip=$(svclab get svc web-headless -o jsonpath='{.spec.clusterIP}')
   [[ $hl_ip == None ]] || { echo "FAIL: expected web-headless clusterIP None, got $hl_ip" >&2; exit 1; }
   pod_ips=$(svclab get pods -l app=web -o jsonpath='{range .items[*]}{.status.podIP}{"\n"}{end}' | sort)
@@ -1019,9 +998,7 @@ svclab_wait_ready drill1 1
   : "${SVCLAB_DIR:?run the Setup block first}" "${SVCLAB_CLUSTER:?run the Setup block first}"
   spec=$(svclab get svc drill1 -o jsonpath='{.spec.type}/{.spec.ports[0].port}')
   [[ $spec == "ClusterIP/80" ]] || { echo "FAIL: expected ClusterIP/80, got $spec" >&2; exit 1; }
-  ready=$(svclab get endpointslices -l kubernetes.io/service-name=drill1 \
-    -o jsonpath='{range .items[*].endpoints[*]}{.conditions.ready}{"\n"}{end}' | grep -cx true || true)
-  [[ $ready -eq 1 ]] || { echo "FAIL: expected 1 ready endpoint for drill1, got $ready" >&2; exit 1; }
+  svclab_wait_ready drill1 1 1 >/dev/null
   echo "PASS: Drill 1 verified"
 )
 ```
@@ -1067,9 +1044,7 @@ svclab get svc drill2 -o jsonpath='{.spec.ports[0].nodePort}{"\n"}'
   [[ $spec == "NodePort/80/80" && $np -ge 30000 && $np -le 32767 ]] || {
     echo "FAIL: expected NodePort/80/80 with nodePort in 30000-32767, got spec=$spec nodePort=$np" >&2; exit 1
   }
-  ready=$(svclab get endpointslices -l kubernetes.io/service-name=drill2 \
-    -o jsonpath='{range .items[*].endpoints[*]}{.conditions.ready}{"\n"}{end}' | grep -cx true || true)
-  [[ $ready -eq 1 ]] || { echo "FAIL: expected 1 ready endpoint for drill2, got $ready" >&2; exit 1; }
+  svclab_wait_ready drill2 1 1 >/dev/null
   echo "PASS: Drill 2 verified (NodePort $np)"
 )
 ```
@@ -1112,9 +1087,7 @@ svclab exec client -- nslookup drill3.ckad-svc-lab.svc.cluster.local
   : "${SVCLAB_DIR:?run the Setup block first}" "${SVCLAB_CLUSTER:?run the Setup block first}"
   spec=$(svclab get svc drill3 -o jsonpath='{.spec.type}/{.spec.ports[0].port}')
   [[ $spec == "ClusterIP/80" ]] || { echo "FAIL: expected ClusterIP/80, got $spec" >&2; exit 1; }
-  ready=$(svclab get endpointslices -l kubernetes.io/service-name=drill3 \
-    -o jsonpath='{range .items[*].endpoints[*]}{.conditions.ready}{"\n"}{end}' | grep -cx true || true)
-  [[ $ready -eq 1 ]] || { echo "FAIL: expected 1 ready endpoint for drill3, got $ready" >&2; exit 1; }
+  svclab_wait_ready drill3 1 1 >/dev/null
   vip=$(svclab get svc drill3 -o jsonpath='{.spec.clusterIP}')
   dns=$(svclab exec client -- nslookup drill3.ckad-svc-lab.svc.cluster.local)
   grep -Fx "Address: $vip" <<<"$dns" >/dev/null || { echo "FAIL: DNS did not return $vip" >&2; exit 1; }
@@ -1197,9 +1170,7 @@ svclab get endpointslices -l kubernetes.io/service-name=drill4
   ports=$(svclab get endpointslices -l kubernetes.io/service-name=drill4 \
     -o jsonpath='{range .items[*].ports[*]}{.name}:{.port}{"\n"}{end}' | sort | paste -sd, -)
   [[ $ports == "http:80,metrics:9090" ]] || { echo "FAIL: expected EndpointSlice ports http:80,metrics:9090, got $ports" >&2; exit 1; }
-  ready=$(svclab get endpointslices -l kubernetes.io/service-name=drill4 \
-    -o jsonpath='{range .items[*].endpoints[*]}{.conditions.ready}{"\n"}{end}' | grep -cx true || true)
-  [[ $ready -eq 2 ]] || { echo "FAIL: expected 2 ready endpoints for drill4, got $ready" >&2; exit 1; }
+  svclab_wait_ready drill4 2 1 >/dev/null
   echo "PASS: Drill 4 verified (Service ports $svc_ports, EndpointSlice ports $ports, 2 ready endpoints)"
 )
 ```
@@ -1257,9 +1228,7 @@ svclab_wait_http http://drill5:80
   : "${SVCLAB_DIR:?run the Setup block first}" "${SVCLAB_CLUSTER:?run the Setup block first}"
   sel=$(svclab get svc drill5 -o jsonpath='{.spec.selector.app}')
   [[ $sel == drill5 ]] || { echo "FAIL: expected selector app=drill5, got app=${sel:-<empty>}" >&2; exit 1; }
-  ready=$(svclab get endpointslices -l kubernetes.io/service-name=drill5 \
-    -o jsonpath='{range .items[*].endpoints[*]}{.conditions.ready}{"\n"}{end}' | grep -cx true || true)
-  [[ $ready -eq 1 ]] || { echo "FAIL: expected 1 ready endpoint for drill5, got $ready" >&2; exit 1; }
+  svclab_wait_ready drill5 1 1 >/dev/null
   svclab_wait_http http://drill5:80 5 >/dev/null
   echo "PASS: Drill 5 verified (drill5 repaired and serving HTTP)"
 )
